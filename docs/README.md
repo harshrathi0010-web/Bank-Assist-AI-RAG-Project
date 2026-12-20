@@ -1,0 +1,33 @@
+# BankAssist AI
+
+**Business requirements and design · Draft 0.1 · 21 December 2026**
+
+BankAssist AI is a proposed assistant for retail banking support executives in India. It helps them handle UPI, ATM and card transaction complaints, fraud reporting and KYC guidance. The executive keeps control of the response.
+
+Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). This folder describes a planned project. There is no live bank connection, deployed application or measured pilot result.
+
+## Reading guide
+
+| Document | What it answers |
+| --- | --- |
+| [Problem statement](problem.md) | What makes these cases difficult and how would we test the value? |
+| [Business requirements](BRD.md) | Who uses the product, what must it do and what blocks release? |
+| [Case flow](project-flow.md) | What does the executive see at each decision, including an urgent case? |
+| [Architecture](architecture.md) | How do document search, policy rules, optional language generation and human review fit together? |
+| [Source register](sources.md) | Which public documents support the examples and where is further review needed? |
+| [Acceptance tests](acceptance-tests.md) | Which checks demonstrate expected behaviour and how will the independent evaluation work? |
+| [Improvement plan](improvements.md) | What should we build, evaluate and improve first? |
+
+## Core design decision
+
+The system should work with the language model switched off. A reviewed template can ask a question or explain the next step. The model can improve phrasing for a routine reply. A suspected scam goes straight to the fraud reporting script.
+
+## Project conventions
+
+Keep project explanations in this folder. Treat the Markdown BRD as the editable master and regenerate its PDF after changes. Use relative links, stable requirement IDs and synthetic examples. Mark any new outcome as a target until an evaluation report establishes it. Do not commit secrets, customer documents, real tickets or raw account data.
+
+## Revision history
+
+| Version | Date | Status | Changes |
+| --- | --- | --- | --- |
+| 0.1 | 21 December 2026 | Draft | Defined five topics, four case outcomes, a bounded LLM role, a source register and an evaluation plan. |
