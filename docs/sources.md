@@ -16,6 +16,8 @@
 | S6 | RBI, [KYC fraud awareness leaflet](https://www.rbi.org.in/FinancialEducation/FLW2026/English/69656_RBI%20FLW%20KYC%20Fraud%20POSM_Leaflet%20A5.pdf), Financial Literacy Week 2026 | Page 1 | Cross-check the fixed financial cyber fraud reporting channels against S3. |
 | S7 | RBI, [Commercial Banks KYC Amendment Directions](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13242&Mode=0), 29 December 2025 | Amendment to paragraph 65 | Example of a change to a parent direction. Obtain the applicable consolidated directions and later amendments before defining operational KYC rules. |
 
+For the additional RBI references S8–S11 and the verification status of each snapshot, see the [collection report](collection.md). The [machine-readable register](../data/sources.json) points to direct PDF downloads where available.
+
 ## A policy distinction worth testing
 
 S1 defines T as the calendar date of a covered domestic transaction. Under the cited framework, a UPI transfer where the beneficiary cannot be credited has a different reversal provision from a merchant payment missing confirmation.

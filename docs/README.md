@@ -4,12 +4,25 @@
 
 BankAssist AI is a proposed assistant for retail banking support executives in India. It helps them handle UPI, ATM and card transaction complaints, fraud reporting and KYC guidance. The executive keeps control of the response.
 
-Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). This folder describes a planned project. There is no live bank connection, deployed application or measured pilot result.
+Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). The first development milestone includes PDF collection, phrase lookup and a local source API. There is no live bank connection, deployed application or measured pilot result.
+
+## Start locally
+
+From the cloned repository on Windows, run the following in Command Prompt.
+
+```bat
+py scripts\setup.py --collect
+.venv\Scripts\python.exe -m bankassist serve
+```
+
+Open [the API explorer](http://127.0.0.1:8000/docs). The local service lists candidate sources for review. Customer responses and live account operations are outside this milestone.
 
 ## Reading guide
 
 | Document | What it answers |
 | --- | --- |
+| [Development setup](development.md) | How do I install, run and test the project in VS Code? |
+| [Banking document collection](collection.md) | Which documents were collected and how do I reproduce the run? |
 | [Problem statement](problem.md) | What makes these cases difficult and how would we test the value? |
 | [Business requirements](BRD.md) | Who uses the product, what must it do and what blocks release? |
 | [Case flow](project-flow.md) | What does the executive see at each decision, including an urgent case? |

@@ -1,0 +1,266 @@
+[
+  {
+    "id": "S1",
+    "publisher": "RBI",
+    "title": "Failed payments and customer compensation",
+    "edition": "RBI/2019-20/67 · 2019-09-20",
+    "topics": [
+      "upi",
+      "atm",
+      "cards"
+    ],
+    "url": "https://rbi.org.in/commonman/Upload/English/Notification/PDFs/NT6720092019.pdf",
+    "sha256": "ade228d418b746a0a757257421d7ecb2f719425c679207237cb49a1b7a88489e",
+    "pages": 5,
+    "review_status": "candidate",
+    "scope_note": "Keep each row with its conditions. Do not extrapolate to partial cash, duplicate charges or fraud.",
+    "sections": [
+      {
+        "locator": "p. 3, Annex, general instructions",
+        "subject": "Meaning of a failed transaction, calendar date and domestic scope"
+      },
+      {
+        "locator": "p. 4, row 1(a)",
+        "subject": "ATM debit with no cash dispensed"
+      },
+      {
+        "locator": "p. 4, rows 2(a)–2(c)",
+        "subject": "Card transfer, point-of-sale and online merchant confirmation failures"
+      },
+      {
+        "locator": "p. 4, row 4(a)",
+        "subject": "UPI transfer where the recipient was not credited"
+      },
+      {
+        "locator": "p. 4, row 4(b)",
+        "subject": "UPI merchant payment with no confirmation"
+      }
+    ]
+  },
+  {
+    "id": "S2",
+    "publisher": "NPCI",
+    "title": "UPI Help guidelines",
+    "edition": "July 2023",
+    "topics": [
+      "upi",
+      "fraud"
+    ],
+    "url": "https://www.npci.org.in/uploads/UPI_Help_Brand_Guidelines_86c8c28922.pdf",
+    "sha256": null,
+    "pages": null,
+    "review_status": "candidate",
+    "scope_note": "Check the current bank app flow before describing screen labels.",
+    "sections": [
+      {
+        "locator": "pp. 28–29, UPI Help FAQs",
+        "subject": "Payment states and complaint navigation"
+      }
+    ]
+  },
+  {
+    "id": "S3",
+    "publisher": "RBI",
+    "title": "Fraud involving KYC requests",
+    "edition": "Press release · 2024-02-02",
+    "topics": [
+      "fraud",
+      "kyc"
+    ],
+    "url": "https://rbidocs.rbi.org.in/rdocs/PressRelease/PDFs/PR1794CAUTIONSAGAINSTKYC4F52D6F832184E66AB2F7C9358FFA0A5.PDF",
+    "sha256": "8c6bb36ee85bb58e7df97ed36334046ce6ca5f0f4330f4ce337ff3803c2e0829",
+    "pages": 1,
+    "review_status": "candidate",
+    "scope_note": "Contacts and translations require separate review before use in an urgent script.",
+    "sections": [
+      {
+        "locator": "p. 1, reporting and precautions",
+        "subject": "Urgent reporting of financial cyber fraud and verification of suspicious KYC requests"
+      }
+    ]
+  },
+  {
+    "id": "S4",
+    "publisher": "RBI",
+    "title": "KYC update routes",
+    "edition": "Financial Literacy Week 2026",
+    "topics": [
+      "kyc"
+    ],
+    "url": "https://www.rbi.org.in/FinancialEducation/FLW2026/English/69649_RBI%20FLW%20KYC%20POSM_Leaflet%20A5.pdf",
+    "sha256": "f6e1d8cf70f289e4f2553c03cf1e04ecd95d58331849cc3ac753b74e57cd360e",
+    "pages": 1,
+    "review_status": "candidate",
+    "scope_note": "Image-only leaflet. Check column order manually. Bank channel availability varies.",
+    "sections": [
+      {
+        "locator": "p. 1, left and right columns",
+        "subject": "No change, address-only change and other updates"
+      }
+    ]
+  },
+  {
+    "id": "S5",
+    "publisher": "SBI",
+    "title": "Customer rights, grievance redressal and compensation",
+    "edition": "Version 6.0",
+    "topics": [
+      "upi",
+      "atm",
+      "cards",
+      "fraud"
+    ],
+    "url": "https://sbi.bank.in/documents/53471/263971/12052026_Customer%2BRights%2CGrievance%2BRedressal%2Band%2BCompensation%2BPolicy.pdf/834818f3-4529-ca6b-5203-e8f1cfd6b2d5?download=true&t=1778572640602&version=1.0",
+    "sha256": null,
+    "pages": null,
+    "review_status": "candidate",
+    "scope_note": "SBI reference only. Check the current policy, bank and account type before applying.",
+    "sections": [
+      {
+        "locator": "Section 4.6.1",
+        "subject": "Reporting unrecognised electronic transactions"
+      },
+      {
+        "locator": "Section 4.12.3",
+        "subject": "Technical failures on digital payment channels"
+      }
+    ]
+  },
+  {
+    "id": "S6",
+    "publisher": "RBI",
+    "title": "KYC fraud awareness",
+    "edition": "Financial Literacy Week 2026",
+    "topics": [
+      "fraud",
+      "kyc"
+    ],
+    "url": "https://www.rbi.org.in/FinancialEducation/FLW2026/English/69656_RBI%20FLW%20KYC%20Fraud%20POSM_Leaflet%20A5.pdf",
+    "sha256": "60a73f1cf08b14b30eb73c24a45d3bb4c23ae8362c2adfa8cca273d434737071",
+    "pages": 1,
+    "review_status": "candidate",
+    "scope_note": "Image-only leaflet. Independently verify contact details. OCR alone is insufficient.",
+    "sections": [
+      {
+        "locator": "p. 1, fraud warning",
+        "subject": "Suspicious KYC links and official reporting channels"
+      }
+    ]
+  },
+  {
+    "id": "S7",
+    "publisher": "RBI",
+    "title": "Commercial bank KYC amendment",
+    "edition": "RBI/2025-26/166 · 2025-12-29",
+    "topics": [
+      "kyc"
+    ],
+    "url": "https://rbidocs.rbi.org.in/rdocs/notification/PDFs/NT1668608B65943A84A6AB149066C619DBF6E.PDF",
+    "sha256": "bdaba1fc612b24127968983d37e3836577fca522b34e0aef014126dbf0e30e59",
+    "pages": 2,
+    "review_status": "candidate",
+    "scope_note": "Read with the applicable consolidated directions. This amendment is not an onboarding checklist.",
+    "sections": [
+      {
+        "locator": "p. 2, paragraph 65 amendment",
+        "subject": "Responsibility for registry updates and verification"
+      }
+    ]
+  },
+  {
+    "id": "S8",
+    "publisher": "RBI",
+    "title": "Individual KYC questions",
+    "edition": "FAQ · 2025-06-09",
+    "topics": [
+      "kyc"
+    ],
+    "url": "https://www.rbi.org.in/commonman/Upload/English/FAQs/PDFs/KYC09062025.pdf",
+    "sha256": "a0532fbb8b096053ba1cec6b5ac83393f59fa3f034e6c5f68f623b51e4baa001",
+    "pages": 10,
+    "review_status": "candidate",
+    "scope_note": "Historical FAQ. Confirm the current directions and bank-specific procedure.",
+    "sections": [
+      {
+        "locator": "pp. 6–7, Q24",
+        "subject": "Periodic updates for individuals"
+      },
+      {
+        "locator": "p. 8, Q26",
+        "subject": "Acknowledgment after submitting updated information"
+      }
+    ]
+  },
+  {
+    "id": "S9",
+    "publisher": "RBI",
+    "title": "ATM and white label ATM questions",
+    "edition": "Updated 2025-07-04",
+    "topics": [
+      "atm"
+    ],
+    "url": "https://www.rbi.org.in/commonman/Upload/English/FAQs/PDFs/FAQATM04072025.pdf",
+    "sha256": "1afd706aad2dd70d82bd0a94aed779efa4cff153be123fa08bb66c0eb75ca35d",
+    "pages": 4,
+    "review_status": "candidate",
+    "scope_note": "Check that no cash was received before selecting a failed withdrawal rule.",
+    "sections": [
+      {
+        "locator": "p. 3, Q18–Q22",
+        "subject": "Failed ATM withdrawals, complaint channels, reversals and escalation"
+      }
+    ]
+  },
+  {
+    "id": "S10",
+    "publisher": "RBI",
+    "title": "Credit and debit card questions",
+    "edition": "FAQ on the 2022 directions",
+    "topics": [
+      "cards"
+    ],
+    "url": "https://www.rbi.org.in/commonman/Upload/English/FAQs/PDFs/FAQMDCreditCardandDebitCard.pdf",
+    "sha256": "0419c3136a9f9f45867e9324900b13842a54745876dcd94e1e86ea95854610c0",
+    "pages": 7,
+    "review_status": "candidate",
+    "scope_note": "A statement credit and a transaction reversal are different events. Verify current escalation rules separately.",
+    "sections": [
+      {
+        "locator": "pp. 3–4, Query 8",
+        "subject": "Refunds and billing examples"
+      },
+      {
+        "locator": "p. 7, Query 17",
+        "subject": "Complaint against an issuer"
+      }
+    ]
+  },
+  {
+    "id": "S11",
+    "publisher": "RBI",
+    "title": "Integrated Ombudsman Scheme questions",
+    "edition": "RB-IOS 2026",
+    "topics": [
+      "upi",
+      "atm",
+      "cards",
+      "fraud",
+      "kyc"
+    ],
+    "url": "https://rbi.org.in/commonman/Upload/English/FAQs/PDFs/RBIOS01072026.pdf",
+    "sha256": "db923b0fe96466e98510a151404c3022b5d8e3a48b51e304c142e354ba0dca66",
+    "pages": 10,
+    "review_status": "candidate",
+    "scope_note": "Escalation research only. Check the applicable scheme and dates. Never delay urgent fraud reporting.",
+    "sections": [
+      {
+        "locator": "pp. 4–5, Q15–Q18",
+        "subject": "Scope, exclusions and complaint prerequisites"
+      },
+      {
+        "locator": "p. 6, Q19",
+        "subject": "Tracking an existing complaint"
+      }
+    ]
+  }
+]

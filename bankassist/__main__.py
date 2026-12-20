@@ -1,0 +1,84 @@
+"""Command-line entry point for a local BankAssist workspace."""
+
+import argparse
+import json
+import sys
+
+from .catalog import read_catalog
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("catalog", help="Validate and list all candidate sources offline")
+    ingest = commands.add_parser("collect", help="Check pinned PDFs and extract pages locally")
+    mode = ingest.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true", help="Use only the local PDF cache")
+    mode.add_argument("--refresh", action="store_true", help="Recheck issuer copies against hashes")
+    ingest.add_argument(
+        "--ocr", action="store_true", help="Use pdftoppm and tesseract on empty pages"
+    )
+    ingest.add_argument("--source", help="Process one registered source, e.g. S1")
+    preview = commands.add_parser("find", help="Find a phrase in extracted research pages")
+    preview.add_argument("phrase")
+    preview.add_argument("--ocr", action="store_true", help="Read the separate OCR run")
+    api = commands.add_parser("serve", help="Start a loopback-only catalog API")
+    api.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args(argv)
+
+    if args.command == "serve":
+        import uvicorn
+
+        if not 1 <= args.port <= 65535:
+            parser.error("Port must be between 1 and 65535")
+        uvicorn.run(
+            "bankassist.api:create_app",
+            factory=True,
+            host="127.0.0.1",
+            port=args.port,
+            access_log=False,
+        )
+        return 0
+
+    sources = read_catalog()
+    if args.command == "catalog":
+        for source in sources:
+            state = "pinned" if source.sha256 else "reference only"
+            print(f"{source.id:4} {source.publisher:5} {state:15} {source.title}")
+        return 0
+
+    if args.command == "find":
+        from .preview import page_matches
+
+        if not args.phrase.strip():
+            parser.error("Provide a non-empty phrase")
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(errors="replace")
+        print("Unreviewed local excerpts only. This is not customer advice.")
+        hits = 0
+        for hit in page_matches(sources, args.phrase, ocr=args.ocr):
+            print(f"{hit['id']} p.{hit['page']} [{hit['method']}] {hit['excerpt']}")
+            hits += 1
+        if not hits:
+            print("No matching local pages. Check the collection report or run collect first.")
+        return 0
+
+    from .collection import collect
+
+    if args.source:
+        sources = tuple(s for s in sources if s.id == args.source)
+        if not sources:
+            parser.error("Unknown source ID. Run 'python -m bankassist catalog'.")
+    result = collect(sources, offline=args.offline, refresh=args.refresh, ocr=args.ocr)
+    for row in result["sources"]:
+        print(row["id"], row["status"], row.get("error", ""))
+        for flag in ("needs_ocr", "ocr_unreviewed"):
+            if row.get(flag):
+                print(f"    {flag} on pages {row[flag]}")
+    print(json.dumps({k: result[k] for k in ("verified", "references", "failed", "pages")}))
+    print("Research only. See data/local/last-run.json for this run.")
+    return 1 if result["failed"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

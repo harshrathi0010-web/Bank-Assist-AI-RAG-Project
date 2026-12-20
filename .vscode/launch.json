@@ -1,0 +1,14 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "BankAssist local review API",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "bankassist",
+            "args": ["serve"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        }
+    ]
+}
