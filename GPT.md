@@ -1,12 +1,12 @@
 # BankAssist AI · Project status and next steps
 
-**Updated 21 December 2026** · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
+**Updated 21 December 2026** · [Phase 3A code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/4eeee3d727a502133951b6098d39068aae149b33) · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
 
 [Walk through the code](#follow-one-document-from-setup-to-search) · [Find a file](#file-guide) · [Update this record](#keep-this-handoff-current)
 
 ## Where we left off
 
-We are building a tool for Indian banking support staff. The goal is to locate the evidence for a complaint, flag missing facts and eventually help an executive draft a reply for human review. The five topics are UPI, ATM, cards, fraud reporting and KYC. Use public documents and synthetic complaints only.
+We are building a tool for Indian banking support staff. The goal is to locate the evidence for a complaint, flag missing facts and help an executive draft a reply for human review. Drafts are currently limited to scripted fictional cases. The five topics are UPI, ATM, cards, fraud reporting and KYC. Use public documents and synthetic complaints only.
 
 | Status | What to remember |
 | --- | --- |
@@ -15,9 +15,11 @@ We are building a tool for Indian banking support staff. The goal is to locate t
 | Phase 2A | Reproduced S1 page 4 and the original phrase finder's Hinglish miss. Follow [the Python walkthrough](docs/learning/08-python-in-action.md) for the execution order, functions, classes and practical examples. |
 | Phase 2B started | [Prepare, review, search and benchmark](docs/retrieval.md) are local CLI commands. Four pinned layouts produced 14 candidate passages. S1's UPI transfer and merchant rows are separate. |
 | Phase 2B lab | [Flow diagrams, setup and results](docs/phase-2b-flow.md). Multilingual E5, local Qdrant, reciprocal rank fusion and optional cross-encoding run on 15 synthetic topics. These are separate from the 14 PDF passages. |
-| Tested | 53 tests with the lab packages. Hybrid search ranked the expected topic first for 30/30 development prompts and 14/15 challenge prompts. All 12 demonstration stops behaved as expected. These results cover English, Hindi and Hinglish examples only. |
-| Still open | The billing-cycle question in Hinglish ranked a card decline first. Five PDF layouts remain unsupported. Evidence approval, independent evaluation, production triage, generated replies, live bank integrations and cloud deployment are pending. |
-| Resume here | **Phase 2B verification.** Add unseen billing, fraud and ambiguous examples. Work through the evidence approval checklist and choose the reference institution. Evaluate source-level retrieval against independent cases before customer drafting. |
+| Embedding lesson | [Trace one sentence through E5](docs/learning/09-embeddings.md) and open the offline interactive view. Three examples have 12, 10 and 16 token rows. Each produces 384 coordinates. |
+| Phase 3A | [Draft routing and plan](docs/phase-3-plan.md). Ran all ten synthetic cases locally. Five guided drafts, two questions, two referrals and one urgent route. Optional SmolLM2 chooses an opening only. |
+| Tested | 69 tests passed with lab packages. The core environment passed 64 and skipped five optional runtime checks. Hybrid search ranked the expected topic first for 30/30 development prompts and 14/15 challenge prompts. All 12 demonstration stops behaved as expected. These results cover English, Hindi and Hinglish examples only. |
+| Still open | The billing-cycle question in Hinglish ranked a card decline first. Five PDF layouts remain unsupported. Evidence approval, independent evaluation, production triage, policy-backed replies, live bank integrations and cloud deployment are pending. |
+| Resume here | **Phase 3B.** Choose the reference institution and evidence reviewers. Test structured fact intake and fresh multilingual cases. Resolve the Phase 2B billing miss and verify source-level retrieval against independent labels. Real policy drafting stays blocked. |
 
 **Quick distinction.** Registered means listed. Pinned means the expected file fingerprint and page count are known. Verified means a specific run matched the file. Policy approval is a separate human decision. A fresh clone contains the catalog and code. Each computer builds its own local collection.
 
@@ -80,7 +82,17 @@ start "" "data\local\review.html"
 
 Default to hybrid ranking in the lab. The reranker was slower and reduced correct first hits from 30 to 28 on the development set and from 14 to 13 on the challenge set. It is available as a comparison with `--rerank`. Keep the PDF search unchanged until evidence has been reviewed.
 
-A later phase can test an optional LLM for wording a routine reply from reviewed evidence. The support executive retains the decision. Urgent cases need a reviewed, fixed response that works without the model.
+**Study the ATM example in PowerShell.** Run these from the same environment. The export contains only built-in examples.
+
+```powershell
+.\.venv\Scripts\python.exe -m bankassist lab explain --html
+Start-Process .\data\local\lab\embedding.html
+.\.venv\Scripts\python.exe -m bankassist lab draft atm
+.\.venv\Scripts\python.exe -m bankassist lab draft atm-debited
+.\.venv\Scripts\python.exe -m bankassist lab draft billing
+```
+
+A search hit cannot confirm an account debit. Compare the first two draft cases to see why that changes the next question. The billing miss now triggers a referral. No real policy has been approved. See [Phase 3A](docs/phase-3-plan.md) for optional local wording and the outcomes of all ten scenarios.
 
 ## File guide
 
@@ -91,6 +103,9 @@ The [walkthrough](#follow-one-document-from-setup-to-search) covers the Python c
 | [Optional packages](requirements-lab.txt) · [lab commands](bankassist/lab/__init__.py) | Install and run setup, search and evaluation separately from the PDF tools. |
 | [fixtures.py](bankassist/lab/fixtures.py) · [models.py](bankassist/lab/models.py) | Define invented passages and load revision-pinned CPU models. |
 | [index.py](bankassist/lab/index.py) · [ranking.py](bankassist/lab/ranking.py) | Check index metadata, query Qdrant, combine rankings and compare reranking. |
+| [lesson.py](bankassist/lab/lesson.py) · [lesson.html](bankassist/lab/lesson.html) | Inspect token values, means and coordinates. Export a standalone visual lesson. |
+| [draft.py](bankassist/lab/draft.py) · [wording.py](bankassist/lab/wording.py) | Check fictional cases against synthetic rules and optionally score two greetings locally. |
+| [test_draft.py](tests/test_draft.py) | Verify urgency, critical missing facts, mismatch referrals and wording fallback. |
 | [evaluate.py](bankassist/lab/evaluate.py) | Run two disjoint sets of example questions and save a local comparison by language. |
 | [test_lab.py](tests/test_lab.py) · [test_lab_runtime.py](tests/test_lab_runtime.py) | Test ranking, guard behaviour, file verification, model inputs and local database filtering. |
 
@@ -157,3 +172,4 @@ At each milestone, update the date, code revision, measured results, unresolved 
 | 21 Dec 2026 | Added the [Phase 2 plan and seven lessons](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/c5f87e798a7ab80a0f05606ad713c28e571eab6a), followed by this project handoff. |
 | 21 Dec 2026 | Reproduced Phase 1, added the [Python exercise](docs/learning/08-python-in-action.md) and built the [first Phase 2B search tools](docs/retrieval.md). |
 | 21 Dec 2026 | Built the [multilingual lab](docs/phase-2b-flow.md) and repeated the synthetic experiment from an empty cache. Reranking remains optional. |
+| 21 Dec 2026 | Added the [384-coordinate lesson](docs/learning/09-embeddings.md) and the [Phase 3A review prototype](docs/phase-3-plan.md). Local hybrid first hits stayed at 30/30 and 14/15. |

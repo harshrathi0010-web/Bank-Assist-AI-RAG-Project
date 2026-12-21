@@ -4,7 +4,7 @@
 
 BankAssist AI is a proposed assistant for retail banking support executives in India. It helps them handle UPI, ATM and card transaction complaints, fraud reporting and KYC guidance. The executive keeps control of the response.
 
-Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). The local research tools include PDF collection, a read-only catalog API, row and FAQ preparation, visual review and BM25 keyword search. A separate [multilingual lab](phase-2b-flow.md) tests hybrid retrieval on synthetic examples. There is no live bank connection, deployed application or measured pilot result.
+Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). The local research tools include PDF collection, a read-only catalog API, row and FAQ preparation, visual review and BM25 keyword search. A separate [multilingual lab](phase-2b-flow.md) tests hybrid retrieval and [review drafts](phase-3-plan.md) on fictional examples. There is no live bank connection, deployed application or measured pilot result.
 
 ## Start locally
 
@@ -23,6 +23,8 @@ Open [the API explorer](http://127.0.0.1:8000/docs). The local service lists can
 | --- | --- |
 | [Current status](../GPT.md) | What works and where should I resume? |
 | [Python walkthrough](learning/08-python-in-action.md) | How do the functions, classes and libraries work together? |
+| [Inside a 384-dimensional vector](learning/09-embeddings.md) | How do tokens, attention, pooling and normalization work in our model? |
+| [Phase 3 plan](phase-3-plan.md) | How do we decide whether to ask, refer, show the urgent message or draft a response? |
 | [Phase 2B flow](phase-2b-flow.md) | How do English, Hindi and Hinglish queries reach BM25, Qdrant and the optional reranker? |
 | [PDF retrieval](retrieval.md) | How do I compare the original table, search the rows and measure the results? |
 | [Development setup](development.md) | How do I install, run and test the project in VS Code? |
