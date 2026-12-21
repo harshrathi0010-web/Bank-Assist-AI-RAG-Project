@@ -1,6 +1,6 @@
 # BankAssist AI · Project status and next steps
 
-**Updated 21 December 2026** · [Phase 2B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
+**Updated 21 December 2026** · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
 
 [Walk through the code](#follow-one-document-from-setup-to-search) · [Find a file](#file-guide) · [Update this record](#keep-this-handoff-current)
 
@@ -14,9 +14,10 @@ We are building a tool for Indian banking support staff. The goal is to locate t
 | Observed in the [initial collection](docs/collection.md) | 11 sources registered. Nine RBI PDFs matched their expected files and page counts. Of 41 pages, 39 had embedded text and two needed OCR and still require review. NPCI S2 and SBI S5 remain links only. |
 | Phase 2A | Reproduced S1 page 4 and the original phrase finder's Hinglish miss. Follow [the Python walkthrough](docs/learning/08-python-in-action.md) for the execution order, functions, classes and practical examples. |
 | Phase 2B started | [Prepare, review, search and benchmark](docs/retrieval.md) are local CLI commands. Four pinned layouts produced 14 candidate passages. S1's UPI transfer and merchant rows are separate. |
-| Tested | 44 software tests pass locally. In ten visible development examples, literal matching found two target passages and BM25 with vocabulary expansion ranked nine targets first. The Hinglish ATM example still missed. Independent evaluation is pending. |
-| Still open | All sources are candidates. Confirm the reference bank, obtain missing procedures and review applicability. Five pinned PDFs have no implemented layout. No semantic model, LLM, customer UI, live banking connection or cloud deployment yet. |
-| Resume here | **Phase 2B, session 10.** Inspect the [comparison](docs/retrieval.md) and review the evidence. Run a multilingual embedding and local Qdrant experiment on synthetic or reviewed passages. Compare with the current lexical baseline, especially the missed ATM paraphrase. |
+| Phase 2B lab | [Flow diagrams, setup and results](docs/phase-2b-flow.md). Multilingual E5, local Qdrant, reciprocal rank fusion and optional cross-encoding run on 15 synthetic topics. These are separate from the 14 PDF passages. |
+| Tested | 53 tests with the lab packages. Hybrid search ranked the expected topic first for 30/30 development prompts and 14/15 challenge prompts. All 12 demonstration stops behaved as expected. These results cover English, Hindi and Hinglish examples only. |
+| Still open | The billing-cycle question in Hinglish ranked a card decline first. Five PDF layouts remain unsupported. Evidence approval, independent evaluation, production triage, generated replies, live bank integrations and cloud deployment are pending. |
+| Resume here | **Phase 2B verification.** Add unseen billing, fraud and ambiguous examples. Work through the evidence approval checklist and choose the reference institution. Evaluate source-level retrieval against independent cases before customer drafting. |
 
 **Quick distinction.** Registered means listed. Pinned means the expected file fingerprint and page count are known. Verified means a specific run matched the file. Policy approval is a separate human decision. A fresh clone contains the catalog and code. Each computer builds its own local collection.
 
@@ -54,7 +55,7 @@ Keep the raw files local. The [collection guide](docs/collection.md) explains of
 
 ## Phase 2 · From a page hit to the correct passage
 
-**Current result.** After setup and collecting S1, use the following Windows commands. The [retrieval guide](docs/retrieval.md) includes the four-source benchmark and explains how to inspect a full passage.
+**PDF research commands.** After setup and collecting S1, use the following Windows commands. The [retrieval guide](docs/retrieval.md) includes the four-source benchmark and explains how to inspect a full passage.
 
 ```bat
 .venv\Scripts\python.exe -m bankassist prepare
@@ -68,15 +69,30 @@ start "" "data\local\review.html"
 | A UPI transfer to a sister | S1 page 4, row 4(a) ranked first. |
 | Shop payment without confirmation | S1 page 4, row 4(b) ranked first. |
 | “UPI se paise kat gaye” | Insufficient evidence. No row selected. |
-| “ATM se paise nahi nikle” | Still missed. The channel alone has too little information for this keyword method. |
+| “ATM se paise nahi nikle” | Missed by the PDF keyword method. The separate synthetic hybrid lab ranks ATM-01 first. |
 
-**Remaining experiments.** Compare retrieval for English, Hindi and Hinglish. Combine keyword and vector results with reciprocal rank fusion. Measure reranking accuracy and latency. Use separate held-out cases for evaluation. The current CLI's phrase checks are research examples and do not establish safe fraud triage.
+**Try the synthetic experiment.** See the [Windows setup and walkthrough](docs/phase-2b-flow.md) for the optional install and model download. Run these from the current project root after setup.
+
+```bat
+.venv\Scripts\python.exe -m bankassist lab search "ATM se paise nahi nikle"
+.venv\Scripts\python.exe -m bankassist lab evaluate
+```
+
+Default to hybrid ranking in the lab. The reranker was slower and reduced correct first hits from 30 to 28 on the development set and from 14 to 13 on the challenge set. It is available as a comparison with `--rerank`. Keep the PDF search unchanged until evidence has been reviewed.
 
 A later phase can test an optional LLM for wording a routine reply from reviewed evidence. The support executive retains the decision. Urgent cases need a reviewed, fixed response that works without the model.
 
 ## File guide
 
 The [walkthrough](#follow-one-document-from-setup-to-search) covers the Python code and source register. Use these tables to locate the remaining files.
+
+| Multilingual lab | Responsibility |
+| --- | --- |
+| [Optional packages](requirements-lab.txt) · [lab commands](bankassist/lab/__init__.py) | Install and run setup, search and evaluation separately from the PDF tools. |
+| [fixtures.py](bankassist/lab/fixtures.py) · [models.py](bankassist/lab/models.py) | Define invented passages and load revision-pinned CPU models. |
+| [index.py](bankassist/lab/index.py) · [ranking.py](bankassist/lab/ranking.py) | Check index metadata, query Qdrant, combine rankings and compare reranking. |
+| [evaluate.py](bankassist/lab/evaluate.py) | Run two disjoint sets of example questions and save a local comparison by language. |
+| [test_lab.py](tests/test_lab.py) · [test_lab_runtime.py](tests/test_lab_runtime.py) | Test ranking, guard behaviour, file verification, model inputs and local database filtering. |
 
 | New Phase 2B files | Responsibility |
 | --- | --- |
@@ -140,3 +156,4 @@ At each milestone, update the date, code revision, measured results, unresolved 
 | 21 Dec 2026 | Added the [Python tools](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/0f6fb3a54b17bde556035aeb19d1d4f7212ec707) and [automated checks](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/54e35f033f0c33028e14ee4f0cb195f6f49f5822). |
 | 21 Dec 2026 | Added the [Phase 2 plan and seven lessons](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/c5f87e798a7ab80a0f05606ad713c28e571eab6a), followed by this project handoff. |
 | 21 Dec 2026 | Reproduced Phase 1, added the [Python exercise](docs/learning/08-python-in-action.md) and built the [first Phase 2B search tools](docs/retrieval.md). |
+| 21 Dec 2026 | Built the [multilingual lab](docs/phase-2b-flow.md) and repeated the synthetic experiment from an empty cache. Reranking remains optional. |

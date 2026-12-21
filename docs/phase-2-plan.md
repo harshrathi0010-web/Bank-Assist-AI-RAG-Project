@@ -76,7 +76,7 @@ In the **new** VS Code terminal, `git status -sb` should show `## phase-2-study`
 
 ## 2B · Build and measure retrieval
 
-**Status on 21 December 2026.** The [Python walkthrough](learning/08-python-in-action.md) reproduces the baseline. Sessions 7–9 have a [working first implementation](retrieval.md) covering four source layouts and ten development examples. Source approval, wider coverage and sessions 10–12 remain open. The table describes the intended scope and checks for each session.
+**Status on 21 December 2026.** The [Python walkthrough](learning/08-python-in-action.md) reproduces the baseline. Sessions 7–9 have a [working first implementation](retrieval.md) covering four source layouts and ten development examples. Sessions 10–12 now have a [synthetic multilingual experiment and flow diagrams](phase-2b-flow.md) with a separate challenge set. Source approval, wider coverage and independent evaluation remain open. The table describes the intended scope and checks for each session.
 
 | Session | Build | How we will check it |
 | --- | --- | --- |

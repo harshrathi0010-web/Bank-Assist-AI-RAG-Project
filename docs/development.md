@@ -53,7 +53,7 @@ python3 scripts/setup.py --collect
 
 ## Phase 2B research commands
 
-With S1 collected, run the [retrieval lab](retrieval.md) to prepare candidate passages, review the original and extracted rows, and compare BM25 with phrase matching. These commands work independently of the API.
+With S1 collected, run the [retrieval lab](retrieval.md) to prepare candidate passages, review the original and extracted rows, and compare BM25 with phrase matching. These commands work independently of the API. The optional [multilingual experiment](phase-2b-flow.md) uses additional dependencies and model downloads. It runs without any banking PDFs.
 
 ## Repository structure
 
