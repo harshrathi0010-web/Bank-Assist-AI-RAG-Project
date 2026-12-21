@@ -2,11 +2,14 @@
 
 import argparse
 import json
+from contextlib import contextmanager
+from functools import partial
 from http.client import HTTPException
 from typing import get_args
 
 from ..catalog import STORE, Topic
 from ..collection import json_bytes, write_atomic
+from .draft import CASES, review_case
 from .ranking import Experiment, describe, stop_reason
 
 ROOT = STORE / "lab"
@@ -16,6 +19,22 @@ def register(commands) -> None:
     parser = commands.add_parser("lab", help="Run the optional synthetic multilingual experiment")
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("setup", help="Fetch about 271 MB of model assets and index the fixtures")
+    actions.add_parser("setup-draft", help="Fetch the optional 139 MB local greeting selector")
+    draft = actions.add_parser("draft", help="Prepare a human-review draft for a fictional case")
+    draft.add_argument("case", choices=sorted(CASES))
+    draft.add_argument("--urgent", action="store_true", help="Bypass all retrieval and models")
+    draft.add_argument(
+        "--llm", action="store_true", help="Try a local A/B greeting choice for guides"
+    )
+    explain = actions.add_parser("explain", help="Trace a synthetic sentence through E5")
+    explain.add_argument(
+        "sentence", nargs="?", help="Fictional text only. Defaults to the ATM example."
+    )
+    explain.add_argument("--column", type=int, default=1, help="One-based coordinate to calculate")
+    explain.add_argument("--full", action="store_true", help="Print every coordinate")
+    explain.add_argument(
+        "--html", action="store_true", help="Export only the three built-in examples"
+    )
     search = actions.add_parser("search", help="Compare synthetic passage rankings locally")
     search.add_argument("query", help="Fictional example only. The terminal may save commands.")
     search.add_argument("--topic", choices=get_args(Topic))
@@ -25,6 +44,29 @@ def register(commands) -> None:
     actions.add_parser("evaluate", help="Run multilingual development queries and stop checks")
 
 
+@contextmanager
+def _experiment(*, rerank: bool):
+    from . import index
+    from .models import CrossEncoder, Encoder
+
+    encoder = Encoder(ROOT)
+    reranker = CrossEncoder(ROOT) if rerank else None
+    with index.local_index(ROOT) as db:
+        index.verify_index(db)
+
+        def dense(query, topic):
+            vector = encoder.embed([query], query=True)[0]
+            return index.nearest(db, vector, topic)
+
+        yield Experiment(dense, reranker)
+
+
+def _retrieve(query: str) -> dict:
+    # Open Qdrant only if the case has cleared the pre-retrieval checks.
+    with _experiment(rerank=False) as experiment:
+        return experiment.compare(query)
+
+
 def run(args: argparse.Namespace) -> int:
     if args.action == "search":
         reason = stop_reason(args.query)
@@ -32,27 +74,47 @@ def run(args: argparse.Namespace) -> int:
             print(json.dumps({"status": reason, "rankings": {}, "candidates": []}))
             return 0
     try:
-        from . import index
         from .models import CrossEncoder, Encoder
 
-        setup = args.action == "setup"
-        encoder = Encoder(ROOT, download=setup)
-        reranker = None
-        if args.action != "search" or args.rerank:
-            reranker = CrossEncoder(ROOT, download=setup)
+        if args.action == "explain":
+            from .lesson import ATM, column_report, export_lesson, trace
 
-        with index.local_index(ROOT) as db:
-            if setup:
+            if args.html and (args.sentence is not None or args.full or args.column != 1):
+                raise ValueError("Use 'lab explain --html' alone to export the fixed examples.")
+            encoder = Encoder(ROOT)
+            if args.html:
+                export_lesson(encoder, ROOT / "embedding.html")
+                print("Open data/local/lab/embedding.html in a browser.")
+            else:
+                data = trace(encoder, ATM if args.sentence is None else args.sentence)
+                print(json.dumps(column_report(data, args.column, args.full), indent=2))
+            return 0
+
+        if args.action == "setup-draft":
+            from .wording import SMOL
+
+            SMOL.paths(ROOT, download=True)
+            print("Optional wording model verified. Use 'lab draft atm-debited --llm'.")
+            return 0
+        if args.action == "draft":
+            from .wording import choose
+
+            selector = partial(choose, ROOT) if args.llm else None
+            result = review_case(args.case, _retrieve, selector, urgent=args.urgent)
+            print(json.dumps(result, indent=2))
+            return 0
+
+        from . import index
+
+        if args.action == "setup":
+            encoder = Encoder(ROOT, download=True)
+            CrossEncoder(ROOT, download=True)
+            with index.local_index(ROOT) as db:
                 index.build(db, encoder)
-                print(f"Ready. Indexed {len(index.CARDS)} synthetic passages in local Qdrant.")
-                return 0
-            index.verify_index(db)
+            print(f"Ready. Indexed {len(index.CARDS)} synthetic passages in local Qdrant.")
+            return 0
 
-            def dense(query, topic):
-                vector = encoder.embed([query], query=True)[0]
-                return index.nearest(db, vector, topic)
-
-            experiment = Experiment(dense, reranker)
+        with _experiment(rerank=args.action == "evaluate" or args.rerank) as experiment:
             if args.action == "evaluate":
                 from .evaluate import evaluate
 
@@ -78,6 +140,6 @@ def run(args: argparse.Namespace) -> int:
             "Install the optional packages with python -m pip install -r requirements-lab.txt"
         ) from exc
     except HTTPException as exc:
-        raise ValueError("Model transfer was interrupted. Run 'lab setup' again.") from exc
+        raise ValueError("Model transfer was interrupted. Retry the setup command.") from exc
     except RuntimeError as exc:
         raise ValueError(f"Local lab unavailable: {exc}") from exc

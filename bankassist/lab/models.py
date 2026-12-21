@@ -126,17 +126,25 @@ class Encoder(Inference):
         super().__init__(root, E5, download=download)
 
     def embed(self, texts: list[str], *, query: bool) -> list[list[float]]:
-        import numpy as np
-
         prefix = "query: " if query else "passage: "
         states, mask = self._run([prefix + text for text in texts])
+        return self.pool(states, mask)[2].tolist()
+
+    @staticmethod
+    def pool(states, mask):
+        """Keep the intermediate values so the lesson uses the actual retrieval calculation."""
+        import numpy as np
+
         # Remove padding from the mean. Use identical pooling for both branches.
         weights = mask[:, :, None].astype(np.float32)
-        vectors = (states * weights).sum(axis=1) / weights.sum(axis=1)
+        counts = weights.sum(axis=1)
+        if np.any(counts == 0):
+            raise ValueError("Empty embedding input")
+        vectors = (states * weights).sum(axis=1) / counts
         norms = np.linalg.norm(vectors, axis=1, keepdims=True)
         if np.any(norms == 0):
             raise ValueError("Zero embedding")
-        return (vectors / norms).tolist()
+        return vectors, norms, vectors / norms
 
 
 class CrossEncoder(Inference):

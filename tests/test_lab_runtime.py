@@ -64,3 +64,49 @@ def test_session_uses_only_declared_inputs():
         run=run,
     )
     assert ce.score("question", ["passage"]) == [3.0]
+
+
+def test_lesson_uses_real_pooling_and_one_based_columns(monkeypatch):
+    np = pytest.importorskip("numpy")
+    from bankassist.lab.lesson import column_report, trace
+    from bankassist.lab.models import Encoder
+
+    encoder = Encoder.__new__(Encoder)
+    tokens = SimpleNamespace(tokens=["a", "b", "pad"], ids=[3, 4, 0])
+    encoder.tokenizer = SimpleNamespace(encode=lambda _: tokens)
+
+    def batch(inputs):
+        assert inputs == ["query: test"]
+        return np.array([[[3, 0], [0, -4], [99, 99]]]), np.array([[1, 1, 0]])
+
+    monkeypatch.setattr(encoder, "_run", batch)
+    data = trace(encoder, "test")
+    report = column_report(data, 2, True)
+    assert report["shape"] == [2, 2]
+    assert report["tokens"] == [["a", 3, 0], ["b", 4, -4]]
+    assert report["column_mean"] == -2 and report["length_before_normalization"] == 2.5
+    assert report["coordinate"] == pytest.approx(-0.8)
+    assert report["vector"] == encoder.embed(["test"], query=True)[0]
+    for number in (0, 3):
+        with pytest.raises(ValueError, match="column"):
+            column_report(data, number, False)
+    with pytest.raises(ValueError, match="Empty"):
+        encoder.pool(np.ones((1, 1, 2)), np.array([[0]]))
+
+
+def test_export_uses_fixed_examples_and_escapes_script_end(tmp_path, monkeypatch):
+    np = pytest.importorskip("numpy")
+    from bankassist.lab import lesson
+    from bankassist.lab.models import Encoder
+
+    encoder = Encoder.__new__(Encoder)
+    row = SimpleNamespace(tokens=["</script>"], ids=[5])
+    encoder.tokenizer = SimpleNamespace(encode=lambda _: row)
+    monkeypatch.setattr(
+        encoder, "_run", lambda inputs: (np.ones((len(inputs), 1, 384)), np.ones((len(inputs), 1)))
+    )
+    path = tmp_path / "embedding.html"
+    lesson.export_lesson(encoder, path)
+    html = path.read_text(encoding="utf-8")
+    assert html.count("</script>") == 1 and "/*EXAMPLES*/" not in html
+    assert all(text in html for text in lesson.EXAMPLES)

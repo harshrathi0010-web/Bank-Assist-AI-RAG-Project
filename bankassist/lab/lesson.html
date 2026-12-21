@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BankAssist · Inside a sentence vector</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px 22px 48px;max-width:1100px;background:#f5f6f0;color:#122e34;font:16px/1.48 system-ui,sans-serif}
+header,.row,.scale{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #bfccc6;padding-bottom:12px;font-size:13px;font-weight:650}
+small,header span{color:#486468}
+h1{font:normal clamp(32px,5vw,52px)/1.1 Georgia,serif;letter-spacing:-1.3px;margin:26px 0 10px}
+h2{font-size:19px;margin:0 0 10px;line-height:1.3}
+p{margin:7px 0 16px}
+section{background:white;padding:21px;border:1px solid #d9e1db;border-radius:15px;min-width:0}
+select{display:block;font:inherit;font-weight:600;color:#133e44;width:100%;margin:7px 0 18px;border:1px solid #80a49c;border-radius:8px;background:white;padding:12px}
+main{display:grid;grid-template-columns:2fr 3fr;gap:16px}
+aside{display:grid;align-content:start;gap:16px;min-width:0}
+table{width:100%;font:14px/1.5 ui-monospace,Consolas,monospace;border-collapse:collapse;text-align:right}
+th,td{border-bottom:1px solid #e3e9e6;padding:5px 0}
+th{color:#486468;font:600 13px system-ui,sans-serif}
+td:first-child,th:first-child{text-align:left}
+label{font-weight:600;font-size:14px}
+input{width:100%;accent-color:#126b64;cursor:pointer}
+#map{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin:10px 0}
+button{border:0;border-radius:3px;aspect-ratio:1;cursor:pointer;padding:0}
+button[aria-pressed=true],button:focus-visible,button:hover{outline:2px solid #142a30;outline-offset:1px}
+.scale{font-size:13px;color:#456063}
+#formula{display:block;background:#123f42;color:#fff;border-radius:10px;padding:14px;font:15px/1.7 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-line}
+.score{font:600 14px ui-monospace,Consolas,monospace;color:#065952}
+#matches div{border-top:1px solid #d9e1db;padding:8px 0}
+footer{margin-top:18px;color:#395155;font-size:14px}
+@media(max-width:760px){main{grid-template-columns:1fr}body,section{padding:14px}#map{grid-template-columns:repeat(16,1fr)}}
+</style>
+<header>BankAssist &nbsp; / &nbsp; Search lab <span>Multilingual E5 small · Offline lesson</span></header>
+<h1>How does a sentence become 384 numbers?</h1>
+<p>Switch sentences, then pick a square. Follow one column from the model’s output to the final vector.</p>
+<label for="sentence">Try a fictional support question</label>
+<select id="sentence"></select>
+<main>
+<section>
+<h2>1 &nbsp; Read the model output</h2>
+<p id="size"></p>
+<small>E5 reads the prefix “query: ” and splits words into pieces. ▁ marks a word boundary. IDs select learned starting vectors. The last column shows one value per token after the model reads the whole sentence.</small>
+<table>
+<thead><tr><th>Token</th><th>ID</th><th id="col"></th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<p><small>We include the start and end markers. Padding, used to align batches of different lengths, has zero weight.</small></p>
+<h2>2 &nbsp; Average and scale</h2>
+<output id="formula" aria-live="polite"></output>
+<p><small>The divisor in the last line is the length of the entire mean vector. Dividing every coordinate by it gives a vector of length 1.</small></p>
+</section>
+<aside>
+<section>
+<h2>3 &nbsp; Explore the sentence vector</h2>
+<div class="row"><label for="slider" id="selected"></label><strong class="score" id="value"></strong></div>
+<input id="slider" type="range" min="1" value="1" max="384">
+<div id="map" aria-label="Vector coordinates"></div>
+<div class="scale"><span style="color:#a04620">− Negative</span><span>Near zero</span><span style="color:#086864">Positive +</span></div>
+<p><small>Read left to right, row by row. Darker squares have larger magnitudes. The grid wraps a single list for display. A coordinate has no fixed label such as “ATM”.</small></p>
+</section>
+<section>
+<h2>4 &nbsp; Find similar passages</h2>
+<p>These are the closest three of 15 fictional passages. Cosine similarity uses all 384 coordinates.</p>
+<div id="matches"></div>
+<small>Scores measure similarity, not probability. This is the vector search step only. BankAssist also uses keyword search to build its hybrid ranking.</small>
+</section>
+</aside>
+</main>
+<footer><strong>Why 384?</strong> This E5 model was trained at that width. A longer sentence adds token rows. The number of columns stays the same. E5 base uses 768 columns. Changing models means embedding all passages again. Values are rounded on screen.</footer>
+<script>
+const examples = /*EXAMPLES*/;
+const el = id => document.getElementById(id);
+const fmt = v => v.toFixed(7);
+const add = (node, tag, text) => {
+  const child = document.createElement(tag);
+  child.textContent = text;
+  node.append(child);
+  return child;
+};
+let data, last;
+function selectColumn(i) {
+  const number = i+1;
+  el('slider').value = number;
+  el('selected').textContent = 'Column ' + number + ' of ' + data.vector.length;
+  el('col').textContent = 'Column ' + number;
+  el('value').textContent = fmt(data.vector[i]);
+  if (last) last.setAttribute('aria-pressed','false');
+  last = el('map').children[i];
+  last.setAttribute('aria-pressed','true');
+  el('rows').replaceChildren();
+  let sum = 0;
+  for (const token of data.tokens) {
+    const row = add(el('rows'), 'tr', '');
+    add(row,'td',token.token);
+    add(row,'td',token.id);
+    add(row,'td',fmt(token.values[i]));
+    sum += token.values[i];
+  }
+  el('formula').textContent = 'Sum = ' + fmt(sum) + '\nMean = sum ÷ ' + data.tokens.length + ' = ' + fmt(data.mean[i]) +
+    '\nLength = ' + fmt(data.length) + '\nMean ÷ length = ' + fmt(data.vector[i]);
+}
+function loadExample() {
+  data = examples[el('sentence').selectedIndex];
+  el('size').textContent = data.tokens.length + ' token rows × ' + data.vector.length + ' columns';
+  el('map').replaceChildren();
+  const max = Math.max(...data.vector.map(Math.abs));
+  data.vector.forEach((v,i) => {
+    const cell = add(el('map'),'button','');
+    cell.tabIndex = -1;
+    cell.title = 'Column ' + (i+1) + ' · ' + fmt(v);
+    cell.setAttribute('aria-label',cell.title);
+    cell.style.background = 'rgba(' + (v<0 ? '189,78,26,' : '0,103,101,') + (.09+.91*Math.sqrt(Math.abs(v)/max)) + ')';
+    cell.onclick = () => selectColumn(i);
+  });
+  el('matches').replaceChildren();
+  for (const [key,title,score] of data.matches) {
+    const row = add(el('matches'),'div','');
+    row.className = 'row';
+    add(row,'span',key + ' · ' + title);
+    add(row,'span',score.toFixed(4)).className = 'score';
+  }
+  selectColumn(Number(el('slider').value)-1);
+}
+for (const example of examples) add(el('sentence'),'option',example.text.slice(7));
+el('slider').oninput = event => selectColumn(Number(event.target.value)-1);
+el('sentence').onchange = loadExample;
+loadExample();
+</script>
+</html>
