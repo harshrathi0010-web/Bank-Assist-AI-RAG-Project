@@ -1,0 +1,130 @@
+# BankAssist AI · Project status and next steps
+
+**Updated 21 December 2026** · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
+
+[Walk through the code](#follow-one-document-from-setup-to-search) · [Find a file](#file-guide) · [Update this record](#keep-this-handoff-current)
+
+## Where we left off
+
+We are building a tool for Indian banking support staff. The goal is to locate the evidence for a complaint, flag missing facts and eventually help an executive draft a reply for human review. The five topics are UPI, ATM, cards, fraud reporting and KYC. Use public documents and synthetic complaints only.
+
+| Status | What to remember |
+| --- | --- |
+| Built in Phase 1 | Python setup, a validated source catalog, PDF collection and verification, page extraction, optional optical character recognition (OCR) for scans, literal phrase search and a local read-only catalog API. |
+| Observed in the [initial collection](docs/collection.md) | 11 sources registered. Nine RBI PDFs matched their expected files and page counts. Of 41 pages, 39 had embedded text and two needed OCR and still require review. NPCI S2 and SBI S5 remain links only. |
+| Tested | 20 automated software tests. [Checks on Windows and Ubuntu](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/actions/runs/50669453195) passed. Answer quality has not been measured. |
+| Still open | All sources are candidates. Confirm the reference bank, obtain missing procedures and review applicability before using evidence for customer guidance. No semantic search, LLM, customer UI, live banking connection or cloud deployment yet. |
+| Resume here | **Phase 2A.** Run the S1 exercise below. Compare the PDF with its extracted page 4. Then separate the two UPI rows for the first Phase 2B experiment. |
+
+**Quick distinction.** Registered means listed. Pinned means the expected file fingerprint and page count are known. Verified means a specific run matched the file. Policy approval is a separate human decision. A fresh clone contains the catalog and code. Each computer builds its own local collection.
+
+## Follow one document from setup to search
+
+Use Windows Command Prompt in the folder containing `scripts` and `bankassist`. Run one line at a time. The first command needs Python 3.11–3.14 and may download packages. The third uses the official source if S1 is missing locally. Each `.venv\Scripts\python.exe` command uses our project's own Python without a separate activation step.
+
+```bat
+py scripts\setup.py
+.venv\Scripts\python.exe -m bankassist catalog
+.venv\Scripts\python.exe -m bankassist collect --source S1
+.venv\Scripts\python.exe -m bankassist find "cash not dispensed"
+.venv\Scripts\python.exe -m bankassist serve
+```
+
+1. **Set up the project.** [scripts/setup.py](scripts/setup.py) locates the project root, creates or reuses `.venv`, checks Python, installs the pinned packages, runs `pip check`, validates the catalog and runs pytest. The `run()` helper uses `check=True`, so a failed command stops setup. Add `--collect` to setup only when you want it to collect the whole catalog after the tests.
+2. **Choose a command.** Python's `-m bankassist` loads the package and runs [`bankassist/__main__.py`](bankassist/__main__.py). It reads the command and options, then calls the relevant function. [`bankassist/__init__.py`](bankassist/__init__.py) marks the package and contains only a description.
+3. **Read the register.** `catalog` calls `read_catalog()` in [bankassist/catalog.py](bankassist/catalog.py). Pydantic checks the fields in [data/sources.json](data/sources.json), including issuer, allowed HTTPS host, topics, IDs, duplicates and file details. S1 is a five-page RBI document. The catalog command lists sources without downloading PDFs.
+4. **Collect S1.** `collect --source S1` selects only that ID. In [bankassist/collection.py](bankassist/collection.py), `collect()` loops over the selected sources and records failures. For each pinned source, `collect_one()` reuses a cached file or downloads it. `verify()` checks the size, PDF header and SHA-256 fingerprint. `extract()` checks encryption and page count, then uses pypdf to read each page. Link-only records are skipped during a full run.
+5. **Inspect the output.** Look for one verified document and five pages in the S1 run. If collection fails, inspect `data/local/last-run.json` before searching. The report covers the latest run only. A changed fingerprint means the downloaded file differs from the expected version and needs review.
+6. **Find the words.** `find` calls `page_matches()` in [bankassist/preview.py](bankassist/preview.py). It scans available pages for the registered versions, ignoring letter case and extra spaces. Look for `S1 p.4` and an excerpt. Try `"ATM se paise nahi nikle"` next. Equivalent meaning alone cannot produce a literal match.
+7. **Inspect the catalog separately.** `serve` starts Uvicorn on the local computer. [bankassist/api.py](bankassist/api.py) uses FastAPI to show counts at `/health`, filter the register at `/v1/sources` and show one record at `/v1/sources/S1`. Open `http://127.0.0.1:8000/docs` and stop the server with Ctrl+C. The API reads the register even if no PDFs have been collected. There is no search or chat endpoint.
+
+### Files produced locally
+
+Inside `data/local/S1/<sha256>/`, the long folder name identifies one exact file revision.
+
+| File | When to open it |
+| --- | --- |
+| `original.pdf` | Check the source layout, headings and column boundaries. |
+| `pages-native.jsonl` | Inspect one JSON record per page. Each stores source ID, fingerprint, page number, method, text and review status. A page without embedded text is flagged `needs_ocr`. |
+| `pages-ocr.jsonl` | Optional output of `collect --ocr`. Poppler renders empty-text pages and Tesseract reads their text. Review `ocr_unreviewed` pages visually. Use `find "KYC" --ocr` to search this separate output. |
+
+Keep the raw files local. The [collection guide](docs/collection.md) explains offline runs, refreshing a source and handling failures.
+
+## Phase 2 · From a page hit to the correct passage
+
+**2A · Reproduce the current result.** Follow the [exercise](#follow-one-document-from-setup-to-search) and explain why S1 can be collected while S2 stays a reference. Find page 4 and point to the relevant row on the original page. The [seven lessons](docs/learning/) explain the source code line by line.
+
+**2B · Build retrieval.** The first deliverable is a side-by-side comparison of the original S1 page 4, its extracted text and proposed passages. These synthetic complaints are the first test.
+
+| Complaint | Expected evidence in S1 | Why this matters |
+| --- | --- | --- |
+| “I sent money to my sister by UPI. She didn't receive it.” | Page 4, row 4(a) | A transfer to a person and a purchase have different conditions. |
+| “I paid a shop by UPI. The shop didn't get confirmation.” | Page 4, row 4(b) | Returning the right page with the wrong row fails the test. |
+| “UPI se paise kat gaye.” | Clarify whether it was authorised and what kind of payment it was. | The message alone cannot select a row. An unrecognised debit needs the urgent path. |
+
+Then proceed in order.
+
+1. Keep the raw extraction unchanged. Clean a copy and split it into complete table rows and FAQ answers. Preserve shared conditions, source, edition, page, row and review status. Flag ambiguous or unreviewed text.
+2. Compare literal matching with BM25 keyword ranking. After review, try multilingual embeddings with local Qdrant to find similar meanings across English, Hindi and Hinglish.
+3. Combine the two rankings with reciprocal rank fusion. Measure whether reranking the best results improves accuracy enough to justify the extra time.
+4. Use held-out synthetic cases from all five topics. Track how often the top five results contain all required evidence, plus wrong rows, missed urgent cases and latency. Keep test questions out of the index. See the [evaluation plan](docs/phase-2-plan.md) for proposed targets.
+
+A later phase can test an optional LLM for wording a routine reply from reviewed evidence. The support executive retains the decision. Urgent cases need a reviewed, fixed response that works without the model.
+
+## File guide
+
+The [walkthrough](#follow-one-document-from-setup-to-search) covers the Python code and source register. Use these tables to locate the remaining files.
+
+<details>
+<summary><strong>Setup, tools and tests</strong> · Expand for configuration and test files</summary>
+
+| File | What it contains and when to use it |
+| --- | --- |
+| [pyproject.toml](pyproject.toml) | Project metadata, compatible Python and dependency ranges, pytest paths and Ruff style rules. Check it when changing project requirements. |
+| [requirements-dev.txt](requirements-dev.txt) | Exact package versions installed by setup for a repeatable development environment. |
+| [.vscode/settings.json](.vscode/settings.json) | Points VS Code at the virtual environment and enables pytest discovery under `tests/`. |
+| [.vscode/launch.json](.vscode/launch.json) | Launches `bankassist serve` in the debugger. Use it to step through an API call. |
+| [.gitignore](.gitignore) | Keeps local environments, secrets, logs and downloaded data out of normal Git staging. Makes an exception for the source register. |
+| [.gitattributes](.gitattributes) | Standardises text line endings across systems and treats PDF files as binary. |
+| [tests/test_catalog.py](tests/test_catalog.py) | Checks topic coverage and rejects malformed, duplicate or mislabelled source records. |
+| [tests/test_collection.py](tests/test_collection.py) | Uses test PDFs and simulated downloads to check caching, file changes, OCR, search and failures. |
+| [tests/test_api.py](tests/test_api.py) | Checks API routes, filters, errors and command-line arguments. |
+| [.github/workflows/checks.yml](.github/workflows/checks.yml) | GitHub Actions runs setup, tests and Ruff checks on Windows and Ubuntu without collecting live banking PDFs. |
+
+</details>
+
+<details>
+<summary><strong>Project documents and teaching files</strong> · Expand to find a specific topic</summary>
+
+| Document | What it answers |
+| --- | --- |
+| [README.md](docs/README.md) | Where do I start and how do the guides fit together? |
+| [problem.md](docs/problem.md) | Why do similar complaints need different evidence? |
+| [BRD.md](docs/BRD.md) · [BRD.pdf](docs/BRD.pdf) | What are the business requirements, boundaries and targets? Edit the Markdown master and use the PDF for sharing. |
+| [architecture.md](docs/architecture.md) | How should retrieval, review and optional drafting fit together in the proposed system? |
+| [project-flow.md](docs/project-flow.md) | What should an executive do from the initial complaint to handoff or reviewed reply? |
+| [sources.md](docs/sources.md) | Which candidate documents need policy review and what evidence is still missing? |
+| [development.md](docs/development.md) | How do I set up Python, start the API and run checks on my OS? |
+| [collection.md](docs/collection.md) | Which downloads succeeded, what was skipped and how can I reproduce the run? |
+| [acceptance-tests.md](docs/acceptance-tests.md) | Which customer scenarios should the future system pass? These are separate from pytest. |
+| [improvements.md](docs/improvements.md) | Which gaps and experiments should we prioritise? |
+| [phase-2-plan.md](docs/phase-2-plan.md) | What are the 12 learning and development sessions, Git recovery steps and success criteria? |
+| [01-setup.md](docs/learning/01-setup.md) | How does the setup script choose Python and run other programs? |
+| [02-commands.md](docs/learning/02-commands.md) | How does Python dispatch a command? |
+| [03-catalog.md](docs/learning/03-catalog.md) | How do the source validation rules work? |
+| [04-collection.md](docs/learning/04-collection.md) | How do PDF bytes become page records? |
+| [05-preview-api.md](docs/learning/05-preview-api.md) | How do the phrase finder and API read different inputs? |
+| [06-tests.md](docs/learning/06-tests.md) | How do tests simulate failure without relying on a live website? |
+| [07-tooling.md](docs/learning/07-tooling.md) | How do dependencies, Git, VS Code and automated checks work together? |
+
+</details>
+
+## Keep this handoff current
+
+At each milestone, update the date, code revision, measured results, unresolved decisions and **Resume here** entry in this file. Link to detailed evidence in `docs/`. Keep planned features separate from observed results. This is a manually maintained record.
+
+| Date | Change |
+| --- | --- |
+| 21 Dec 2026 | Defined the [requirements](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/ab7d0b8ed9bf60261cb4c661ca3785fabb139d6c) and [project design](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/fbcd5e853b10f8bc913f3e29e5d0bca9e3e9cb35). |
+| 21 Dec 2026 | Added the [Python tools](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/0f6fb3a54b17bde556035aeb19d1d4f7212ec707) and [automated checks](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/54e35f033f0c33028e14ee4f0cb195f6f49f5822). |
+| 21 Dec 2026 | Added the [Phase 2 plan and seven lessons](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/c5f87e798a7ab80a0f05606ad713c28e571eab6a), followed by this project handoff. |
