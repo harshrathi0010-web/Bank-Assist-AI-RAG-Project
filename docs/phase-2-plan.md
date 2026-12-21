@@ -76,7 +76,7 @@ In the **new** VS Code terminal, `git status -sb` should show `## phase-2-study`
 
 ## 2B · Build and measure retrieval
 
-This is proposed work. Start only after the baseline walkthrough. Each session should produce a small change with a test and a before-and-after example.
+**Status on 21 December 2026.** The [Python walkthrough](learning/08-python-in-action.md) reproduces the baseline. Sessions 7–9 have a [working first implementation](retrieval.md) covering four source layouts and ten development examples. Source approval, wider coverage and sessions 10–12 remain open. The table describes the intended scope and checks for each session.
 
 | Session | Build | How we will check it |
 | --- | --- | --- |
@@ -105,4 +105,4 @@ This is proposed work. Start only after the baseline walkthrough. Each session s
 4. The [BRD](BRD.md) proposes at least 95% retrieval recall and no missed urgent cases in the safety suite. A wrong critical instruction or disclosure blocks release. Test-only approval labels may be used in isolated synthetic fixtures. Real documents stay candidates until reviewed.
 5. Record which limitations remain. A working search demo still requires a separate decision on customer drafting, human approval, access controls and deployment.
 
-**First deliverable after the lessons** — A side-by-side comparison of S1 page 4, its extracted text and a proposed representation of each table row. Confirm the structure before choosing an embedding model.
+**First deliverable** — [Generate the local comparison](retrieval.md) to inspect S1 page 4, its extracted text and the six in-scope passages. Confirm the structure and review status before choosing evidence for the embedding experiment.

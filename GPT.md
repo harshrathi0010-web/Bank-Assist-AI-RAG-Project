@@ -1,6 +1,6 @@
 # BankAssist AI · Project status and next steps
 
-**Updated 21 December 2026** · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
+**Updated 21 December 2026** · [Phase 2B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
 
 [Walk through the code](#follow-one-document-from-setup-to-search) · [Find a file](#file-guide) · [Update this record](#keep-this-handoff-current)
 
@@ -12,9 +12,11 @@ We are building a tool for Indian banking support staff. The goal is to locate t
 | --- | --- |
 | Built in Phase 1 | Python setup, a validated source catalog, PDF collection and verification, page extraction, optional optical character recognition (OCR) for scans, literal phrase search and a local read-only catalog API. |
 | Observed in the [initial collection](docs/collection.md) | 11 sources registered. Nine RBI PDFs matched their expected files and page counts. Of 41 pages, 39 had embedded text and two needed OCR and still require review. NPCI S2 and SBI S5 remain links only. |
-| Tested | 20 automated software tests. [Checks on Windows and Ubuntu](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/actions/runs/50669453195) passed. Answer quality has not been measured. |
-| Still open | All sources are candidates. Confirm the reference bank, obtain missing procedures and review applicability before using evidence for customer guidance. No semantic search, LLM, customer UI, live banking connection or cloud deployment yet. |
-| Resume here | **Phase 2A.** Run the S1 exercise below. Compare the PDF with its extracted page 4. Then separate the two UPI rows for the first Phase 2B experiment. |
+| Phase 2A | Reproduced S1 page 4 and the original phrase finder's Hinglish miss. Follow [the Python walkthrough](docs/learning/08-python-in-action.md) for the execution order, functions, classes and practical examples. |
+| Phase 2B started | [Prepare, review, search and benchmark](docs/retrieval.md) are local CLI commands. Four pinned layouts produced 14 candidate passages. S1's UPI transfer and merchant rows are separate. |
+| Tested | 44 software tests pass locally. In ten visible development examples, literal matching found two target passages and BM25 with vocabulary expansion ranked nine targets first. The Hinglish ATM example still missed. Independent evaluation is pending. |
+| Still open | All sources are candidates. Confirm the reference bank, obtain missing procedures and review applicability. Five pinned PDFs have no implemented layout. No semantic model, LLM, customer UI, live banking connection or cloud deployment yet. |
+| Resume here | **Phase 2B, session 10.** Inspect the [comparison](docs/retrieval.md) and review the evidence. Run a multilingual embedding and local Qdrant experiment on synthetic or reviewed passages. Compare with the current lexical baseline, especially the missed ATM paraphrase. |
 
 **Quick distinction.** Registered means listed. Pinned means the expected file fingerprint and page count are known. Verified means a specific run matched the file. Policy approval is a separate human decision. A fresh clone contains the catalog and code. Each computer builds its own local collection.
 
@@ -52,28 +54,37 @@ Keep the raw files local. The [collection guide](docs/collection.md) explains of
 
 ## Phase 2 · From a page hit to the correct passage
 
-**2A · Reproduce the current result.** Follow the [exercise](#follow-one-document-from-setup-to-search) and explain why S1 can be collected while S2 stays a reference. Find page 4 and point to the relevant row on the original page. The [seven lessons](docs/learning/) explain the source code line by line.
+**Current result.** After setup and collecting S1, use the following Windows commands. The [retrieval guide](docs/retrieval.md) includes the four-source benchmark and explains how to inspect a full passage.
 
-**2B · Build retrieval.** The first deliverable is a side-by-side comparison of the original S1 page 4, its extracted text and proposed passages. These synthetic complaints are the first test.
+```bat
+.venv\Scripts\python.exe -m bankassist prepare
+.venv\Scripts\python.exe -m bankassist review
+start "" "data\local\review.html"
+.venv\Scripts\python.exe -m bankassist search "UPI merchant confirmation" --limit 1
+```
 
-| Complaint | Expected evidence in S1 | Why this matters |
-| --- | --- | --- |
-| “I sent money to my sister by UPI. She didn't receive it.” | Page 4, row 4(a) | A transfer to a person and a purchase have different conditions. |
-| “I paid a shop by UPI. The shop didn't get confirmation.” | Page 4, row 4(b) | Returning the right page with the wrong row fails the test. |
-| “UPI se paise kat gaye.” | Clarify whether it was authorised and what kind of payment it was. | The message alone cannot select a row. An unrecognised debit needs the urgent path. |
+| Synthetic example | Observed CLI outcome |
+| --- | --- |
+| A UPI transfer to a sister | S1 page 4, row 4(a) ranked first. |
+| Shop payment without confirmation | S1 page 4, row 4(b) ranked first. |
+| “UPI se paise kat gaye” | Insufficient evidence. No row selected. |
+| “ATM se paise nahi nikle” | Still missed. The channel alone has too little information for this keyword method. |
 
-Then proceed in order.
-
-1. Keep the raw extraction unchanged. Clean a copy and split it into complete table rows and FAQ answers. Preserve shared conditions, source, edition, page, row and review status. Flag ambiguous or unreviewed text.
-2. Compare literal matching with BM25 keyword ranking. After review, try multilingual embeddings with local Qdrant to find similar meanings across English, Hindi and Hinglish.
-3. Combine the two rankings with reciprocal rank fusion. Measure whether reranking the best results improves accuracy enough to justify the extra time.
-4. Use held-out synthetic cases from all five topics. Track how often the top five results contain all required evidence, plus wrong rows, missed urgent cases and latency. Keep test questions out of the index. See the [evaluation plan](docs/phase-2-plan.md) for proposed targets.
+**Remaining experiments.** Compare retrieval for English, Hindi and Hinglish. Combine keyword and vector results with reciprocal rank fusion. Measure reranking accuracy and latency. Use separate held-out cases for evaluation. The current CLI's phrase checks are research examples and do not establish safe fraud triage.
 
 A later phase can test an optional LLM for wording a routine reply from reviewed evidence. The support executive retains the decision. Urgent cases need a reviewed, fixed response that works without the model.
 
 ## File guide
 
 The [walkthrough](#follow-one-document-from-setup-to-search) covers the Python code and source register. Use these tables to locate the remaining files.
+
+| New Phase 2B files | Responsibility |
+| --- | --- |
+| [research.py](bankassist/research.py) | Registers and runs the new commands. |
+| [layouts.py](bankassist/layouts.py) · [passages.py](bankassist/passages.py) | Read table and FAQ boundaries, validate native input and save candidate passages with citations. |
+| [review.py](bankassist/review.py) · [review.html](bankassist/review.html) | Create the local PDF, extraction and row comparison. |
+| [search.py](bankassist/search.py) · [benchmark.py](bankassist/benchmark.py) | Rank passages and compare against literal matching on ten development examples. |
+| [test_passages.py](tests/test_passages.py) · [test_search.py](tests/test_search.py) | Exercise the parsers, input changes, HTML escaping, scoring and CLI behaviour offline. |
 
 <details>
 <summary><strong>Setup, tools and tests</strong> · Expand for configuration and test files</summary>
@@ -128,3 +139,4 @@ At each milestone, update the date, code revision, measured results, unresolved 
 | 21 Dec 2026 | Defined the [requirements](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/ab7d0b8ed9bf60261cb4c661ca3785fabb139d6c) and [project design](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/fbcd5e853b10f8bc913f3e29e5d0bca9e3e9cb35). |
 | 21 Dec 2026 | Added the [Python tools](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/0f6fb3a54b17bde556035aeb19d1d4f7212ec707) and [automated checks](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/54e35f033f0c33028e14ee4f0cb195f6f49f5822). |
 | 21 Dec 2026 | Added the [Phase 2 plan and seven lessons](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/commit/c5f87e798a7ab80a0f05606ad713c28e571eab6a), followed by this project handoff. |
+| 21 Dec 2026 | Reproduced Phase 1, added the [Python exercise](docs/learning/08-python-in-action.md) and built the [first Phase 2B search tools](docs/retrieval.md). |

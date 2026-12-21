@@ -51,6 +51,10 @@ python3 scripts/setup.py --collect
 .venv/bin/python -m bankassist serve
 ```
 
+## Phase 2B research commands
+
+With S1 collected, run the [retrieval lab](retrieval.md) to prepare candidate passages, review the original and extracted rows, and compare BM25 with phrase matching. These commands work independently of the API.
+
 ## Repository structure
 
 | Path | Purpose |
