@@ -4,7 +4,7 @@ import argparse
 import json
 import sys
 
-from . import research
+from . import lab, research
 from .catalog import read_catalog
 
 
@@ -26,10 +26,13 @@ def main(argv: list[str] | None = None) -> int:
     api = commands.add_parser("serve", help="Start a loopback-only catalog API")
     api.add_argument("--port", type=int, default=8000)
     research.register(commands)
+    lab.register(commands)
     args = parser.parse_args(argv)
 
-    if args.command in research.COMMANDS:
+    if args.command in (*research.COMMANDS, "lab"):
         try:
+            if args.command == "lab":
+                return lab.run(args)
             return research.run(args)
         except (OSError, ValueError) as exc:
             print(f"{args.command} failed: {exc}", file=sys.stderr)

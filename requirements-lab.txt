@@ -1,0 +1,20 @@
+# Optional CPU-only retrieval experiment. Keep the original CLI lightweight.
+-r requirements-dev.txt
+filelock==4.7.0
+flatbuffers==26.12.11
+fsspec==2026.9.0
+grpcio==1.86.1
+h2==4.4.1
+hf-xet==1.8.2
+hpack==4.2.0
+huggingface-hub==1.33.0
+hyperframe==6.2.0
+numpy==2.3.5
+onnxruntime==1.32.0
+portalocker==4.5.0
+protobuf==7.37.1
+PyYAML==6.0.5
+qdrant-client==1.20.1
+tokenizers==0.22.2
+tqdm==4.70.2
+urllib3==2.8.1
