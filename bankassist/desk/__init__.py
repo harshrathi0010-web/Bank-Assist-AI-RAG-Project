@@ -148,4 +148,11 @@ def serve(port: int, *, open_role: Role | None = None):
                 print("On the welcome page, paste one complete link including the part after #.")
 
     config = uvicorn.Config(create_app(desk), host="127.0.0.1", port=port, access_log=False)
-    LocalServer(config).run()
+    server = LocalServer(config)
+    # Match uvicorn.run when the operator stops the desk with Ctrl+C.
+    try:
+        server.run()
+    except KeyboardInterrupt:
+        pass
+    if not server.started:
+        raise SystemExit(uvicorn.config.STARTUP_FAILURE)

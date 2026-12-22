@@ -235,15 +235,24 @@ def test_only_launch_after_server_startup(monkeypatch, capsys, ready):
         assert not calls
         self.started = ready
 
+    def run_until_stop(self):
+        asyncio.run(self.startup())
+        if self.started:
+            raise KeyboardInterrupt
+
     monkeypatch.setattr("bankassist.desk.new_desk", lambda: desk)
     monkeypatch.setattr(uvicorn.Server, "startup", fake_startup)
-    monkeypatch.setattr(uvicorn.Server, "run", lambda self: asyncio.run(self.startup()))
+    monkeypatch.setattr(uvicorn.Server, "run", run_until_stop)
     monkeypatch.setattr(webbrowser, "open_new_tab", open_tab)
-    assert main(["desk", "--port", "8011", "--open"]) == 0
+    args = ["desk", "--port", "8011", "--open"]
     if ready:
+        assert main(args) == 0
         assert opened.wait(3)
         assert calls == ["http://127.0.0.1:8011/#" + desk.keys["executive"]]
     else:
+        with pytest.raises(SystemExit) as exc:
+            main(args)
+        assert exc.value.code == uvicorn.config.STARTUP_FAILURE
         assert not calls
         assert not capsys.readouterr().out
 
