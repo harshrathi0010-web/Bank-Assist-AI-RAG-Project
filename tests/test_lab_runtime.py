@@ -110,3 +110,18 @@ def test_export_uses_fixed_examples_and_escapes_script_end(tmp_path, monkeypatch
     html = path.read_text(encoding="utf-8")
     assert html.count("</script>") == 1 and "/*EXAMPLES*/" not in html
     assert all(text in html for text in lesson.EXAMPLES)
+
+
+def test_attention_toy_and_independent_head_axes():
+    np = pytest.importorskip("numpy")
+    from bankassist.lab.attention import attention, example
+
+    data = example()
+    assert data["weights"][0] == pytest.approx([0.24825508, 0.24825508, 0.50348984])
+    assert data["output"][0] == pytest.approx([1.50348984, 0.75174492])
+    q, k, v = [np.array([data[key], data[key]]) for key in ("Q", "K", "V")]
+    q[1] *= 1_000_000
+    _, weights, output = attention(q, k, v)
+    np.testing.assert_allclose(weights.sum(-1), 1)
+    np.testing.assert_allclose(output[0], data["output"])
+    assert np.isfinite(output).all()

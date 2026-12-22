@@ -80,6 +80,16 @@ RULES = {
 }
 
 
+def decision(notes: dict, route: str, reason: str, team: str, text: str | None = None) -> dict:
+    return {
+        "synthetic_only": True,
+        "human_review_required": True,
+        "route": route,
+        "draft": text,
+        "review": {**notes, "reason": reason, "team": team},
+    }
+
+
 def review_case(
     name: str,
     retrieve: Callable[[str], dict],
@@ -87,22 +97,26 @@ def review_case(
     *,
     urgent: bool = False,
 ) -> dict:
-    case = CASES[name]
-    notes = {"case": name, "facts": list(case.facts), "wording": "fixed", "evidence": None}
+    return review(name, CASES[name], retrieve, choose, urgent=urgent)
 
-    def result(route: str, reason: str, team: str, text: str | None = None) -> dict:
-        return {
-            "synthetic_only": True,
-            "human_review_required": True,
-            "route": route,
-            "draft": text,
-            "review": {**notes, "reason": reason, "team": team},
-        }
+
+def review(
+    name: str,
+    case: Case,
+    retrieve: Callable[[str], dict],
+    choose: Callable[[str, tuple[str, str]], str] | None = None,
+    *,
+    urgent: bool = False,
+    evidence_check: Callable[[str], tuple[dict | None, str | None]] | None = None,
+) -> dict:
+    """Share the same safety checks and locked wording with the structured intake."""
+    notes = {"case": name, "facts": list(case.facts), "wording": "fixed", "evidence": None}
 
     stop = "urgent_review" if urgent else stop_reason(case.query)
     if stop == "urgent_review":
         notes["reference"] = SAFETY_SOURCE
-        return result(
+        return decision(
+            notes,
             "urgent",
             "manual" if urgent else stop,
             "Fraud response",
@@ -110,13 +124,14 @@ def review_case(
             "Keep your PIN, password and one-time codes private.",
         )
     if stop == "clarify_payment_type":
-        return result(
-            "clarify", stop, "Payments", "Was this UPI payment to a person or a merchant?"
+        return decision(
+            notes, "clarify", stop, "Payments", "Was this UPI payment to a person or a merchant?"
         )
     if stop:
-        return result("refer", stop, "Specialist review")
+        return decision(notes, "refer", stop, "Specialist review")
     if "no_cash" in case.facts and "debited" not in case.facts:
-        return result(
+        return decision(
+            notes,
             "clarify",
             "debit_unknown",
             "ATM support",
@@ -127,17 +142,17 @@ def review_case(
         response = retrieve(case.query)
     except (OSError, ImportError, ValueError, RuntimeError):
         notes["check"] = "Check the lab installation and run 'lab setup'."
-        return result("refer", "retrieval_unavailable", "Specialist review")
+        return decision(notes, "refer", "retrieval_unavailable", "Specialist review")
     hits = response.get("rankings", {}).get("hybrid", [])
     if response.get("status") != "synthetic_only" or not hits:
-        return result("refer", "no_eligible_match", "Specialist review")
+        return decision(notes, "refer", "no_eligible_match", "Specialist review")
     key = hits[0]
     notes["top_match"] = key
     card, rule = BY_ID.get(key), RULES.get(key)
     if not rule or not card or card.source_id != "SYNTHETIC" or card.edition != VERSION:
-        return result("refer", "unsupported_source_or_rule", "Specialist review")
+        return decision(notes, "refer", "unsupported_source_or_rule", "Specialist review")
     if rule.required != frozenset(case.facts):
-        return result("refer", "facts_do_not_match", "Specialist review")
+        return decision(notes, "refer", "facts_do_not_match", "Specialist review")
 
     notes["evidence"] = {
         "fixture": card.url,
@@ -146,6 +161,12 @@ def review_case(
         "rule": f"{VERSION}/{key}",
         "locked_step": rule.step,
     }
+    if evidence_check is not None:
+        citation, problem = evidence_check(key)
+        if problem or not citation:
+            notes["evidence"] = None
+            return decision(notes, "refer", problem or "missing_citation", "Specialist review")
+        notes["evidence"]["handbook"] = citation
     opening = OPENINGS[0]
     if choose is not None:
         # Isolate errors at the optional model boundary. Never use model text as a reply.
@@ -155,4 +176,4 @@ def review_case(
             notes["wording"] = f"local_choice_{choice}"
         except Exception:
             notes["wording"] = "fixed_fallback"
-    return result("guide", "matched_demo_rule", rule.team, f"{opening} {rule.step}")
+    return decision(notes, "guide", "matched_demo_rule", rule.team, f"{opening} {rule.step}")

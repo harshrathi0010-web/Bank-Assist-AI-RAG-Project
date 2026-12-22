@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BankAssist · Attention and similarity</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f4f0;color:#162d31;margin:auto;padding:24px 20px 46px;max-width:1100px;font:16px/1.48 system-ui,sans-serif}
+header,.line,.controls,.tabs{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{font-size:13px;font-weight:650;padding-bottom:10px;border-bottom:1px solid #bbc9c4}
+h1{font:normal clamp(31px,5vw,50px)/1.08 Georgia,serif;letter-spacing:-1px;margin:26px 0 10px}
+h2{font-size:21px;line-height:1.25;margin:0 0 9px}
+h3{font-size:16px;margin:12px 0 6px}
+p{margin:4px 0 14px}small,header span,summary{color:#476467;font-size:14px}
+section{border-radius:16px;padding:22px;margin:14px 0;background:#fff;border:1px solid #d9e1dc;min-width:0}
+button,select{background:white;border:1px solid #87a69d;border-radius:9px;font:inherit;font-weight:600;color:#184a46;cursor:pointer;padding:8px 12px;max-width:100%}
+button[aria-pressed=true],.formula{background:#123f42;color:#fff}button:focus-visible,select:focus-visible{outline:3px solid #df8e50}
+label{display:block;font-size:14px;font-weight:650;min-width:0}select{display:block;margin-top:4px;width:100%}
+.controls,.tabs{justify-content:flex-start;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid>div{min-width:0}
+table{width:100%;font:14px/1.45 ui-monospace,Consolas,monospace;border-collapse:collapse;text-align:right}
+th,td{border-bottom:1px solid #e3e9e5;padding:6px 4px}
+th{color:#466463;font:600 13px system-ui,sans-serif}
+td:first-child,th:first-child{text-align:left}
+.bar{display:inline-block;height:11px;background:#198074;border-radius:2px;vertical-align:middle}
+.barbox{width:26%;text-align:left}
+.formula,pre{font:14px/1.65 ui-monospace,Consolas,monospace;padding:14px;border-radius:10px;overflow-wrap:anywhere;white-space:pre-wrap;margin:8px 0}
+pre{background:#f0f5f2;color:#143f43}
+summary{cursor:pointer;font-weight:650}
+details{margin:10px 0}
+#passage{max-width:100%;text-overflow:ellipsis}#slider{width:100%;accent-color:#10756b}
+#outcome{color:#88431a;background:#fff3e6;border-radius:9px;padding:14px;margin:12px 0 0}
+[hidden]{display:none!important}
+@media(max-width:720px){.grid{grid-template-columns:1fr;gap:6px}body,section{padding:13px}table{font-size:12px}th,td{padding:5px 1px}.barbox{width:16%}h2{font-size:19px}}
+</style>
+<header>BankAssist &nbsp; / &nbsp; Lesson 10 <span>Offline · Multilingual E5 small</span></header>
+<h1>What does “ATM” pay attention to?</h1>
+<p>First follow a token inside a sentence. Then compare a complete question with a passage.</p>
+<section>
+<div class="line"><h2>1 &nbsp; Self-attention inside one head</h2>
+<div class="tabs"><button id="toy" aria-pressed="true">Small example</button><button id="real" aria-pressed="false">Real E5 layer 1</button></div></div>
+<p id="intro"></p>
+<div class="controls">
+<label>Query token<select id="token"></select></label>
+<label id="headLabel" hidden>Attention head<select id="head"></select></label>
+<label>Value coordinate<select id="coord"></select></label>
+</div>
+<div class="grid">
+<div>
+<h3>Compare one query with every key</h3>
+<small>Dot product, divided by √d, then softmax over this row. Weights add up to 1 before rounding.</small>
+<table><thead><tr><th>Key</th><th>Q · K</th><th>Scaled</th><th></th><th>Weight</th></tr></thead><tbody id="weights"></tbody></table>
+<div id="calc" class="formula"></div>
+</div>
+<div>
+<h3>Mix information from the values</h3>
+<small>Each weight multiplies the matching value coordinate. The column total gives one output coordinate.</small>
+<table><thead><tr><th>Token</th><th>Weight</th><th id="vtitle">V</th><th>Product</th></tr></thead><tbody id="values"></tbody></table>
+<div class="formula" id="total" aria-live="polite"></div>
+</div>
+</div>
+<details id="matrix" open><summary>Inspect Q, K and V</summary><pre id="show"></pre></details>
+<small id="note"></small>
+</section>
+<section>
+<h2>2 &nbsp; Cosine similarity across passages</h2>
+<p>Our real query is “ATM se paise nahi nikle”. E5 runs all 12 layers, averages the active token rows and normalizes the result. Each passage goes through E5 separately.</p>
+<div class="grid">
+<div>
+<label>Compare the question with a fictional passage<select id="passage"></select></label>
+<h3 id="coordLabel"></h3>
+<input aria-label="Embedding coordinate" type="range" id="slider" min="1" max="384" value="1">
+<div class="formula" id="cosine"></div>
+<small>The slider reveals one term in a sum of 384 products. Switching the head above only changes the view of layer 1. The retrieval vectors always use the full model.</small>
+</div>
+<div>
+<h3>Nearest passages by cosine</h3>
+<table><thead><tr><th>Topic</th><th>Cosine</th></tr></thead><tbody id="ranks"></tbody></table>
+<p id="outcome">The top match mentions a debit. The question only reports missing cash. Phase 3B still needs the executive to confirm authorisation and debit.</p>
+</div>
+</div>
+</section>
+<small>Measured on the pinned E5 model. The example matrices are invented for arithmetic. Scores measure similarity and do not establish account facts. Hybrid search also combines keyword ranks. All controls work offline.</small>
+<script>
+const data=/*LESSON*/;
+const el=id=>document.getElementById(id);
+const fmt=(x,n=4)=>x.toFixed(n);
+const add=(root,tag,text)=>{const child=document.createElement(tag);child.textContent=text;root.append(child);return child};
+const dot=(x,y)=>x.reduce((s,a,i)=>s+a*y[i],0);
+const norm=x=>Math.sqrt(dot(x,x));
+const sum=x=>x.reduce((a,b)=>a+b,0);
+function options(id,items){el(id).replaceChildren();items.forEach((x,i)=>add(el(id),'option',x).value=i)}
+const range=n=>Array.from({length:n},(_,i)=>i+1);
+let actual=false;
+function mode(real){
+ actual=real;
+ el('toy').setAttribute('aria-pressed',!real);
+ el('real').setAttribute('aria-pressed',real);
+ el('intro').textContent=real?'ATM se paise nahi nikle · Actual first-layer activations. Pick a head and see how the same token distributes its weights differently.':'ATM cash missing · Three invented rows, two numbers per row. Try switching the query from ATM to cash.';
+ el('headLabel').hidden=!real;
+ el('matrix').open=!real;
+ options('token',real?data.real.tokens:data.toy.tokens);
+ options('coord',range(real?32:2));
+ el('token').value=real?4:0;
+ el('note').textContent=real?'The prefix and special tokens participate. A large weight on a marker can be normal. A single head cannot explain the full retrieval decision.':'Q asks what to match. K is compared with the query. V supplies the information that is mixed. Each row comes from the same input sentence.';
+ draw()
+}
+function draw(){
+ const item=actual?data.real:data.toy,h=+el('head').value,r=+el('token').value,j=+el('coord').value;
+ const [q,k,v]=['Q','K','V'].map(t=>actual?item[t][h]:item[t]);
+ const d=q[0].length,raw=k.map(key=>dot(q[r],key)),s=raw.map(x=>x/Math.sqrt(d));
+ const e=s.map(x=>Math.exp(x-Math.max(...s))),a=e.map(x=>x/sum(e));
+ const products=a.map((z,i)=>z*v[i][j]);
+ el('weights').replaceChildren();el('values').replaceChildren();
+ el('vtitle').textContent='V['+(j+1)+']';
+ item.tokens.forEach((t,i)=>{
+   const left=add(el('weights'),'tr',''),right=add(el('values'),'tr','');
+   for(const text of [t,fmt(raw[i],3),fmt(s[i],3)])add(left,'td',text);
+   const box=add(left,'td','');box.className='barbox';
+   const bar=add(box,'span','');bar.className='bar';bar.style.width=(100*a[i])+'%';
+   add(left,'td',fmt(a[i]*100,2)+'%');
+   for(const text of [t,fmt(a[i]),fmt(v[i][j]),fmt(products[i],5)])add(right,'td',text)
+ });
+ const m=a.indexOf(Math.max(...a));
+ el('calc').textContent='For key '+item.tokens[m]+'\n'+fmt(raw[m])+' ÷ √'+d+' = '+fmt(s[m])+'\nSoftmax weight = '+fmt(a[m]);
+ el('total').textContent='Sum of products = '+fmt(sum(products),6)+'\nOutput coordinate '+(j+1)+' of '+d+' for '+item.tokens[r];
+ const pretty=matrix=>matrix.map((row,i)=>item.tokens[i]+'  ['+row.map(x=>actual?fmt(x):x).join(', ')+']').join('\n');
+ el('show').textContent=(actual?'First layer · Head '+(h+1)+' · 12 rows × 32 columns':'X = [[1,0], [0,1], [1,1]]\nW_Q = [[1,0], [0,1]]   W_K = [[1,0], [1,1]]   W_V = [[2,0], [0,1]]')+'\n\nQ = X × W_Q\n'+pretty(q)+'\n\nK = X × W_K\n'+pretty(k)+'\n\nV = X × W_V\n'+pretty(v);
+ if(actual)el('show').textContent=el('show').textContent.replaceAll(/ = X × W_([QKV])/g,' (including learned bias)');
+}
+const query=data.real.query;
+const ranked=data.real.passages.map(p=>({...p,score:dot(query,p.vector)/(norm(query)*norm(p.vector))})).sort((x,y)=>y.score-x.score);
+function cosine(){
+ const p=ranked[+el('passage').value],i=+el('slider').value-1;
+ el('coordLabel').textContent='Coordinate '+(i+1)+' of 384';
+ el('cosine').textContent=fmt(query[i],6)+' × '+fmt(p.vector[i],6)+' = '+fmt(query[i]*p.vector[i],7)+'\nSum of all products = '+fmt(dot(query,p.vector),6)+'\nLengths = '+fmt(norm(query))+' and '+fmt(norm(p.vector))+'\nCosine = '+fmt(p.score,6);
+}
+options('head',range(12));options('passage',ranked.map(p=>p.id+' · '+p.title));
+ranked.slice(0,3).forEach(p=>{const row=add(el('ranks'),'tr','');add(row,'td',p.title);add(row,'td',fmt(p.score))});
+el('real').onclick=()=>mode(true);el('toy').onclick=()=>mode(false);
+for (const id of ['coord','token','head'])el(id).onchange=draw;
+el('slider').oninput=cosine;el('passage').onchange=cosine;
+mode(false);cosine();
+</script>
+</html>

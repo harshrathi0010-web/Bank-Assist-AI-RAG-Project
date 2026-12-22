@@ -9,6 +9,7 @@ from typing import get_args
 
 from ..catalog import STORE, Topic
 from ..collection import json_bytes, write_atomic
+from . import intake
 from .draft import CASES, review_case
 from .ranking import Experiment, describe, stop_reason
 
@@ -18,6 +19,7 @@ ROOT = STORE / "lab"
 def register(commands) -> None:
     parser = commands.add_parser("lab", help="Run the optional synthetic multilingual experiment")
     actions = parser.add_subparsers(dest="action", required=True)
+    intake.register(actions)
     actions.add_parser("setup", help="Fetch about 271 MB of model assets and index the fixtures")
     actions.add_parser("setup-draft", help="Fetch the optional 139 MB local greeting selector")
     draft = actions.add_parser("draft", help="Prepare a human-review draft for a fictional case")
@@ -25,6 +27,12 @@ def register(commands) -> None:
     draft.add_argument("--urgent", action="store_true", help="Bypass all retrieval and models")
     draft.add_argument(
         "--llm", action="store_true", help="Try a local A/B greeting choice for guides"
+    )
+    attention = actions.add_parser("attention", help="Calculate a small Q/K/V example")
+    attention.add_argument(
+        "--html",
+        action="store_true",
+        help="Include real first-layer activations in the offline lesson",
     )
     explain = actions.add_parser("explain", help="Trace a synthetic sentence through E5")
     explain.add_argument(
@@ -76,6 +84,16 @@ def run(args: argparse.Namespace) -> int:
     try:
         from .models import CrossEncoder, Encoder
 
+        if args.action == "attention":
+            from .attention import example, export
+
+            if args.html:
+                export(ROOT)
+                print("Open data/local/lab/attention.html in a browser.")
+            else:
+                print(json.dumps(example(), indent=2))
+            return 0
+
         if args.action == "explain":
             from .lesson import ATM, column_report, export_lesson, trace
 
@@ -96,6 +114,25 @@ def run(args: argparse.Namespace) -> int:
             SMOL.paths(ROOT, download=True)
             print("Optional wording model verified. Use 'lab draft atm-debited --llm'.")
             return 0
+        if args.action == "intake":
+            from .wording import choose
+
+            form = intake.Intake(
+                **{name: getattr(args, name) for name in intake.Intake.model_fields}
+            )
+            result = intake.assess(form, _retrieve, partial(choose, ROOT) if args.llm else None)
+            print(json.dumps(result, indent=2))
+            return 0
+        if args.action == "evaluate-intake":
+            from .intake_eval import evaluate_intake
+
+            with _experiment(rerank=False) as experiment:
+                report = evaluate_intake(experiment.compare)
+            write_atomic(ROOT / "intake-evaluation.json", json_bytes(report))
+            for name, values in report["metrics"].items():
+                print(f"{name}: {values['passed']}/{values['total']}")
+            print("Scripted checks only. See data/local/lab/intake-evaluation.json")
+            return int(any(m["passed"] != m["total"] for m in report["metrics"].values()))
         if args.action == "draft":
             from .wording import choose
 
