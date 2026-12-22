@@ -25,6 +25,8 @@ def main(argv: list[str] | None = None) -> int:
     preview.add_argument("--ocr", action="store_true", help="Read the separate OCR run")
     api = commands.add_parser("serve", help="Start a loopback-only catalog API")
     api.add_argument("--port", type=int, default=8000)
+    desk = commands.add_parser("desk", help="Open the local synthetic review desk")
+    desk.add_argument("--port", type=int, default=8010)
     research.register(commands)
     lab.register(commands)
     args = parser.parse_args(argv)
@@ -38,11 +40,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{args.command} failed: {exc}", file=sys.stderr)
             return 1
 
+    if args.command in ("serve", "desk") and not 1 <= args.port <= 65535:
+        parser.error("Port must be between 1 and 65535")
+
+    if args.command == "desk":
+        from .desk import serve
+
+        serve(args.port)
+        return 0
+
     if args.command == "serve":
         import uvicorn
 
-        if not 1 <= args.port <= 65535:
-            parser.error("Port must be between 1 and 65535")
         uvicorn.run(
             "bankassist.api:create_app",
             factory=True,

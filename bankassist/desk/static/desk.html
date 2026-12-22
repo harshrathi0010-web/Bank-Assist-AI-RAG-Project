@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BankAssist · Review desk</title>
+    <link rel="stylesheet" href="/desk.css" />
+    <script defer src="/desk.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap mast">
+        <div class="brand">
+          <span class="mark" data-icon="bank"></span>BankAssist <span class="training">Training</span>
+        </div>
+        <nav aria-label="Workspace" hidden>
+          <button data-tab="case"><i data-icon="desk"></i>Review desk</button>
+          <button data-tab="book"><i data-icon="book"></i>Handbook</button>
+          <button data-tab="events"><i data-icon="clock"></i>Activity</button>
+        </nav>
+        <div id="identity" hidden>
+          <span id="avatar"></span><span id="role"></span>
+          <button id="signout" class="icon" aria-label="Sign out" title="Sign out">
+            <i data-icon="logout"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="welcome" class="panel">
+        <span class="symbol" data-icon="lock"></span>
+        <h1>Local review desk</h1>
+        <p id="welcomeText" role="status">
+          Open the Executive or Reviewer link printed by the terminal running BankAssist.
+        </p>
+        <p>Each link opens a private training session. Use fictional cases only.</p>
+      </section>
+      <div id="workspace" hidden>
+        <div class="pageTitle">
+          <div>
+            <h1 id="title">Case review</h1>
+            <p id="subtitle"></p>
+          </div>
+          <button id="urgent" class="danger"><i data-icon="shield"></i>Urgent help</button>
+          <button id="refresh" hidden><i data-icon="refresh"></i>Refresh</button>
+        </div>
+        <p id="warning" role="alert" hidden></p>
+        <section id="case" aria-label="Review desk">
+          <div class="panel intake">
+            <div class="scenario">
+              <span class="bubble" data-icon="chat"></span>
+              <div class="quote">
+                <span>Customer scenario</span>
+                <p id="message"></p>
+              </div>
+              <label class="language"
+                ><i data-icon="globe"></i>
+                <select id="language" aria-label="Scenario language">
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी</option>
+                  <option value="hinglish" selected>Hinglish</option>
+                </select>
+              </label>
+            </div>
+            <div class="facts">
+              <label
+                >Issue
+                <select id="issue">
+                  <option value="atm">ATM · No cash dispensed</option>
+                  <option value="upi">UPI · Payment problem</option>
+                  <option value="card">Card · Declined purchase</option>
+                  <option value="partial">ATM · Partial cash</option>
+                  <option value="billing">Card · Billing date</option>
+                  <option value="kyc">KYC · Address change</option>
+                  <option value="fraud">KYC · Suspected fraud</option>
+                </select>
+              </label>
+              <label id="authField"
+                >Authorised?
+                <select id="authorised">
+                  <option value="unknown">Unknown</option>
+                  <option value="yes" selected>Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </label>
+              <label id="debitField"
+                >Account debited?
+                <select id="debit">
+                  <option value="unknown">Unknown</option>
+                  <option value="yes" selected>Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </label>
+              <label id="dateField"
+                >Incident date
+                <input id="incident" type="date" max="2026-12-21" value="2026-12-15" />
+              </label>
+              <button class="primary" id="prepare">
+                <i data-icon="refresh"></i><span>Prepare draft</span>
+              </button>
+            </div>
+            <div class="extra" hidden>
+              <label
+                >UPI recipient<select id="recipient">
+                  <option value="unknown">Unknown</option>
+                  <option value="person">Person</option>
+                  <option value="merchant">Merchant</option>
+                </select></label
+              >
+              <label
+                >Reported outcome<select id="outcome">
+                  <option value="unknown">Unknown</option>
+                  <option value="no-credit">No credit</option>
+                  <option value="no-confirmation">No confirmation</option>
+                  <option value="pending">Pending</option>
+                </select></label
+              >
+            </div>
+          </div>
+          <div class="pair">
+            <article class="panel draft">
+              <div class="heading">
+                <h2><i data-icon="draft"></i>Reply draft</h2>
+                <span id="status" class="badge" role="status">Preparing</span>
+              </div>
+              <div class="controls">
+                <label
+                  >Reply language<select id="reply">
+                    <option value="en">English</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="hinglish">Hinglish</option>
+                  </select></label
+                >
+                <label
+                  >Opening<select id="opening">
+                    <option value="standard">Standard</option>
+                    <option value="empathetic" selected>Empathetic</option>
+                    <option value="local">Local LLM</option>
+                  </select></label
+                >
+              </div>
+              <div class="text" id="answer" aria-live="polite"></div>
+              <p id="hint" class="muted"></p>
+              <div class="actions">
+                <button class="primary" id="approve" disabled>
+                  <i data-icon="check"></i>Approve draft
+                </button>
+                <button id="reject" disabled>Reject</button>
+                <button id="copy" disabled><i data-icon="copy"></i>Copy reply</button>
+              </div>
+            </article>
+            <article class="panel evidence">
+              <div class="heading">
+                <h2><i data-icon="book"></i>Supporting evidence</h2>
+                <button class="link" id="source" hidden>View source<i data-icon="arrow"></i></button>
+              </div>
+              <div id="evidence"></div>
+              <div class="evidenceFoot">
+                <span class="muted" id="team"></span>
+                <button class="link muted" id="flag" hidden>
+                  <i data-icon="flag"></i>Flag citation
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section id="book" aria-label="Training handbook" hidden>
+          <div class="panel" id="reports" hidden></div>
+          <div class="panel" id="rows"></div>
+        </section>
+        <section id="events" class="panel" aria-label="Review history" hidden></section>
+        <footer>
+          <span><i data-icon="lock"></i>Local session · Fictional cases only</span
+          ><span>Exercise date &nbsp; 21 Dec 2026</span>
+        </footer>
+      </div>
+    </main>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <div class="heading">
+        <h2 id="modalTitle"></h2>
+        <button id="close" class="icon" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <div id="modalBody"></div>
+      <div id="buttons"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
