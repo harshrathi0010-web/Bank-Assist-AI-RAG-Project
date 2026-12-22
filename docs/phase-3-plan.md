@@ -97,6 +97,8 @@ Run `.\.venv\Scripts\python.exe -m pytest -q` to check the [routing rules](../te
 
 ## 3B · Evidence review and independent evaluation
 
+**Update on 22 December 2026.** [Structured intake, synthetic evidence checks and development results](phase-3b.md) are now available. The following items describe the full milestone. Real policy approvals and independent evaluation remain open.
+
 1. Choose a reference institution and designate the policy reviewer. Require bank, product, scope, authority, precise page and row, effective dates, version and access permissions. Test expiry, withdrawal and conflicts. Keep every existing PDF candidate out of drafting until reviewed.
 2. Collect previously unseen multilingual examples including mixed fraud and KYC incidents, ambiguous debits and card billing. Use different people to author and label cases. Freeze the evaluation set before adjusting retrieval. Measure route, missing fact, top row and supported claims separately.
 3. Build a structured fact intake for an executive, with an explicit unknown state and manual urgent override. Preserve non-urgent issues for follow-up. Verify urgent handling with search, network and wording disabled.

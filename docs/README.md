@@ -24,6 +24,8 @@ Open [the API explorer](http://127.0.0.1:8000/docs). The local service lists can
 | [Current status](../GPT.md) | What works and where should I resume? |
 | [Python walkthrough](learning/08-python-in-action.md) | How do the functions, classes and libraries work together? |
 | [Inside a 384-dimensional vector](learning/09-embeddings.md) | How do tokens, attention, pooling and normalization work in our model? |
+| [Self-attention and cosine](learning/10-attention.md) | How do Q, K and V work, and what do the embedding model and local LLM each do? |
+| [Phase 3B intake](phase-3b.md) | How do I change one fact, check a citation and rerun the development cases? |
 | [Phase 3 plan](phase-3-plan.md) | How do we decide whether to ask, refer, show the urgent message or draft a response? |
 | [Phase 2B flow](phase-2b-flow.md) | How do English, Hindi and Hinglish queries reach BM25, Qdrant and the optional reranker? |
 | [PDF retrieval](retrieval.md) | How do I compare the original table, search the rows and measure the results? |

@@ -1,6 +1,6 @@
 # BankAssist AI · Project status and next steps
 
-**Updated 21 December 2026** · [Phase 3A code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/4eeee3d727a502133951b6098d39068aae149b33) · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
+**Updated 22 December 2026** · [Phase 3B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c3ff1d1e37babc7317dbf0451c1cd323f5348214) · [Phase 3A code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/4eeee3d727a502133951b6098d39068aae149b33) · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
 
 [Walk through the code](#follow-one-document-from-setup-to-search) · [Find a file](#file-guide) · [Update this record](#keep-this-handoff-current)
 
@@ -17,9 +17,11 @@ We are building a tool for Indian banking support staff. The goal is to locate t
 | Phase 2B lab | [Flow diagrams, setup and results](docs/phase-2b-flow.md). Multilingual E5, local Qdrant, reciprocal rank fusion and optional cross-encoding run on 15 synthetic topics. These are separate from the 14 PDF passages. |
 | Embedding lesson | [Trace one sentence through E5](docs/learning/09-embeddings.md) and open the offline interactive view. Three examples have 12, 10 and 16 token rows. Each produces 384 coordinates. |
 | Phase 3A | [Draft routing and plan](docs/phase-3-plan.md). Ran all ten synthetic cases locally. Five guided drafts, two questions, two referrals and one urgent route. Optional SmolLM2 chooses an opening only. |
-| Tested | 69 tests passed with lab packages. The core environment passed 64 and skipped five optional runtime checks. Hybrid search ranked the expected topic first for 30/30 development prompts and 14/15 challenge prompts. All 12 demonstration stops behaved as expected. These results cover English, Hindi and Hinglish examples only. |
+| Attention lesson | [Self-attention, Q/K/V and cosine similarity](docs/learning/10-attention.md) includes a hand calculation and an optional offline viewer. The export checks all 12 heads in the first layer against ONNX Runtime. |
+| Phase 3B started | [Structured intake](docs/phase-3b.md) checks authorisation, debit, UPI type, outcome, incident date and a fictional handbook. The exercise clock is fixed at 21 December 2026. Observed 54/54 expected routes from 18 scripted scenarios run under three language settings. Only 15 runs used retrieval. |
+| Tested | 106 tests passed with lab packages. The core environment passed 100 and skipped six optional runtime checks. Hybrid search ranked the expected topic first for 30/30 development prompts and 14/15 challenge prompts. All 12 demonstration stops behaved as expected. These results cover English, Hindi and Hinglish examples only. |
 | Still open | The billing-cycle question in Hinglish ranked a card decline first. Five PDF layouts remain unsupported. Evidence approval, independent evaluation, production triage, policy-backed replies, live bank integrations and cloud deployment are pending. |
-| Resume here | **Phase 3B.** Choose the reference institution and evidence reviewers. Test structured fact intake and fresh multilingual cases. Resolve the Phase 2B billing miss and verify source-level retrieval against independent labels. Real policy drafting stays blocked. |
+| Resume here | **Phase 3B continues.** Choose an institution and authorised reviewers, test publication and access controls, and obtain independent multilingual labels. Investigate the Phase 2B billing miss. The new intake explicitly refers billing questions. Real policy drafting stays blocked. |
 
 **Quick distinction.** Registered means listed. Pinned means the expected file fingerprint and page count are known. Verified means a specific run matched the file. Policy approval is a separate human decision. A fresh clone contains the catalog and code. Each computer builds its own local collection.
 
@@ -94,6 +96,19 @@ Start-Process .\data\local\lab\embedding.html
 
 A search hit cannot confirm an account debit. Compare the first two draft cases to see why that changes the next question. The billing miss now triggers a referral. No real policy has been approved. See [Phase 3A](docs/phase-3-plan.md) for optional local wording and the outcomes of all ten scenarios.
 
+### Run the Phase 3B exercise
+
+Use the same PowerShell environment as the lab. The first command prints an invented attention example. Compare the two ATM runs to see when the debit confirmation is needed. The last command writes the scripted evaluation report locally.
+
+```powershell
+.\.venv\Scripts\python.exe -m bankassist lab attention
+.\.venv\Scripts\python.exe -m bankassist lab intake atm --authorised yes --language hinglish
+.\.venv\Scripts\python.exe -m bankassist lab intake atm --authorised yes --debit yes --incident 2026-12-15 --language hinglish
+.\.venv\Scripts\python.exe -m bankassist lab evaluate-intake
+```
+
+E5 embeds fictional passages and queries. The optional local SmolLM2 model scores two greetings only when a guide passes all checks and you supply `--llm`. See [the walkthrough](docs/phase-3b.md) for setup, the actual role checks and known limitations.
+
 ## File guide
 
 The [walkthrough](#follow-one-document-from-setup-to-search) covers the Python code and source register. Use these tables to locate the remaining files.
@@ -103,6 +118,9 @@ The [walkthrough](#follow-one-document-from-setup-to-search) covers the Python c
 | [Optional packages](requirements-lab.txt) · [lab commands](bankassist/lab/__init__.py) | Install and run setup, search and evaluation separately from the PDF tools. |
 | [fixtures.py](bankassist/lab/fixtures.py) · [models.py](bankassist/lab/models.py) | Define invented passages and load revision-pinned CPU models. |
 | [index.py](bankassist/lab/index.py) · [ranking.py](bankassist/lab/ranking.py) | Check index metadata, query Qdrant, combine rankings and compare reranking. |
+| [attention.py](bankassist/lab/attention.py) · [attention.html](bankassist/lab/attention.html) | Compute Q/K/V and export the real first-layer lesson. |
+| [intake.py](bankassist/lab/intake.py) · [evidence.py](bankassist/lab/evidence.py) | Validate the form and select a fictional [handbook](docs/demo-handbook.md) row. |
+| [intake_eval.py](bankassist/lab/intake_eval.py) · [test_intake.py](tests/test_intake.py) | Run scripted route and evidence checks and test failure cases. |
 | [lesson.py](bankassist/lab/lesson.py) · [lesson.html](bankassist/lab/lesson.html) | Inspect token values, means and coordinates. Export a standalone visual lesson. |
 | [draft.py](bankassist/lab/draft.py) · [wording.py](bankassist/lab/wording.py) | Check fictional cases against synthetic rules and optionally score two greetings locally. |
 | [test_draft.py](tests/test_draft.py) | Verify urgency, critical missing facts, mismatch referrals and wording fallback. |
@@ -173,3 +191,4 @@ At each milestone, update the date, code revision, measured results, unresolved 
 | 21 Dec 2026 | Reproduced Phase 1, added the [Python exercise](docs/learning/08-python-in-action.md) and built the [first Phase 2B search tools](docs/retrieval.md). |
 | 21 Dec 2026 | Built the [multilingual lab](docs/phase-2b-flow.md) and repeated the synthetic experiment from an empty cache. Reranking remains optional. |
 | 21 Dec 2026 | Added the [384-coordinate lesson](docs/learning/09-embeddings.md) and the [Phase 3A review prototype](docs/phase-3-plan.md). Local hybrid first hits stayed at 30/30 and 14/15. |
+| 22 Dec 2026 | Added the [attention walkthrough](docs/learning/10-attention.md), [structured intake](docs/phase-3b.md), synthetic evidence controls and the development report. |
