@@ -2,7 +2,7 @@
 
 from functools import partial
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Thread
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -13,7 +13,7 @@ from ..lab import ROOT, _retrieve
 from ..lab.intake import PROMPTS
 from ..lab.wording import choose
 from .templates import URGENT
-from .workflow import Action, Desk, Publication, RequestDraft
+from .workflow import Action, Desk, Publication, RequestDraft, Role
 
 STATIC = Path(__file__).parent / "static"
 
@@ -114,12 +114,38 @@ def create_app(desk: Desk) -> FastAPI:
     return app
 
 
-def serve(port: int):
+def _open_tab(url: str) -> None:
+    import webbrowser
+
+    try:
+        if webbrowser.open_new_tab(url):
+            return
+    except (OSError, webbrowser.Error):
+        pass
+    print("Browser did not open. Use the complete private role link above.", flush=True)
+
+
+def serve(port: int, *, open_role: Role | None = None):
     import uvicorn
 
     desk = new_desk()
-    print("BankAssist training desk | fictional cases only")
-    print("Open a role link in a browser. Keep both links private. Stop with Ctrl+C.")
-    for role, key in desk.keys.items():
-        print(f"{role.title()}: http://127.0.0.1:{port}/#{key}", flush=True)
-    uvicorn.run(create_app(desk), host="127.0.0.1", port=port, access_log=False)
+    links = {role: f"http://127.0.0.1:{port}/#{key}" for role, key in desk.keys.items()}
+
+    class LocalServer(uvicorn.Server):
+        async def startup(self, sockets=None):
+            await super().startup(sockets=sockets)
+            if not self.started:
+                return
+            # Hand out keys only after our own loopback listener has bound successfully.
+            print("BankAssist training desk | fictional cases only")
+            print("Keep both links private. Stop with Ctrl+C.")
+            for role, url in links.items():
+                print(f"{role.title()}: {url}", flush=True)
+            if open_role:
+                print(f"Opening the {open_role} desk in your browser...", flush=True)
+                Thread(target=_open_tab, args=(links[open_role],), daemon=True).start()
+            else:
+                print("On the welcome page, paste one complete link including the part after #.")
+
+    config = uvicorn.Config(create_app(desk), host="127.0.0.1", port=port, access_log=False)
+    LocalServer(config).run()

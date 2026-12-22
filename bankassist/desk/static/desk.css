@@ -752,3 +752,17 @@ input.needed {
   border-color: #c5973f;
   background-color: #fff9e9;
 }
+#join {
+  display: grid;
+  gap: 9px;
+  margin: 21px 0 14px;
+}
+#join button {
+  margin-top: 5px;
+}
+#privateLink {
+  padding: 0 12px;
+}
+#welcomeText.error {
+  color: var(--red);
+}

@@ -202,8 +202,58 @@ def test_desk_api_access_expiry_and_request_boundaries():
 
 
 def test_command_uses_separate_port(monkeypatch):
-    ports = []
-    monkeypatch.setattr("bankassist.desk.serve", ports.append)
-    assert main(["desk"]) == 0 and ports == [8010]
+    calls = []
+    monkeypatch.setattr(
+        "bankassist.desk.serve", lambda port, open_role: calls.append((port, open_role))
+    )
+    assert main(["desk"]) == 0
+    assert main(["desk", "--open"]) == 0
+    assert main(["desk", "--open", "reviewer", "--port", "8011"]) == 0
+    assert calls == [(8010, None), (8010, "executive"), (8011, "reviewer")]
+    with pytest.raises(SystemExit):
+        main(["desk", "--open", "other"])
     with pytest.raises(SystemExit):
         main(["desk", "--port", "0"])
+
+
+@pytest.mark.parametrize("ready", [True, False])
+def test_only_launch_after_server_startup(monkeypatch, capsys, ready):
+    import webbrowser
+
+    import uvicorn
+
+    desk = Desk(blocked, blocked)
+    calls = []
+    opened = Event()
+
+    def open_tab(url):
+        calls.append(url)
+        opened.set()
+        return True
+
+    async def fake_startup(self, sockets=None):
+        assert not calls
+        self.started = ready
+
+    monkeypatch.setattr("bankassist.desk.new_desk", lambda: desk)
+    monkeypatch.setattr(uvicorn.Server, "startup", fake_startup)
+    monkeypatch.setattr(uvicorn.Server, "run", lambda self: asyncio.run(self.startup()))
+    monkeypatch.setattr(webbrowser, "open_new_tab", open_tab)
+    assert main(["desk", "--port", "8011", "--open"]) == 0
+    if ready:
+        assert opened.wait(3)
+        assert calls == ["http://127.0.0.1:8011/#" + desk.keys["executive"]]
+    else:
+        assert not calls
+        assert not capsys.readouterr().out
+
+
+def test_browser_unavailable_keeps_link_private_in_error(monkeypatch, capsys):
+    import webbrowser
+
+    from bankassist.desk import _open_tab
+
+    monkeypatch.setattr(webbrowser, "open_new_tab", lambda url: False)
+    _open_tab("http://127.0.0.1:8010/#private-test-value")
+    output = capsys.readouterr().out
+    assert "Browser did not open" in output and "private-test-value" not in output

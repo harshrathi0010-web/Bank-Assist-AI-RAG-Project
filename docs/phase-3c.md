@@ -7,12 +7,15 @@
 Open the project root in VS Code, using the same checkout and virtual environment as [Phase 3B](phase-3b.md). If `lab evaluate-intake` worked there, start here.
 
 ```powershell
-.\.venv\Scripts\python.exe -m bankassist desk
+.\.venv\Scripts\python.exe -m bankassist desk --open
 ```
 
-1. Keep the terminal running. Open the **Executive** link it prints. In VS Code, hold Ctrl while clicking the full link. The desk starts with a fictional ATM example.
-2. Open the **Reviewer** link from that terminal in a second tab. Keep both links private. Each contains a temporary local access key. Opening the bare address only displays instructions.
-3. Select **Sign out** to close a session. Press Ctrl+C in the terminal to stop the desk, clear its temporary data and invalidate both role links. The default address is `127.0.0.1` on port `8010`. To change ports, append `--port 8011` to the command.
+1. Keep PowerShell running. Your default browser should open **Case review** as the Executive and load the fictional ATM example. The desk removes the private key from the address bar when the page loads.
+2. If the browser stays on **Local review desk**, copy the entire **Executive** line from this run, including everything after `#`. Paste it into **Private role link or access key** and select **Open desk**. If the field is missing after an update, press Ctrl+F5. If no browser opened, go to [the local desk](http://127.0.0.1:8010/) first.
+3. To try the other role, open the **Reviewer** link from the same terminal in a second tab. Keep both links private, including in screenshots. Each contains a temporary access key.
+4. Select **Sign out** to close a session. Press Ctrl+C in PowerShell to stop the desk, clear its temporary data and invalidate both links. Every restart prints fresh links.
+
+Use `desk --open reviewer` to launch the Reviewer first or `desk` to print the links without opening a browser. To change the default port, append `--port 8011` and use the address printed in the terminal.
 
 The optional local model is used only if you select **Local LLM** under **Opening**. To install it, run `.\.venv\Scripts\python.exe -m bankassist lab setup-draft` once before launching the desk. A missing selector falls back to the standard greeting. The main retrieval setup is separate.
 
@@ -25,7 +28,7 @@ Use Python 3.12 and the following commands. Setup needs an internet connection f
 py -3.12 scripts\setup.py
 .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-lab.txt
 .\.venv\Scripts\python.exe -m bankassist lab setup
-.\.venv\Scripts\python.exe -m bankassist desk
+.\.venv\Scripts\python.exe -m bankassist desk --open
 ```
 
 If search is unavailable the desk refers routine cases. Verify the setup and close other processes holding the local Qdrant index. Clarifications and urgent scripts can still run without either model. The older `serve` command starts the separate read-only research API on port 8000.
@@ -91,7 +94,7 @@ flowchart TD
 
 ## What was verified
 
-The complete local suite passed 116 tests with the lab packages. The base environment passed 110 and skipped the six optional runtime checks. The existing development report still returned 54/54 expected routes. The live local browser exercise used the pinned E5 index and optional SmolLM2, checked all three reply languages, tested the two roles, verified clipboard contents, simulated source withdrawal and checked several viewport widths. This browser exercise is separate from the automated Python suite.
+The complete local suite passed 119 tests with the lab packages. The base environment passed 113 and skipped the six optional runtime checks. The existing development report still returned 54/54 expected routes. The live local browser exercise used the pinned E5 index and optional SmolLM2, checked all three reply languages, tested the two roles, verified clipboard contents, simulated source withdrawal and checked several viewport widths. Sign-in checks covered navigation in an already open tab, pasting a full terminal line, incomplete keys and blocked tab storage. This browser exercise is separate from the automated Python suite.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q tests/test_desk.py
@@ -101,7 +104,7 @@ The complete local suite passed 116 tests with the lab packages. The base enviro
 
 ## Release decision
 
-**Keep the desk local and synthetic.** Each process prints both reusable role links to its operator. This demonstrates server-side permissions without providing independent staff identity verification. The browser stores a session token in tab storage. Each session lasts up to 30 minutes. One current draft per session, the latest 200 activity records, open flags and handbook changes live in process memory and disappear after restart. Activity records exclude message text, credentials and customer identifiers. A copy event records application authorisation, which can precede an OS clipboard failure.
+**Keep the desk local and synthetic.** Each process prints both reusable role links to its operator. This demonstrates server-side permissions without providing independent staff identity verification. The browser keeps a session token in tab storage when available. If storage is blocked, refreshing the page requires signing in again. Each session lasts up to 30 minutes. One current draft per session, the latest 200 activity records, open flags and handbook changes live in process memory and disappear after restart. Activity records exclude message text, credentials and customer identifiers. A copy event records application authorisation, which can precede an OS clipboard failure.
 
 The [training handbook](demo-handbook.md) is the only source of routine instructions. The [RBI awareness leaflet](https://rbi.org.in/financialeducation/FLW2026/English/69656_RBI%20FLW%20KYC%20Fraud%20POSM_Leaflet%20A5.pdf#page=1) is the reference for the existing emergency script. The synthetic translations still require independent language and policy review. The demo does not publish new real policy revisions, approve real banking advice, open tickets, change accounts or send replies.
 

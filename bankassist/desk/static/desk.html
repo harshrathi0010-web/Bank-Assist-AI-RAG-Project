@@ -30,10 +30,27 @@
       <section id="welcome" class="panel">
         <span class="symbol" data-icon="lock"></span>
         <h1>Local review desk</h1>
-        <p id="welcomeText" role="status">
-          Open the Executive or Reviewer link printed by the terminal running BankAssist.
+        <p>
+          Copy the full <strong>Executive</strong> or <strong>Reviewer</strong> line from the terminal
+          running BankAssist. Include the part after <strong>#</strong>.
         </p>
-        <p>Each link opens a private training session. Use fictional cases only.</p>
+        <form id="join" autocomplete="off">
+          <label for="privateLink">Private role link or access key</label>
+          <input
+            id="privateLink"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Paste your private link here"
+            required
+            maxlength="256"
+            aria-describedby="welcomeText"
+            disabled
+          />
+          <button id="enter" type="submit" class="primary" disabled>Open desk</button>
+        </form>
+        <p id="welcomeText" role="status">Keep this link private. Use fictional cases only.</p>
+        <noscript>Enable JavaScript on this local page to sign in.</noscript>
       </section>
       <div id="workspace" hidden>
         <div class="pageTitle">

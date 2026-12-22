@@ -27,6 +27,14 @@ def main(argv: list[str] | None = None) -> int:
     api.add_argument("--port", type=int, default=8000)
     desk = commands.add_parser("desk", help="Open the local synthetic review desk")
     desk.add_argument("--port", type=int, default=8010)
+    desk.add_argument(
+        "--open",
+        dest="open_role",
+        nargs="?",
+        const="executive",
+        choices=("executive", "reviewer"),
+        help="Open a private role link in your default browser (default: executive)",
+    )
     research.register(commands)
     lab.register(commands)
     args = parser.parse_args(argv)
@@ -46,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "desk":
         from .desk import serve
 
-        serve(args.port)
+        serve(args.port, open_role=args.open_role)
         return 0
 
     if args.command == "serve":

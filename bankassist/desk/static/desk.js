@@ -85,9 +85,38 @@ let workspace,
   counter = 0,
   timeout,
   busy = false;
-let token = sessionStorage.getItem('desk.session') || '';
-const roleLink = location.hash.slice(1);
-history.replaceState(null, '', location.pathname);
+let token = '',
+  expiry;
+try {
+  token = sessionStorage.getItem('desk.session') || '';
+} catch {
+  // Browsers that disallow tab storage can still use an in-memory session.
+}
+function remember(next) {
+  token = next;
+  try {
+    if (next) sessionStorage.setItem('desk.session', next);
+    else sessionStorage.removeItem('desk.session');
+  } catch {
+    // In-memory sessions simply require a new login on refresh.
+  }
+}
+function roleKey(value) {
+  const item = value.trim().replace(/^(?:Executive|Reviewer):\s*/i, '');
+  const match = item.match(/^(?:http:\/\/(?:127\.0\.0\.1|localhost):\d+\/#|#)?([\w-]{43})$/);
+  if (!match)
+    throw new Error(
+      'The role key is missing or incomplete. Copy the whole Executive or Reviewer line, including # and the characters after it.',
+    );
+  return match[1];
+}
+const initialLink = location.hash;
+if (initialLink) history.replaceState(null, '', location.pathname);
+// Navigating from the bare address to a role URL can be a same-document navigation.
+// Reinitialize the entire workspace so no pending edits or role state cross sessions.
+window.addEventListener('hashchange', () => {
+  if (location.hash) location.reload();
+});
 function notify(message) {
   clearTimeout(timeout);
   $('toast').textContent = message;
@@ -100,8 +129,12 @@ function warning(message = '') {
 }
 function signedOut(message) {
   counter++;
-  token = '';
-  sessionStorage.removeItem('desk.session');
+  clearTimeout(expiry);
+  remember('');
+  ticket = null;
+  busy = false;
+  setBusy(false);
+  $('privateLink').value = '';
   $('modal').close();
   $('workspace').hidden = $('identity').hidden = document.querySelector('nav').hidden = true;
   $('welcome').hidden = false;
@@ -522,11 +555,11 @@ $('signout').onclick = () =>
       signedOut('Signed out. Open a role link from the terminal to start again.');
     }
   });
-async function start() {
-  if (roleLink) {
-    const login = await api('login', {}, roleLink);
-    token = login.token;
-    sessionStorage.setItem('desk.session', token);
+async function start(link) {
+  if (link) {
+    const key = roleKey(link);
+    const login = await api('login', {}, key);
+    remember(login.token);
   }
   if (!token) return;
   workspace = await api('workspace');
@@ -534,7 +567,8 @@ async function start() {
   $('workspace').hidden = $('identity').hidden = document.querySelector('nav').hidden = false;
   $('role').textContent = displayName(workspace.role);
   $('avatar').textContent = workspace.role === 'executive' ? 'EX' : 'RV';
-  setTimeout(() => {
+  clearTimeout(expiry);
+  expiry = setTimeout(() => {
     if (token) signedOut('Session ended. Reopen a role link from the terminal.');
   }, workspace.expires_in * 1000);
   if (workspace.role === 'reviewer') {
@@ -563,4 +597,27 @@ window.addEventListener('focus', () =>
     } else if (latest.current.status !== ticket.status) draw(latest.current);
   }),
 );
-run(start);
+async function join(link) {
+  const message = $('welcomeText');
+  const field = $('privateLink');
+  field.value = '';
+  field.disabled = $('enter').disabled = true;
+  message.classList.remove('error');
+  if (link || token) message.textContent = 'Opening your desk…';
+  try {
+    await start(link);
+  } catch (error) {
+    message.classList.add('error');
+    message.textContent =
+      error instanceof TypeError
+        ? 'Cannot reach the desk. Check that BankAssist is running and use its latest link.'
+        : error.message;
+  } finally {
+    field.disabled = $('enter').disabled = false;
+  }
+}
+$('join').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!$('enter').disabled) join($('privateLink').value);
+});
+join(initialLink);
