@@ -105,4 +105,6 @@ Run `.\.venv\Scripts\python.exe -m pytest -q` to check the [routing rules](../te
 
 ## 3C · Review interface and release decision
 
+**Update on 22 December 2026.** The [local training desk](phase-3c.md) implements the synthetic workflow and a release decision. The pilot remains on hold pending independent evidence, identity and language checks.
+
 Add a side-by-side draft and evidence view, role-based access, edit invalidation, revalidation, reviewer decisions and minimal audit records. Test approved English, Hindi and Hinglish wording. Check the [BRD](BRD.md) and [acceptance scenarios](acceptance-tests.md) before any pilot. An incorrect critical instruction, missed urgent case or sensitive disclosure blocks release. Hosting, live integrations and outbound replies remain separate decisions.

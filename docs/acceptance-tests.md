@@ -2,7 +2,7 @@
 
 [Project guide](README.md) · [Business requirements](BRD.md) · [Source register](sources.md)
 
-**Status** · Proposed tests. None has been executed against an application. These visible examples are development checks. Keep them separate from the independent evaluation set.
+**Status · 22 December 2026.** These are proposed pilot scenarios. The [Phase 3C training desk](phase-3c.md) exercises selected behaviours with fictional fixtures. The [automated desk tests](../tests/test_desk.py) cover urgent preemption, review changes, access denial, expiry, source withdrawal and missing evidence. No full pilot acceptance decision has been made. Keep these visible checks separate from independent evaluation.
 
 ## Case review checklist
 

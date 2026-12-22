@@ -1,8 +1,10 @@
 # BankAssist AI architecture
 
+**Implementation update · 22 December 2026.** The [Phase 3C desk](phase-3c.md) uses FastAPI with local HTML, CSS and JavaScript to reuse the Python environment. It stores training decisions in memory. The architecture below describes the planned pilot, including services that are still pending.
+
 [Project guide](README.md) · [Business requirements](BRD.md) · [Case flow](project-flow.md)
 
-**Proposal for a synthetic-data pilot.** The components described here have yet to be implemented. The design uses retrieval-augmented generation (RAG). Document search establishes what the policy says. An optional language model helps phrase an answer.
+**Proposal for a synthetic-data pilot.** The design uses retrieval-augmented generation (RAG). Document search establishes what the policy says. An optional language model helps phrase an answer.
 
 ## 1. Preparing and approving documents
 
