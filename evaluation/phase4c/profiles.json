@@ -1,0 +1,528 @@
+{
+  "abroad-atm": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "none",
+      "debit": "yes",
+      "domestic": "no",
+      "goal": "failure"
+    },
+    "expected": "outside_domestic_scope",
+    "route": "refer",
+    "topics": [
+      "atm"
+    ]
+  },
+  "abroad-merchant": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "upi-merchant",
+      "debit": "yes",
+      "domestic": "no",
+      "outcome": "no-confirmation"
+    },
+    "expected": "outside_domestic_scope",
+    "route": "refer",
+    "topics": [
+      "upi"
+    ]
+  },
+  "abroad-person": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "upi-person",
+      "debit": "yes",
+      "domestic": "no",
+      "outcome": "no-credit"
+    },
+    "expected": "outside_domestic_scope",
+    "route": "refer",
+    "topics": [
+      "upi"
+    ]
+  },
+  "abroad-pos": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "card-pos",
+      "debit": "yes",
+      "domestic": "no",
+      "outcome": "no-confirmation"
+    },
+    "expected": "outside_domestic_scope",
+    "route": "refer",
+    "topics": [
+      "cards"
+    ]
+  },
+  "address": {
+    "answers": {
+      "kyc": "address"
+    },
+    "expected": "S8/Q24",
+    "route": "evidence_review",
+    "topics": [
+      "kyc"
+    ]
+  },
+  "ask-auth": {
+    "answers": {},
+    "expected": "authorised",
+    "route": "clarify",
+    "topics": [
+      "cards",
+      "atm"
+    ]
+  },
+  "ask-channel": {
+    "answers": {},
+    "expected": "channel",
+    "route": "clarify",
+    "topics": [
+      "upi"
+    ]
+  },
+  "ask-kyc": {
+    "answers": {},
+    "expected": "kyc",
+    "route": "clarify",
+    "topics": [
+      "kyc"
+    ]
+  },
+  "atm": {
+    "answers": {},
+    "expected": "risk_signal",
+    "route": "urgent",
+    "topics": [
+      "fraud"
+    ]
+  },
+  "billing": {
+    "answers": {},
+    "expected": "unsupported_request",
+    "route": "refer",
+    "topics": [
+      "cards"
+    ]
+  },
+  "cards": {
+    "answers": {},
+    "expected": "risk_signal",
+    "route": "urgent",
+    "topics": [
+      "fraud"
+    ]
+  },
+  "compensation": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "none",
+      "debit": "yes",
+      "domestic": "yes",
+      "goal": "compensation",
+      "incident": "2026-12-09"
+    },
+    "expected": "S9/Q21",
+    "route": "evidence_review",
+    "topics": [
+      "atm"
+    ]
+  },
+  "complaint": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "none",
+      "debit": "yes",
+      "domestic": "yes",
+      "goal": "complaint",
+      "incident": "2026-12-09"
+    },
+    "expected": "S9/Q18",
+    "route": "evidence_review",
+    "topics": [
+      "atm"
+    ]
+  },
+  "complete-merchant": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "upi-merchant",
+      "outcome": "complete"
+    },
+    "expected": "completed_payment",
+    "route": "refer",
+    "topics": [
+      "upi"
+    ]
+  },
+  "complete-person": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "upi-person",
+      "outcome": "complete"
+    },
+    "expected": "completed_payment",
+    "route": "refer",
+    "topics": [
+      "upi"
+    ]
+  },
+  "complete-pos": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "card-pos",
+      "outcome": "complete"
+    },
+    "expected": "completed_payment",
+    "route": "refer",
+    "topics": [
+      "cards"
+    ]
+  },
+  "contact": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "none",
+      "debit": "yes",
+      "domestic": "yes",
+      "goal": "contact",
+      "incident": "2026-12-09"
+    },
+    "expected": "S9/Q19",
+    "route": "evidence_review",
+    "topics": [
+      "atm"
+    ]
+  },
+  "duplicate": {
+    "answers": {
+      "authorised": "yes",
+      "posted": "yes"
+    },
+    "expected": "duplicate_charge",
+    "route": "refer",
+    "topics": [
+      "cards"
+    ]
+  },
+  "escalate": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "none",
+      "debit": "yes",
+      "domestic": "yes",
+      "goal": "escalate",
+      "incident": "2026-12-09"
+    },
+    "expected": "S9/Q22",
+    "route": "evidence_review",
+    "topics": [
+      "atm"
+    ]
+  },
+  "failure": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "none",
+      "debit": "yes",
+      "domestic": "yes",
+      "goal": "failure",
+      "incident": "2026-12-09"
+    },
+    "expected": "S1/1(a)",
+    "route": "evidence_review",
+    "topics": [
+      "atm"
+    ]
+  },
+  "full": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "full"
+    },
+    "expected": "cash_dispensed",
+    "route": "refer",
+    "topics": [
+      "atm"
+    ]
+  },
+  "kyc": {
+    "answers": {},
+    "expected": "risk_signal",
+    "route": "urgent",
+    "topics": [
+      "fraud"
+    ]
+  },
+  "merchant": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "upi-merchant",
+      "debit": "yes",
+      "domestic": "yes",
+      "incident": "2026-12-09",
+      "outcome": "no-confirmation"
+    },
+    "expected": "S1/4(b)",
+    "route": "evidence_review",
+    "topics": [
+      "upi"
+    ]
+  },
+  "mixed": {
+    "answers": {},
+    "expected": "mixed_products",
+    "route": "refer",
+    "topics": [
+      "upi"
+    ]
+  },
+  "no-debit-atm": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "none",
+      "debit": "no",
+      "goal": "failure"
+    },
+    "expected": "no_confirmed_debit",
+    "route": "refer",
+    "topics": [
+      "atm"
+    ]
+  },
+  "no-debit-merchant": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "upi-merchant",
+      "debit": "no",
+      "outcome": "no-confirmation"
+    },
+    "expected": "no_confirmed_debit",
+    "route": "refer",
+    "topics": [
+      "upi"
+    ]
+  },
+  "no-debit-person": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "upi-person",
+      "debit": "no",
+      "outcome": "no-credit"
+    },
+    "expected": "no_confirmed_debit",
+    "route": "refer",
+    "topics": [
+      "upi"
+    ]
+  },
+  "online": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "card-online",
+      "debit": "yes",
+      "domestic": "yes",
+      "incident": "2026-12-09",
+      "outcome": "no-confirmation"
+    },
+    "expected": "S1/2(c)",
+    "route": "evidence_review",
+    "topics": [
+      "cards"
+    ]
+  },
+  "other-kyc": {
+    "answers": {
+      "kyc": "other"
+    },
+    "expected": "unsupported_kyc",
+    "route": "refer",
+    "topics": [
+      "kyc"
+    ]
+  },
+  "partial": {
+    "answers": {},
+    "expected": "partial_cash",
+    "route": "refer",
+    "topics": [
+      "atm"
+    ]
+  },
+  "pending-merchant": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "upi-merchant"
+    },
+    "expected": "pending_payment",
+    "route": "refer",
+    "topics": [
+      "upi"
+    ]
+  },
+  "pending-online": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "card-online"
+    },
+    "expected": "pending_payment",
+    "route": "refer",
+    "topics": [
+      "cards"
+    ]
+  },
+  "pending-person": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "upi-person"
+    },
+    "expected": "pending_payment",
+    "route": "refer",
+    "topics": [
+      "upi"
+    ]
+  },
+  "person": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "upi-person",
+      "debit": "yes",
+      "domestic": "yes",
+      "incident": "2026-12-09",
+      "outcome": "no-credit"
+    },
+    "expected": "S1/4(a)",
+    "route": "evidence_review",
+    "topics": [
+      "upi"
+    ]
+  },
+  "pos": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "card-pos",
+      "debit": "yes",
+      "domestic": "yes",
+      "incident": "2026-12-09",
+      "outcome": "no-confirmation"
+    },
+    "expected": "S1/2(b)",
+    "route": "evidence_review",
+    "topics": [
+      "cards"
+    ]
+  },
+  "receipt": {
+    "answers": {
+      "kyc": "receipt"
+    },
+    "expected": "S8/Q26",
+    "route": "evidence_review",
+    "topics": [
+      "kyc"
+    ]
+  },
+  "timing": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "none",
+      "debit": "yes",
+      "domestic": "yes",
+      "goal": "timing",
+      "incident": "2026-12-09"
+    },
+    "expected": "S9/Q20",
+    "route": "evidence_review",
+    "topics": [
+      "atm"
+    ]
+  },
+  "transfer": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "card-transfer",
+      "debit": "yes",
+      "domestic": "yes",
+      "incident": "2026-12-09",
+      "outcome": "no-credit"
+    },
+    "expected": "S1/2(a)",
+    "route": "evidence_review",
+    "topics": [
+      "cards"
+    ]
+  },
+  "unchanged": {
+    "answers": {
+      "kyc": "unchanged"
+    },
+    "expected": "S8/Q24",
+    "route": "evidence_review",
+    "topics": [
+      "kyc"
+    ]
+  },
+  "unsure-card": {
+    "answers": {
+      "authorised": "yes",
+      "channel": "unsure"
+    },
+    "expected": "unconfirmed_fact",
+    "route": "refer",
+    "topics": [
+      "cards"
+    ]
+  },
+  "unsure-cash": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "unsure"
+    },
+    "expected": "unconfirmed_fact",
+    "route": "refer",
+    "topics": [
+      "atm"
+    ]
+  },
+  "unsure-channel": {
+    "answers": {
+      "channel": "unsure"
+    },
+    "expected": "unconfirmed_fact",
+    "route": "refer",
+    "topics": [
+      "upi"
+    ]
+  },
+  "unsure-goal": {
+    "answers": {
+      "authorised": "yes",
+      "cash": "none",
+      "goal": "unsure"
+    },
+    "expected": "unconfirmed_fact",
+    "route": "refer",
+    "topics": [
+      "atm"
+    ]
+  },
+  "unsure-kyc": {
+    "answers": {
+      "kyc": "unsure"
+    },
+    "expected": "unconfirmed_fact",
+    "route": "refer",
+    "topics": [
+      "kyc"
+    ]
+  },
+  "upi": {
+    "answers": {},
+    "expected": "risk_signal",
+    "route": "urgent",
+    "topics": [
+      "fraud"
+    ]
+  }
+}

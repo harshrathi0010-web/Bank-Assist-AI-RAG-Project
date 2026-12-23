@@ -1,0 +1,251 @@
+id|profile|en|hi|hinglish
+U01|person|My UPI transfer for lunch never reached my friend|दोपहर के खाने का यूपीआई भुगतान दोस्त तक नहीं पहुँचा|Lunch ka UPI transfer dost ko nahi mila
+U02|merchant|The lunch shop saw no confirmation for my UPI payment|खाने की दुकान को यूपीआई भुगतान की पुष्टि नहीं मिली|Lunch shop ko UPI payment ka confirmation nahi mila
+U03|person|I sent rent by UPI transfer but the recipient sees no credit|यूपीआई से किराया भेजा पर प्राप्तकर्ता के खाते में नहीं आया|UPI se rent bheja par recipient ko credit nahi hua
+U04|merchant|I paid rent at a UPI merchant counter but their screen stayed blank|यूपीआई से किराया दिया पर व्यापारी की स्क्रीन खाली रही|UPI se rent diya par merchant ki screen blank rahi
+U05|person|UPI split fare left my account but never reached my brother|यूपीआई से किराए का हिस्सा कटा पर भाई को नहीं मिला|UPI se fare ka share kata par bhai ko nahi mila
+U06|merchant|The taxi merchant has no record of the UPI fare at checkout|टैक्सी व्यापारी को यूपीआई किराए की पुष्टि नहीं दिखी|Taxi merchant ko UPI fare ka confirmation nahi dikha
+U07|person|UPI transfer for books never reached my classmate|किताबों का यूपीआई ट्रांसफर सहपाठी को नहीं मिला|Books ka UPI transfer classmate tak nahi pahuncha
+U08|merchant|UPI for books was debited but the store got no response|किताबों के पैसे यूपीआई से कटे पर दुकान को जवाब नहीं मिला|Books ke paise UPI se kate par store ko response nahi mila
+U09|person|UPI to a friend for medicine shows sent but nothing arrived|दवा के लिए यूपीआई से भेजा पैसा दोस्त को नहीं मिला|Medicine ke liye UPI kiya par dost ko kuch nahi mila
+U10|merchant|Pharmacy QR payment via UPI left the cashier waiting for confirmation|यूपीआई क्यूआर भुगतान पर दवा की दुकान को पुष्टि नहीं मिली|Pharmacy ke QR par UPI kiya par cashier ko confirmation nahi mila
+U11|person|My sister checked her account after the UPI transfer and found no entry|यूपीआई ट्रांसफर के बाद बहन के खाते में कोई जमा नहीं दिखा|UPI ke baad behen ke account me entry nahi hai
+U12|merchant|UPI shows a debit for groceries but the shop has no payment message|राशन के पैसे यूपीआई से कटे पर दुकान को संदेश नहीं आया|Ration ka UPI debit hua lekin dukaan ko message nahi aaya
+U13|person|Beneficiary still has no credit for last night's UPI transfer|रात का यूपीआई ट्रांसफर प्राप्तकर्ता को अब तक नहीं मिला|Kal raat ki UPI transfer beneficiary ko abhi tak nahi mili
+U14|merchant|Paid a street vendor through UPI but their speaker gave no confirmation|यूपीआई भुगतान पर व्यापारी के स्पीकर से पुष्टि नहीं हुई|Vendor ko UPI kiya par speaker se confirmation nahi aayi
+U15|person|UPI p2p transfer debited me and left the other account unchanged|यूपीआई ट्रांसफर से पैसे कटे पर दूसरे खाते में जमा नहीं हुए|UPI P2P transfer debit hua par doosre account me nahi aaya
+U16|merchant|The merchant app timed out after my UPI debit|यूपीआई से पैसे कटते ही व्यापारी का ऐप बिना पुष्टि के बंद हुआ|UPI debit ke baad merchant app ka timeout hua, confirmation nahi mila
+U17|person|My UPI transfer to my landlord failed on the receiving side|मकान मालिक को मेरा यूपीआई ट्रांसफर नहीं पहुँचा|Landlord ko meri UPI transfer nahi mili
+U18|merchant|A UPI shop payment failed on the shopkeeper's device after debit|खाते से कटने पर भी दुकानदार की मशीन पर यूपीआई भुगतान असफल दिखा|UPI debit ke baad shop ke device par fail dikh raha hai
+U19|person|Recipient of my UPI gift has no incoming transaction|यूपीआई से भेजा उपहार प्राप्तकर्ता के खाते में नहीं दिखा|UPI gift ki entry recipient ko nahi dikh rahi
+U20|merchant|UPI gift purchase left the online store without confirmation|उपहार खरीदा पर ऑनलाइन दुकान को यूपीआई की पुष्टि नहीं मिली|Gift order ki UPI confirmation online store ko nahi aayi
+U21|person|Sent by UPI to my brother's mobile but he hasn't received funds|भाई के मोबाइल पर यूपीआई किया लेकिन उसे रकम नहीं मिली|Bhai ke mobile par UPI kiya par usko funds nahi mile
+U22|merchant|I scanned the shop code with UPI and their till never confirmed it|दुकान का कोड यूपीआई से स्कैन किया पर काउंटर को पुष्टि नहीं मिली|Shop ka code UPI se scan kiya par till par confirm nahi hua
+U23|person|My friend sees nothing after I sent a UPI reimbursement|यूपीआई से खर्च लौटाया पर दोस्त को कुछ नहीं मिला|UPI se kharcha lautaya par dost ko nahi mila
+U24|merchant|The fuel vendor cannot see my UPI payment acknowledgement|पेट्रोल व्यापारी को यूपीआई भुगतान की पुष्टि नहीं दिखी|Petrol vendor ko UPI acknowledgement nahi dikh rahi
+U25|person|UPI transfer to a new beneficiary reduced my funds without credit there|नए प्राप्तकर्ता को यूपीआई से भेजने पर पैसे कटे पर जमा नहीं हुए|Naye beneficiary ko UPI transfer pe debit hua credit nahi
+U26|merchant|After UPI for a repair the merchant dashboard showed no confirmation|मरम्मत के यूपीआई भुगतान की पुष्टि व्यापारी को नहीं दिखी|Repair ke baad UPI kiya par merchant dashboard par kuch nahi aaya
+U27|person|The recipient checked twice but still cannot see my UPI credit|प्राप्तकर्ता ने फिर देखा पर मेरा यूपीआई भुगतान जमा नहीं हुआ|Recipient ne phir dekha par UPI credit nahi mila
+U28|merchant|Restaurant vendor still lacks confirmation after my UPI scan|रेस्तरां के व्यापारी को यूपीआई स्कैन के बाद पुष्टि नहीं मिली|Restaurant vendor ko UPI scan ke baad confirmation nahi mili
+U29|person|UPI transfer between my two accounts debited one without crediting the other|मेरे खातों के बीच यूपीआई ट्रांसफर में एक से कटे दूसरे में नहीं आए|Apne accounts ke beech UPI transfer hua ek se kata doosre me nahi aaya
+U30|merchant|UPI at the station shop produced no confirmation on their side|स्टेशन की दुकान पर यूपीआई किया पर उन्हें पुष्टि नहीं मिली|Station ki shop par UPI kiya par unhe confirmation nahi mila
+U31|ask-channel|An amount vanished after UPI|यूपीआई के बाद रकम गायब है|UPI ke baad amount gayab hai
+U32|ask-channel|UPI said failed after the debit alert|पैसे कटने के संदेश के बाद यूपीआई असफल दिखा|Debit alert ke baad UPI fail likha tha
+U33|ask-channel|Can you explain this UPI debit?|इस यूपीआई कटौती का मतलब क्या है|Ye UPI debit samjha do
+U34|ask-channel|I see a UPI error at the last step|यूपीआई के आखिरी चरण में त्रुटि आई|Last step me UPI error aaya
+U35|ask-channel|UPI payment made this morning needs help|सुबह के यूपीआई भुगतान में मदद चाहिए|Subah ki UPI payment me help chahiye
+U36|ask-channel|UPI issue, money gone|यूपीआई में दिक्कत है, रकम कट गई|UPI issue hai, paise gaye
+U37|ask-channel|UPI did not finish after I clicked pay|भुगतान दबाने पर यूपीआई पूरा नहीं हुआ|Pay dabaya par UPI complete nahi hua
+U38|ask-channel|My first UPI payment went wrong|मेरा पहला यूपीआई भुगतान बिगड़ गया|Pehli UPI payment me dikkat hai
+U39|ask-channel|Got a debit message for UPI but no receipt|यूपीआई कटौती का संदेश आया पर रसीद नहीं|UPI ka debit message hai par receipt nahi
+U40|ask-channel|UPI app closed while paying|भुगतान करते समय यूपीआई ऐप बंद हो गया|Pay karte waqt UPI app band ho gaya
+U41|pending-person|My UPI transfer to a friend is pending|दोस्त को यूपीआई ट्रांसफर लंबित है|Dost ko UPI transfer atka hai
+U42|pending-merchant|UPI at the shop is still processing|दुकान का यूपीआई भुगतान लंबित है|Dukaan ka UPI payment pending hai
+U43|abroad-person|UPI transfer to my sister happened outside India|बहन को यूपीआई ट्रांसफर भारत से बाहर हुआ|Behen ko UPI transfer India se bahar hua
+U44|abroad-merchant|UPI purchase at a shop outside India|भारत से बाहर दुकान पर यूपीआई भुगतान|India ke bahar shop par UPI kiya
+U45|no-debit-person|Failed UPI transfer to my brother with no debit|भाई को यूपीआई भेजा पर पैसे नहीं कटे|Bhai ko UPI bheja par paise nahi kate
+U46|no-debit-merchant|UPI shop payment failed, account not debited|दुकान का यूपीआई असफल हुआ पर खाते से पैसे नहीं कटे|Shop ka UPI fail hua par paise nahi kate
+U47|complete-person|The recipient has now received my delayed UPI transfer|प्राप्तकर्ता को देर से सही यूपीआई मिल गया|Recipient ko late UPI transfer mil gaya
+U48|complete-merchant|The shop has since confirmed my UPI payment|दुकान ने अब यूपीआई भुगतान की पुष्टि कर दी|Shop ne ab UPI confirm kar diya
+U49|unsure-channel|I can't tell who the UPI was for|पता नहीं यूपीआई किसके लिए था|UPI kisko tha pakka nahi pata
+U50|mixed|I'm asking about both a UPI failure and KYC renewal|यूपीआई विफलता और केवाईसी नवीनीकरण दोनों पूछने हैं|UPI failure aur KYC renewal dono me help chahiye
+A01|timing|ATM gave nothing. When must the debit be reversed?|एटीएम से कुछ नहीं मिला। पैसे कब लौटने चाहिए?|ATM se kuch nahi mila. Paise kab lautne chahiye?
+A02|compensation|ATM gave nothing. Is there compensation for a late reversal?|एटीएम से कुछ नहीं मिला। देरी पर मुआवजा है?|ATM se kuch nahi mila. Late reversal ka compensation hai?
+A03|timing|After a failed ATM cash request how many days for recredit?|नकद नहीं निकला तो एटीएम कटौती कितने दिन में लौटेगी?|ATM cash fail ke kitne din baad recredit hota hai?
+A04|compensation|After a failed ATM cash request who compensates a delay?|एटीएम से नकद नहीं निकला तो देरी की भरपाई कौन करेगा?|ATM cash fail hone par late credit ki bharpai kaun karega?
+A05|timing|What is the ATM reversal deadline if the machine goes dark?|एटीएम बंद हो गया तो पैसे वापसी की अंतिम तारीख क्या है?|ATM band ho gaya to reversal deadline kya hai?
+A06|compensation|ATM shut down and reversal is late. Any penalty for the bank?|एटीएम बंद हुआ, वापसी में देर है। बैंक पर जुर्माना है?|ATM band hua aur reversal late hai. Bank par penalty hai?
+A07|timing|How long to restore a failed ATM debit at another bank's machine?|दूसरे बैंक के एटीएम की असफल निकासी की रकम कब लौटेगी?|Doosre bank ke ATM ka failed debit kitna time lega?
+A08|compensation|Another bank's ATM failed. Does delayed credit qualify for compensation?|दूसरे बैंक के एटीएम से निकासी विफल हुई। देरी पर मुआवजा है?|Doosre bank ke ATM par delay ka compensation milega?
+A09|timing|Is there a time limit to reverse a weekend ATM failure?|सप्ताहांत में एटीएम विफल हुआ तो रकम वापसी की समय सीमा है?|Weekend ATM failure ka reversal time limit kya hai?
+A10|compensation|Is a weekend ATM failure covered for delayed reversal compensation?|सप्ताहांत की असफल एटीएम निकासी में देरी का मुआवजा है?|Weekend ATM failure me late reversal par muawza hai?
+A11|timing|ATM receipt says error. When should the money be back?|एटीएम पर्ची पर त्रुटि है। रकम कब तक वापस होनी चाहिए?|ATM slip pe error hai, amount kab tak wapas hona chahiye?
+A12|compensation|ATM receipt says error. Is any extra amount payable for delay?|एटीएम पर्ची पर त्रुटि है। देरी पर अतिरिक्त रकम मिलती है?|ATM slip pe error hai. Delay ke liye extra paise milte hain?
+A13|timing|ATM ran out of notes after debit. What is the turnaround time?|एटीएम में नोट खत्म हो गए। कटौती लौटने में कितना समय है?|ATM me note khatam the. Reversal ka turnaround time kya hai?
+A14|compensation|ATM ran out of notes after debit. Can I claim for delayed credit?|एटीएम में नोट खत्म थे। देर से जमा पर मुआवजा मांग सकता हूँ?|ATM me note khatam the. Late credit par claim banta hai?
+A15|timing|Deadline for credit when ATM froze during withdrawal?|निकासी के बीच एटीएम अटक गया तो जमा की समय सीमा क्या है?|ATM hang hua to credit ki deadline kya hai?
+A16|compensation|ATM froze during withdrawal. Is delay compensation automatic?|निकासी के बीच एटीएम अटका। क्या देरी का मुआवजा अपने आप मिलता है?|ATM hang hua. Delay compensation automatic hai?
+A17|timing|Cash slot stayed closed at ATM. How soon must a bank reverse?|एटीएम का नकद खांचा नहीं खुला। बैंक को कब तक रकम लौटानी है?|ATM ka slot nahi khula. Bank ko kab tak reverse karna hai?
+A18|compensation|Cash slot stayed closed at ATM. How is late compensation calculated?|एटीएम का खांचा नहीं खुला। देरी का मुआवजा कैसे गिनते हैं?|ATM ka slot nahi khula. Late compensation kaise calculate hota hai?
+A19|timing|Power failed at ATM, what is the usual recredit window?|एटीएम की बिजली चली गई। रकम वापसी की अवधि क्या है?|ATM ki light gayi. Recredit ka window kya hai?
+A20|compensation|Power failed at ATM, does the bank owe anything for the delay?|एटीएम की बिजली गई। देरी पर बैंक को अतिरिक्त पैसा देना होगा?|ATM ki light gayi. Der ka bank kuch extra dega?
+A21|failure|ATM debit posted but the tray stayed empty|एटीएम की कटौती दर्ज है पर ट्रे खाली रही|ATM debit dikh raha hai par tray empty thi
+A22|failure|Which failed transaction row covers an ATM debit without notes?|नोट निकले बिना एटीएम कटौती किस असफल लेनदेन में आती है?|Bina notes wala ATM debit kis failed transaction me aata hai?
+A23|failure|The ATM returned my card and debited the amount without any notes|एटीएम ने कार्ड वापस किया, रकम काटी पर नोट नहीं दिए|ATM ne card diya, paise kate par notes nahi diye
+A24|complaint|Which bank takes the complaint when another ATM gives nothing?|दूसरे एटीएम से नकद न मिले तो शिकायत कौन सा बैंक लेगा?|Doosre ATM se cash na mile to complaint kis bank me karun?
+A25|complaint|ATM reversal problem, where should I first report it?|एटीएम वापसी की समस्या पहले कहाँ बताऊँ?|ATM reversal issue pehle kahan report karun?
+A26|complaint|The ATM failed without a slip, how can I register a grievance?|एटीएम असफल हुआ पर्ची भी नहीं मिली, शिकायत कैसे दर्ज करूँ?|ATM fail hua slip bhi nahi mili, grievance kaise dalun?
+A27|contact|Where on the ATM can I find the helpline details?|एटीएम पर सहायता का नंबर कहाँ दिखता है?|ATM par helpline details kahan milti hain?
+A28|contact|Is an ATM complaint phone number displayed at the site?|क्या एटीएम परिसर में शिकायत का फोन नंबर लिखा होता है?|ATM site pe complaint phone number display hota hai?
+A29|escalate|Bank rejected my ATM dispute. Who can review it next?|बैंक ने एटीएम शिकायत खारिज की। आगे किसके पास जाऊँ?|Bank ne ATM dispute reject kiya, ab kahan escalate karun?
+A30|escalate|I am dissatisfied with the bank's reply to my failed ATM complaint|असफल एटीएम शिकायत पर बैंक के जवाब से संतुष्ट नहीं हूँ|ATM complaint pe bank ka jawab satisfactory nahi hai
+A31|ask-auth|An ATM entry needs checking|एटीएम की प्रविष्टि देखनी है|ATM entry check karni hai
+A32|ask-auth|Help with a cash machine ATM error|एटीएम की त्रुटि में मदद चाहिए|ATM error me help chahiye
+A33|ask-auth|ATM receipt confusing me|एटीएम की पर्ची समझ नहीं आई|ATM slip samajh nahi aayi
+A34|ask-auth|An ATM withdrawal went wrong yesterday|कल की एटीएम निकासी में समस्या है|Kal ke ATM withdrawal me issue hai
+A35|ask-auth|ATM cash issue on Sunday|रविवार को एटीएम से नकद की समस्या हुई|Sunday ko ATM cash ka issue hua
+A36|ask-auth|Debited while at ATM, what now?|एटीएम पर पैसे कटे अब क्या करूँ?|ATM pe paise kate ab kya?
+A37|ask-auth|My ATM session ended unexpectedly|एटीएम अचानक बंद हो गया|ATM session achanak khatam hua
+A38|ask-auth|What happened to that ATM transaction?|उस एटीएम लेनदेन का क्या हुआ?|Us ATM transaction ka kya hua?
+A39|ask-auth|Question about the last ATM use|पिछली बार एटीएम के इस्तेमाल पर सवाल है|Last ATM use pe doubt hai
+A40|ask-auth|ATM showed a network issue|एटीएम पर नेटवर्क की समस्या आई|ATM ne network error dikhaya
+A41|partial|I got half the requested notes at the ATM|एटीएम से आधे नोट मिले|ATM par aadhe notes mile
+A42|partial|ATM short cash after full debit|पूरी कटौती पर एटीएम में कम नकद मिला|Full debit pe ATM se kam cash mila
+A43|partial|Only some notes came from the ATM|एटीएम से थोड़े ही नोट निकले|ATM se sirf aadha cash aaya
+A44|partial|The ATM made a partial payout and stopped|एटीएम ने आधी रकम दी और रुक गया|ATM aadhi amount dekar ruk gaya
+A45|full|ATM delivered the entire amount but I lost the slip|एटीएम से पूरे पैसे मिले पर पर्ची खो गई|ATM se poora cash mila par slip kho gayi
+A46|full|ATM paid in full using small notes|एटीएम से पूरी रकम छोटे नोटों में मिली|ATM ne poora cash chhote notes me diya
+A47|unsure-cash|I cannot confirm how much cash the ATM gave|पक्का नहीं कि एटीएम ने कितना नकद दिया|ATM ka kitna cash mila confirm nahi hai
+A48|unsure-goal|ATM gave nothing and I don't know which help I want|एटीएम से कुछ नहीं मिला और किस मदद की जरूरत है पता नहीं|ATM se kuch nahi mila aur kya help chahiye pata nahi
+A49|no-debit-atm|ATM failed without a debit to my account|एटीएम विफल हुआ पर पैसे नहीं कटे|ATM fail hua par paise nahi kate
+A50|abroad-atm|ATM at a destination outside India failed to dispense|भारत के बाहर एटीएम से नकद नहीं मिला|India ke bahar ATM se cash nahi mila
+C01|pos|My card was charged at the grocery till but the terminal printed no slip|किराने की मशीन पर कार्ड से पैसे कटे पर पर्ची नहीं छपी|Grocery counter pe card charge hua par slip print nahi hui
+C02|online|My card was charged on the grocery website but the order wasn't confirmed|किराने की वेबसाइट पर कार्ड से पैसे कटे पर ऑर्डर की पुष्टि नहीं हुई|Grocery website pe card charge hua par order confirm nahi hua
+C03|pos|Card tap at the pharmacy failed to confirm at the counter|दवा काउंटर पर कार्ड टैप किया पर पुष्टि नहीं मिली|Chemist ke counter par card tap kiya, confirmation nahi mila
+C04|online|The pharmacy app got no confirmation of my online card payment|दवा ऐप को ऑनलाइन कार्ड भुगतान की पुष्टि नहीं मिली|Chemist app par online card payment confirm nahi hui
+C05|pos|Card inserted at a fuel pump left the merchant terminal blank|पंप पर कार्ड लगाया पर व्यापारी की मशीन खाली रही|Petrol pump pe card insert kiya par machine blank rahi
+C06|online|My online fuel voucher order got no confirmation after card debit|ऑनलाइन ईंधन कूपन के लिए कार्ड से पैसे कटे पर पुष्टि नहीं हुई|Online fuel voucher me card debit ke baad confirmation nahi aayi
+C07|pos|At the cinema the card reader timed out after charging me|सिनेमा पर पैसे काटकर कार्ड मशीन का समय समाप्त हुआ|Cinema me charge ke baad card reader time out hua
+C08|online|Cinema website timed out after card debit and got no confirmation|सिनेमा वेबसाइट पर कार्ड से पैसे कटे, पुष्टि से पहले समय खत्म हुआ|Cinema website par card debit ke baad timeout hua confirm nahi hua
+C09|pos|Card swipe for train tickets produced no sales slip at the window|टिकट खिड़की पर कार्ड स्वाइप किया पर भुगतान पर्ची नहीं मिली|Ticket window par card swipe kiya par sale slip nahi nikli
+C10|online|Online train ticket vendor didn't receive card payment confirmation|ऑनलाइन रेल टिकट विक्रेता को कार्ड भुगतान की पुष्टि नहीं मिली|Online train ticket waale ko card confirmation nahi mila
+C11|pos|Paid the restaurant with a physical card but the terminal lost signal|रेस्तरां में कार्ड लगाया पर मशीन का सिग्नल चला गया|Restaurant me physical card lagaya par terminal ka signal gaya
+C12|online|Restaurant website never got confirmation after I paid by card|रेस्तरां वेबसाइट को कार्ड से भुगतान की पुष्टि नहीं मिली|Restaurant website ko card payment confirmation nahi mili
+C13|pos|Card payment at the hotel desk failed to generate a charge slip|होटल काउंटर पर कार्ड भुगतान की पर्ची नहीं बनी|Hotel desk pe card payment ki slip nahi bani
+C14|online|Online hotel booking debited my card but the portal received no response|ऑनलाइन होटल बुकिंग पर कार्ड से पैसे कटे पर पोर्टल को जवाब नहीं मिला|Online hotel booking me card debit hua par portal ko response nahi mila
+C15|pos|My card was dipped at a bookshop, the cashier got no approval slip|किताब की दुकान पर कार्ड मशीन में डाला पर कैशियर को पर्ची नहीं मिली|Bookshop ki machine me card dala par cashier ko slip nahi mili
+C16|online|The bookshop's online checkout could not confirm the card transaction|किताब की दुकान पर ऑनलाइन कार्ड भुगतान की पुष्टि नहीं हुई|Bookshop par online card checkout confirm nahi hua
+C17|pos|Card reader at the hospital failed after debit, no receipt|अस्पताल में कार्ड से पैसे कटे पर मशीन ने रसीद नहीं दी|Hospital me card debit ke baad reader se receipt nahi mili
+C18|online|Hospital portal did not get confirmation of the online card fee|अस्पताल के पोर्टल को ऑनलाइन कार्ड शुल्क की पुष्टि नहीं मिली|Hospital portal ko online card fees ka confirmation nahi mila
+C19|pos|Card charged at the mall when the POS terminal went offline|मॉल में कार्ड से पैसे कटे पर पीओएस बंद हो गया|Mall me card charge hua aur POS terminal offline ho gaya
+C20|online|Card charged online but the mall's site never confirmed the sale|कार्ड से ऑनलाइन पैसे कटे पर मॉल की साइट पर बिक्री की पुष्टि नहीं हुई|Online card debit hua par mall ki site par sale confirm nahi hui
+C21|transfer|Sent money card to card and the recipient sees no credit|कार्ड से कार्ड पर भेजे पर प्राप्तकर्ता के खाते में रकम नहीं आई|Card to card bheja lekin recipient ko credit nahi mila
+C22|transfer|Transferred funds to another card, only the debit shows|दूसरे कार्ड में रकम भेजी पर सिर्फ कटौती दिखी|Doosre card ko transfer kiya, sirf debit dikha
+C23|transfer|My second card received nothing from the first one|पहले कार्ड से दूसरे कार्ड को रकम नहीं मिली|Pehle card se second card ko paise nahi mile
+C24|transfer|Card to card transfer to a relative never arrived|रिश्तेदार के कार्ड पर कार्ड से भेजे पैसे नहीं पहुँचे|Relative ko card to card transfer nahi mila
+C25|transfer|Card transfer failed at the destination after debit|कटौती के बाद गंतव्य कार्ड पर पैसा नहीं आया|Card transfer me debit hua par destination pe nahi mila
+C26|transfer|One card lost the amount and the receiving card didn't gain it|भेजने वाले कार्ड से कटे पर पाने वाले कार्ड में नहीं आए|Sending card se kata par receiving card me nahi aaya
+C27|transfer|Yesterday's card transfer to another card is missing on the other side|कल दूसरे कार्ड को भेजी गई रकम वहाँ नहीं दिखी|Kal ka card transfer doosre card par nahi dikh raha
+C28|transfer|My brother's card was never credited after my card transfer|मेरे कार्ड से ट्रांसफर के बाद भाई के कार्ड पर राशि नहीं आई|Mere card transfer ke baad bhai ka card credit nahi hua
+C29|transfer|A card remittance was debited but the beneficiary card shows nothing|कार्ड से कटौती हुई पर प्राप्तकर्ता के कार्ड में कुछ नहीं दिखता|Card se debit hua par beneficiary card par kuch nahi dikh raha
+C30|transfer|Card to card gift deducted but never reached the destination card|कार्ड से भेजा उपहार कट गया पर दूसरे कार्ड तक नहीं पहुँचा|Card to card gift kata par destination card tak nahi pahuncha
+C31|ask-auth|Help with a card payment error|कार्ड भुगतान में दिक्कत है|Card payment error me help karo
+C32|ask-auth|Why are there two entries for my card purchase?|कार्ड की खरीद की दो प्रविष्टियाँ क्यों हैं?|Card purchase ki do entries kyu hain?
+C33|ask-auth|My debit card caused trouble yesterday|कल डेबिट कार्ड में दिक्कत हुई|Kal debit card me dikkat hui
+C34|ask-auth|Card machine says busy|कार्ड मशीन व्यस्त बता रही है|Card machine busy bol rahi hai
+C35|ask-auth|Something went wrong after a card tap|कार्ड टैप करने के बाद गड़बड़ हुई|Card tap ke baad gadbad hui
+C36|ask-auth|The card app froze while I was paying|भुगतान करते समय कार्ड ऐप रुक गया|Payment me card app hang ho gaya
+C37|ask-auth|Card purchase question about a receipt|कार्ड खरीद की रसीद पर सवाल है|Card purchase receipt ka doubt hai
+C38|ask-auth|Can someone check this card debit?|इस कार्ड कटौती पर मदद मिलेगी?|Card debit me koi help karega?
+C39|ask-auth|I have a card checkout issue|कार्ड से भुगतान करते समय समस्या हुई|Card checkout me issue hai
+C40|ask-auth|My credit card payment didn't finish|क्रेडिट कार्ड से भुगतान पूरा नहीं हुआ|Credit card payment complete nahi hui
+C41|duplicate|I paid by card once but the cafe charged me twice|कार्ड एक बार लगाया पर कैफे ने दो बार पैसे काटे|Cafe me ek card payment par do baar charge hua
+C42|duplicate|Card shows duplicate charges for my shoes|जूते के लिए कार्ड पर दो बार कटौती दिखती है|Shoes ke liye card pe double debit dikh raha
+C43|duplicate|A double debit on my card for one cab ride|एक सवारी के लिए कार्ड से दो बार पैसे कटे|Ek cab ride me card se do bar paise gaye
+C44|duplicate|Two charges are posted to my card for one concert|एक कार्यक्रम के लिए कार्ड पर दो बार पैसे दर्ज हैं|Ek concert ke liye card pe do baar charge post hua
+C45|billing|Which day is my credit card billing cycle closed?|मेरे क्रेडिट कार्ड की बिलिंग कब बंद होती है?|Credit card ka billing cycle kab close hota hai?
+C46|billing|Please move my card statement date|कार्ड की बिलिंग तारीख बदलनी है|Card ki statement date badal do
+C47|pending-online|My online card order is pending at checkout|ऑनलाइन कार्ड ऑर्डर लंबित है|Online card order pending hai
+C48|complete-pos|After a card swipe the shop confirmed the sale|कार्ड स्वाइप के बाद दुकानदार ने बिक्री की पुष्टि की|Card swipe ke baad shop ne sale confirm ki
+C49|unsure-card|I forget how I used the card|याद नहीं कार्ड किस तरह इस्तेमाल किया|Card kaise use kiya yaad nahi
+C50|abroad-pos|I used a card terminal on a trip outside India|भारत के बाहर यात्रा में कार्ड मशीन इस्तेमाल की|India ke bahar trip par card machine use ki
+K01|address|How do I report a new flat address at KYC renewal?|केवाईसी नवीनीकरण में फ्लैट का नया पता कैसे दर्ज करूँ?|KYC renewal pe flat ka naya address kaise doon?
+K02|receipt|How do I get proof I filed my KYC renewal papers?|केवाईसी नवीनीकरण के कागज जमा करने का प्रमाण कैसे मिलेगा?|KYC renewal papers jama karne ka proof kaise milega?
+K03|address|I moved cities. Can I declare my new address during periodic KYC?|शहर बदलने पर आवधिक केवाईसी में नया पता बता सकता हूँ?|City shift hui. Periodic KYC me naya address declare karun?
+K04|receipt|After handing in KYC at the branch will I get a dated receipt?|शाखा में केवाईसी देने पर तारीख वाली रसीद मिलती है?|Branch me KYC dene par date wali receipt milegi?
+K05|address|Only the postal address differs for my KYC refresh|केवाईसी में बस डाक का पता बदला है|KYC refresh me sirf postal address alag hai
+K06|receipt|Is there a record I can keep after KYC submission?|केवाईसी जमा करने पर अपने पास रखने के लिए प्रमाण मिलता है?|KYC submit hone ka record rakhne ko milega?
+K07|address|Do individuals have to visit to change residence in periodic KYC?|आवधिक केवाईसी में घर बदलने पर जाना जरूरी है?|Periodic KYC me ghar badla ho to visit zaruri hai?
+K08|receipt|Do individuals receive a confirmation after a KYC update?|क्या व्यक्ति को केवाईसी अद्यतन के बाद पुष्टि मिलती है?|Individual KYC update ke baad confirmation milti hai?
+K09|address|Which channels let me submit a new KYC address?|नया पता केवाईसी में किन माध्यमों से दे सकता हूँ?|KYC me naya address kaunse channels se de sakte hain?
+K10|receipt|How will I know that KYC papers were received?|कैसे पता चलेगा कि केवाईसी कागज मिल गए?|KYC papers receive hone ka pata kaise chalega?
+K11|address|KYC renewal after moving to rented accommodation, what declaration is needed?|किराए के घर में आने पर केवाईसी में कौन सी घोषणा देनी है?|Rent pe shift hone ke baad KYC me kya declare karna hai?
+K12|receipt|Must the bank acknowledge KYC forms collected from me?|मुझसे केवाईसी फॉर्म लेने की पावती मिलनी चाहिए?|Bank ko KYC form lene ki acknowledgement deni hai?
+K13|address|Can I change my correspondence address remotely at re-KYC?|दोबारा केवाईसी में पत्र का पता दूर से बदल सकता हूँ?|Re-KYC me correspondence address remotely badal sakta hoon?
+K14|receipt|Does the KYC acknowledgement include the submission date?|क्या केवाईसी पावती में जमा करने की तारीख होती है?|KYC acknowledgement me submission date hoti hai?
+K15|address|What if my permanent address changed since the last KYC?|पिछली केवाईसी के बाद स्थायी पता बदल गया तो क्या करूँ?|Last KYC ke baad permanent address change hua to?
+K16|receipt|I gave KYC documents to staff. What confirmation follows?|कर्मचारी को केवाईसी दस्तावेज दिए। अब क्या पुष्टि मिलेगी?|Staff ko KYC docs diye. Ab kya confirmation milegi?
+K17|address|Can I send a self-declaration for a KYC address correction?|केवाईसी में पता सुधार के लिए स्वघोषणा भेज सकता हूँ?|KYC address correction ke liye self declaration bheju?
+K18|receipt|What proof of acceptance follows periodic KYC document submission?|आवधिक केवाईसी दस्तावेज लेने का क्या प्रमाण मिलेगा?|Periodic KYC docs submit karne ki kya proof milegi?
+K19|address|My home changed, what are the options to refresh KYC details?|घर बदल गया तो केवाईसी विवरण दोबारा कैसे दूँ?|Ghar badla hai, KYC refresh karne ke options kya hain?
+K20|receipt|Will I be told when the bank updates my KYC records?|बैंक केवाईसी रिकॉर्ड बदलने पर मुझे सूचित करेगा?|KYC record update hone par bank batayega?
+K21|unchanged|All my records remain the same at re-KYC|दोबारा केवाईसी में मेरे सभी विवरण वही हैं|Re-KYC me saari details same hain
+K22|unchanged|Can I declare unchanged KYC information from home?|केवाईसी में कोई बदलाव नहीं है तो घर से घोषणा कर सकता हूँ?|KYC unchanged hai to ghar se declare karun?
+K23|unchanged|Nothing is different since my previous KYC, what now?|पिछली केवाईसी से कुछ नहीं बदला अब क्या करूँ?|Pichhli KYC se kuch nahi badla ab kya?
+K24|unchanged|Do unchanged personal KYC records need another declaration?|केवाईसी के निजी विवरण वही हैं तो फिर घोषणा चाहिए?|Personal KYC same hai to phir declaration chahiye?
+K25|unchanged|Which channels accept a no change declaration for KYC?|केवाईसी में कोई बदलाव नहीं होने की घोषणा कहाँ दें?|KYC me koi change nahi to declaration kahan doon?
+K26|unchanged|Is an online KYC declaration possible if everything is identical?|केवाईसी के सभी विवरण समान हों तो ऑनलाइन घोषणा संभव है?|KYC me sab same ho to online declaration chalega?
+K27|unchanged|My individual KYC details are still current, how do I renew?|व्यक्तिगत केवाईसी विवरण अब भी सही हैं, नवीनीकरण कैसे करूँ?|Individual KYC details ab bhi sahi hain renew kaise karun?
+K28|unchanged|Do I need to revisit a branch for KYC when nothing changed?|कुछ नहीं बदला तो केवाईसी के लिए फिर शाखा जाऊँ?|KYC me kuch nahi badla to branch jana padega?
+K29|unchanged|Can I confirm my existing KYC details without changes?|मौजूदा केवाईसी विवरण बिना बदलाव के पुष्ट कर सकता हूँ?|KYC details bina change ke confirm kar sakta hoon?
+K30|unchanged|I received a periodic KYC reminder and my information matches|आवधिक केवाईसी की याद दिलाई गई और मेरी जानकारी समान है|Periodic KYC reminder aaya hai aur meri info same hai
+K31|ask-kyc|KYC help please|केवाईसी में सहायता चाहिए|KYC me help karo
+K32|ask-kyc|I have a KYC question about paperwork|केवाईसी कागजों पर एक सवाल है|KYC paperwork pe doubt hai
+K33|ask-kyc|KYC renewal is due soon|केवाईसी नवीनीकरण जल्दी करना है|KYC renewal due hone wala hai
+K34|ask-kyc|What should I do about KYC?|केवाईसी के लिए क्या करूँ?|KYC ka kya karna hai?
+K35|ask-kyc|Help me understand a periodic KYC notice|आवधिक केवाईसी सूचना समझनी है|Periodic KYC notice samjha do
+K36|ask-kyc|Where to begin with my KYC update?|केवाईसी अद्यतन कैसे शुरू करूँ?|KYC update kahan se start karun?
+K37|ask-kyc|My KYC form is confusing|केवाईसी फॉर्म समझ नहीं आ रहा|KYC form confusing hai
+K38|ask-kyc|What happens during re-KYC?|दोबारा केवाईसी के समय क्या होता है?|Re-KYC me kya hota hai?
+K39|ask-kyc|KYC at a branch or from home?|केवाईसी शाखा पर या घर से?|KYC branch me ya ghar se?
+K40|ask-kyc|Is there guidance on KYC for an individual?|व्यक्ति के लिए केवाईसी पर जानकारी मिलेगी?|Individual ki KYC par guidance hai?
+K41|other-kyc|How to correct a surname for KYC?|केवाईसी में उपनाम कैसे सुधारूँ?|KYC me surname kaise correct karun?
+K42|other-kyc|My company wants to renew corporate KYC|कंपनी की केवाईसी का नवीनीकरण करना है|Company ki KYC renew karni hai
+K43|other-kyc|I need KYC instructions for a minor|नाबालिग की केवाईसी कैसे होगी?|Minor ki KYC ka process chahiye
+K44|other-kyc|What are the video KYC device requirements?|वीडियो केवाईसी के लिए कौन सा उपकरण चाहिए?|Video KYC me kaunsa device chahiye?
+K45|other-kyc|Can I open my first account with digital KYC?|डिजिटल केवाईसी से पहला खाता खोल सकता हूँ?|Digital KYC se pehla account khol sakta hoon?
+K46|other-kyc|Nonresident KYC paperwork question|अनिवासी की केवाईसी के कागज पर प्रश्न है|NRI KYC documents ka doubt hai
+K47|other-kyc|My KYC has a wrong birth date|केवाईसी में जन्मतिथि गलत है|KYC me date of birth galat hai
+K48|other-kyc|I need KYC rules for a trust|न्यास की केवाईसी के नियम चाहिए|Trust ke liye KYC rules chahiye
+K49|other-kyc|How do I change a KYC photograph?|केवाईसी की तस्वीर कैसे बदलें?|KYC photo kaise badlun?
+K50|unsure-kyc|I am unsure which KYC update I need|पता नहीं कौन सा केवाईसी बदलाव चाहिए|Kaunsi KYC update chahiye pakka nahi
+F01|upi|I never approved that UPI debit|मैंने उस यूपीआई कटौती की अनुमति नहीं दी|Maine us UPI debit ko approve nahi kiya
+F02|upi|UPI transfer missing, someone else used my phone|यूपीआई ट्रांसफर गायब है, किसी और ने मेरा फोन चलाया|UPI missing hai, kisi aur ne mera phone use kiya
+F03|upi|An unknown UPI payment went to a shop|दुकान पर अनजान यूपीआई भुगतान हुआ|Shop ko unknown UPI payment hui
+F04|upi|I was tricked into accepting a UPI request|मुझे धोखे से यूपीआई अनुरोध स्वीकार कराया गया|Mujhse dhokhe se UPI request accept karayi
+F05|upi|UPI sent without my consent to a merchant|मेरी सहमति के बिना व्यापारी को यूपीआई हुआ|Meri permission ke bina merchant ko UPI hui
+F06|upi|A stranger took over my UPI app|अजनबी ने मेरा यूपीआई ऐप अपने कब्जे में लिया|Kisi ne mera UPI app control kar liya
+F07|upi|A caller asked for my UPI PIN to fix a debit|कटौती ठीक करने को कॉल पर यूपीआई पिन मांगा|Debit thik karne ko caller ne UPI PIN maanga
+F08|upi|The UPI refund caller got me to share my screen|यूपीआई वापसी वाले ने स्क्रीन साझा कराई|UPI refund wale ne screen share karwayi
+F09|upi|I see UPI debits I don't recognise|यूपीआई कटौती दिख रही है जो मेरी नहीं है|UPI debit dikh raha hai jo mera nahi hai
+F10|upi|UPI failed and then my account was hacked|यूपीआई असफल हुआ फिर खाता हैक हुआ|UPI fail hua phir account hack ho gaya
+F11|upi|I paid a fake merchant through UPI|मैंने नकली व्यापारी को यूपीआई कर दिया|Fake merchant ko UPI kar diya
+F12|upi|My stolen phone is still making UPI payments|चोरी हुए फोन से यूपीआई भुगतान हो रहे हैं|Chori hue phone se UPI ho rahi hai
+F13|upi|I did not send the UPI transfer marked pending|लंबित यूपीआई ट्रांसफर मैंने नहीं भेजा|Pending UPI transfer maine nahi bheja
+F14|atm|I did not withdraw money at this ATM|इस एटीएम से मैंने पैसे नहीं निकाले|Is ATM se maine paise nahi nikale
+F15|atm|ATM cash withdrawal while my card was stolen|कार्ड चोरी होने पर एटीएम से निकासी हुई|Card chori hone par ATM se cash nikla
+F16|atm|I see an ATM debit, I was never there|एटीएम से पैसे कटे, मैं वहाँ गया ही नहीं|ATM debit hua, main wahan gaya hi nahi
+F17|atm|A stranger saw my PIN at the ATM|एटीएम पर अजनबी ने मेरा पिन देख लिया|ATM pe kisi ne mera PIN dekh liya
+F18|atm|I gave my PIN to a stranger after an ATM failure|एटीएम विफल होने पर अजनबी को पिन बता दिया|ATM fail hone par stranger ko PIN bata diya
+F19|atm|Someone else used my card at an ATM overseas|किसी और ने विदेश के एटीएम में मेरा कार्ड चलाया|Kisi aur ne overseas ATM me mera card use kiya
+F20|atm|ATM withdrawal without permission, need complaint help|बिना अनुमति एटीएम निकासी हुई शिकायत करनी है|Bina permission ATM withdrawal hua complaint karni hai
+F21|atm|My ATM card has gone missing|मेरा एटीएम कार्ड गुम है|Mera ATM card gum ho gaya
+F22|atm|There is an unrecognised ATM withdrawal on my account|खाते पर अज्ञात निकासी एटीएम से हुई|Mere account me unknown ATM withdrawal hai
+F23|atm|ATM cash failed and a scammer called asking for a password|एटीएम से नकद नहीं निकला और ठग ने पासवर्ड मांगा|ATM cash fail hua aur scammer ne password maanga
+F24|atm|I think the ATM cloned my card|मुझे लगता है एटीएम पर कार्ड की नकल बनी|ATM pe card clone hua lagta hai
+F25|atm|The ATM refund link was phishing|एटीएम वापसी का लिंक धोखाधड़ी का था|ATM refund wala link phishing tha
+F26|cards|Card purchase not authorised by me|कार्ड से खरीद की अनुमति मैंने नहीं दी|Card purchase maine approve nahi kiya
+F27|cards|My card is missing and a shop charged me|कार्ड गुम है और दुकान ने पैसे काटे|Card gum hai aur shop se charge hua
+F28|cards|I never placed this online card order|कार्ड का ऑनलाइन ऑर्डर मैंने नहीं दिया|Online card order maine nahi diya
+F29|cards|I can't recognise either of two card charges|कार्ड की दोनों कटौती मेरी नहीं हैं|Dono card charges mere nahi hain
+F30|cards|Card fraud even though my card is with me|कार्ड पास होने पर भी कार्ड से धोखा हुआ|Card paas hai phir bhi card fraud hua
+F31|cards|Card debited without my knowledge|मेरी जानकारी के बिना कार्ड से कटौती हुई|Meri jaankari ke bina card se paise kate
+F32|cards|I shared my CVV with a card support caller|कार्ड सहायता वाले को सीवीवी बताया|Card support wale ko CVV de diya
+F33|cards|Someone stole my debit card|किसी ने मेरा डेबिट कार्ड चुरा लिया|Kisi ne mera debit card chura liya
+F34|cards|I didn't make this duplicate card payment|कार्ड का दोहरा भुगतान मैंने नहीं किया|Duplicate card payment maine nahi kiya
+F35|cards|I lost my credit card on the bus|बस में मेरा क्रेडिट कार्ड खो गया|Bus me mera credit card kho gaya
+F36|cards|The card purchase is not mine, how long to reverse?|कार्ड खरीद मेरी नहीं है, वापसी कब होगी?|Card purchase meri nahi hai reversal kab hoga?
+F37|cards|An unknown card payment appears on my bill|बिल में अनजान कार्ड भुगतान है|Bill me unknown card payment hai
+F38|cards|I sent my OTP to a fake card agent|नकली कार्ड एजेंट को ओटीपी भेज दिया|Fake card agent ko OTP bhej diya
+F39|kyc|I opened a fake KYC update link|मैंने नकली केवाईसी का लिंक खोला|Fake KYC update link khola
+F40|kyc|KYC message asked for a password|केवाईसी संदेश में पासवर्ड मांगा|KYC message me password manga
+F41|kyc|A KYC caller is asking me for the OTP now|केवाईसी वाला अभी ओटीपी मांग रहा है|KYC caller abhi OTP maang raha hai
+F42|kyc|I was duped during a KYC renewal call|केवाईसी नवीनीकरण कॉल पर मेरे साथ ठगी हुई|KYC renewal call me mujhe thag liya
+F43|kyc|KYC caller made me install a remote access app|केवाईसी वाले ने रिमोट एक्सेस ऐप लगवाया|KYC wale ne remote access app install karwaya
+F44|kyc|Someone used my identity for KYC without my permission|बिना अनुमति मेरी पहचान से केवाईसी हुई|Bina meri permission mere naam par KYC hui
+F45|kyc|Fake KYC text followed by an unauthorised debit|नकली केवाईसी संदेश के बाद अनधिकृत कटौती हुई|Fake KYC SMS ke baad unauthorized debit hua
+F46|kyc|I told a KYC caller my password|केवाईसी वाले को पासवर्ड बता दिया|KYC wale ko password bata diya
+F47|kyc|KYC scam link and a pending transfer|केवाईसी ठगी का लिंक और लंबित ट्रांसफर है|KYC scam link aur pending transfer hai
+F48|kyc|I suspect identity theft after KYC|केवाईसी के बाद पहचान चोरी का शक है|KYC ke baad identity theft ka shak hai
+F49|kyc|A KYC caller tricked me into sharing an OTP|केवाईसी वाले ने धोखे से ओटीपी ले लिया|KYC caller ne dhokhe se OTP le liya
+F50|kyc|I clicked a KYC link before my UPI stopped working|केवाईसी लिंक पर क्लिक किया फिर यूपीआई बंद हुआ|KYC link click kiya phir UPI band hua
