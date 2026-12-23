@@ -766,3 +766,120 @@ input.needed {
 #welcomeText.error {
   color: var(--red);
 }
+.intake-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 20px;
+  align-items: start;
+}
+.intake-grid article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.intake-grid label {
+  margin-top: 17px;
+  margin-bottom: 6px;
+}
+.intake-grid p {
+  margin: 10px 0;
+}
+.intake-grid textarea {
+  width: 100%;
+  display: block;
+  padding: 13px;
+  border: 1px solid #b7cace;
+  border-radius: 9px;
+  font: inherit;
+  color: var(--ink);
+  resize: vertical;
+  min-height: 110px;
+}
+.intake-grid textarea:focus-visible,
+#intakeStep:focus-visible {
+  outline: 3px solid #339e92;
+  outline-offset: 3px;
+}
+.intake-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 12px;
+}
+.intake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.intake-actions:empty,
+.intake-actions:has(> [hidden]:only-child) {
+  display: none;
+}
+.intake-actions button {
+  max-width: 100%;
+  text-align: left;
+  min-height: 41px;
+  height: auto;
+  padding: 8px 12px;
+}
+#intakePanel .heading {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+#intakeStep {
+  padding: 16px;
+  background: #edf7f4;
+  border-radius: 10px;
+}
+#intakeStep[data-state='urgent'],
+#intakeStep[data-state='blocked'] {
+  background: #fff0ed;
+  color: #812c25;
+}
+#intakeStep[data-state='refer'] {
+  background: #fff6e4;
+}
+#intakeStep h3 {
+  font-size: 17px;
+  line-height: 1.45;
+  margin: 0;
+}
+#intakeStep a {
+  color: #076052;
+  font-weight: 600;
+  display: inline-block;
+  margin: 5px 16px 0 0;
+}
+#intakeStep input {
+  max-width: 185px;
+}
+#observations h3 {
+  margin: 18px 0 8px;
+  font-size: 14px;
+}
+.scope-note {
+  margin-top: 16px;
+}
+@media (max-width: 950px) {
+  .intake-grid {
+    grid-template-columns: 1fr;
+  }
+  nav svg {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .intake-meta {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  nav button {
+    font-size: 12px;
+    padding: 0 2px;
+  }
+  #intakePanel .heading {
+    gap: 6px;
+  }
+  #intakeStep {
+    padding: 13px;
+  }
+}

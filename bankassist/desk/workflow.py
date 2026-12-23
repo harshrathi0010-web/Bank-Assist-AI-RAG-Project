@@ -77,6 +77,7 @@ class Session:
     owner: str
     current: Ticket | None = None
     generation: int = 0
+    intake_generation: int = 0
 
 
 class Desk:

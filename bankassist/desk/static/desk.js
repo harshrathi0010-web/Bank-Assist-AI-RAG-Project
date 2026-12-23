@@ -128,6 +128,7 @@ function warning(message = '') {
   $('warning').hidden = !message;
 }
 function signedOut(message) {
+  intakeView.reset(true);
   counter++;
   clearTimeout(expiry);
   remember('');
@@ -401,7 +402,8 @@ for (const id of fields) $(id).onchange = () => run(() => edited(id));
 for (const id of ['opening', 'reply'])
   $(id).onchange = () => run(() => prepare(!!ticket?.review.inputs.urgent));
 $('prepare').onclick = () => run(() => prepare());
-$('urgent').onclick = () => run(() => prepare(true));
+$('urgent').onclick = () =>
+  tab === 'intake' ? intakeView.urgent(workspace.urgent) : run(() => prepare(true));
 $('approve').onclick = () => run(() => action('approve'));
 $('reject').onclick = () =>
   confirmAction(
@@ -523,21 +525,29 @@ function activity() {
 async function switchTo(next, fetch = true) {
   warning();
   if (fetch) workspace = await api('workspace');
+  if (tab === 'intake' && next !== tab) intakeView.reset(true);
   tab = next;
   const reviewer = workspace.role === 'reviewer';
   for (const b of all('[data-tab]')) {
-    b.hidden = reviewer && b.dataset.tab === 'case';
+    b.hidden = reviewer && ['case', 'intake'].includes(b.dataset.tab);
     b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
     $(b.dataset.tab).hidden = b.dataset.tab !== tab;
   }
-  $('title').textContent = { case: 'Case review', book: 'Handbook', events: 'Activity' }[tab];
+  $('title').textContent = {
+    case: 'Case review',
+    intake: 'Complaint intake',
+    book: 'Handbook',
+    events: 'Activity',
+  }[tab];
   $('subtitle').textContent = {
     case: 'Check the sample facts and review the draft. No messages are sent.',
+    intake: 'Confirm one fact at a time before consulting the local research PDFs.',
     book: 'Fictional policy rows for this exercise. Changes last until the desk restarts.',
     events: 'Recent actions in this local exercise. Case text is excluded.',
   }[tab];
-  $('urgent').hidden = tab !== 'case';
-  $('refresh').hidden = tab === 'case';
+  $('urgent').hidden = !['case', 'intake'].includes(tab);
+  $('refresh').hidden = ['case', 'intake'].includes(tab);
+  if (tab === 'intake') return;
   if (tab === 'book') handbook();
   else if (tab === 'events') activity();
   else if (!busy) {
@@ -620,4 +630,5 @@ $('join').addEventListener('submit', (event) => {
   event.preventDefault();
   if (!$('enter').disabled) join($('privateLink').value);
 });
+const intakeView = attachIntake({ $, api, add, clear, details, displayName });
 join(initialLink);

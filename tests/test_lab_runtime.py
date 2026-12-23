@@ -181,3 +181,64 @@ def test_pdf_qdrant_roundtrip_filtering_and_staleness(tmp_path):
         db.delete(index.name(snap), points_selector=[1])
         with pytest.raises(ValueError, match="point set"):
             index.verify(db, snap)
+
+
+def test_lookups_cannot_fall_back_to_another_row(monkeypatch, tmp_path):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    from bankassist import policy
+    from bankassist.layouts import SectionText
+    from bankassist.passages import Passage
+    from bankassist.policy import evidence, lookup
+    from bankassist.policy.lookup import REQUESTS
+
+    index = pytest.importorskip("bankassist.policy.index")
+
+    def row(number):
+        return Passage(
+            id="S9:demo:" + number,
+            source_id="S9",
+            publisher="RBI",
+            title="Synthetic",
+            url="https://example.invalid",
+            edition="Test",
+            review_status="candidate",
+            sha256="a" * 64,
+            scope_note="Test",
+            section=SectionText(number, ("atm",), (3,), "Demo", "ATM example"),
+        )
+
+    timing, delay = row("Q20"), row("Q21")
+    queries = []
+
+    class Encoder:
+        def embed(self, texts, *, query):
+            assert query
+            queries.extend(texts)
+            return [[1.0]]
+
+    @contextmanager
+    def runtime(root, snap):
+        yield None, Encoder()
+
+    monkeypatch.setattr(lookup, "STORE", tmp_path)
+    monkeypatch.setattr(
+        lookup, "read_corpus", lambda *a: SimpleNamespace(passages=(timing, delay), rejected={})
+    )
+    monkeypatch.setattr(policy, "runtime", runtime)
+    monkeypatch.setattr(
+        index,
+        "nearest",
+        lambda db, snap, allowed, vector: [p.id for p in (delay, timing) if p.id in allowed],
+    )
+    with lookup.research_session() as run:
+        with pytest.raises(RuntimeError, match="busy"):
+            lookup.locate("timing")
+        assert run("timing", checked_only=True) is None
+        assert queries == []
+        result = run("timing")
+        assert result["rank"] == 2 and result["locator"] == "Q20"
+        evidence.record(tmp_path / "policy", timing, evidence.fingerprint(timing), "withdrawn")
+        assert run("timing") is None
+        assert queries == [REQUESTS["timing"].query] * 2

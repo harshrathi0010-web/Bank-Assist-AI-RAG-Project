@@ -12,6 +12,16 @@ from ..search import BM25
 # Conservative checks for a fictional-query CLI. These examples cannot certify
 # that arbitrary real customer text is safe to process.
 _URGENT = re.compile(
+    r"lost (?:my )?(?:debit |credit )?card|card (?:is |was )?(?:lost|missing)|"
+    r"card kho gaya|कार्ड खो गया|account hacked|identity theft|"
+    r"not (?:done|made|sent|initiated) by me|haven['’]t (?:made|sent)|"
+    r"did(?: not|n['’]t) (?:initiate|perform|withdraw|use|transact)|"
+    r"(?:maine|mene).{0,38}(?:nahi|nahin|nhi) (?:kiya|kari|ki|bheja)|"
+    r"मैंने.{0,40}नहीं (?:किया|की|भेजा|निकाला)|बिना अनुमति|अज्ञात (?:निकासी|लेनदेन)|"
+    r"(?:clicked|opened|followed).{0,25}kyc.{0,10}link|"
+    r"(?:kyc|केवाईसी).{0,20}(?:link|लिंक).{0,32}(?:click|khol|क्लिक|खोल|debit|कट)|"
+    r"(?:shared|told|gave|sent).{0,18}(?:pin|password|cvv|one.time password)|"
+    r"(?:otp|pin|cvv|ओटीपी|पिन).{0,22}(?:bata diya|de diya|बताया|बताई|माँगा|मांगा)|"
     r"without (?:my )?(?:permission|consent)|i never (?:made|paid|sent)|"
     r"did not do|didn[’']t (?:make|send|pay)|not my (?:card|transaction|payment)|"
     r"mujhse bina puche|mera transaction nahi|मेरी सहमति के बिना|"
@@ -19,7 +29,7 @@ _URGENT = re.compile(
     r"(?:asked|asking|requesting).{0,24}(?:otp|pin|password)"
 )
 _SECRET = re.compile(
-    r"@|(?:\d[\s.-]*){4}|\b(?:pin|otp|cvv|password|aadhaar|aadhar|pan number|secret)\b|"
+    r"@|(?:\d[\s.-]*){4}|(?:\b[a-z]{4}0[a-z0-9]{6}\b)|\b(?:pin|otp|cvv|password|aadhaar|aadhar|pan number|secret)\b|"
     r"ओटीपी|आधार|पासवर्ड|पिन|https?://"
 )
 _UNSUPPORTED = re.compile(
@@ -38,10 +48,15 @@ QUESTIONS = {
 }
 
 
+def normalize(query: str) -> str:
+    text = unicodedata.normalize("NFKC", query).casefold()
+    return " ".join("".join(ch for ch in text if unicodedata.category(ch) != "Cf").split())
+
+
 def screen(query: str) -> str | None:
     if len(query) > 500:
         raise ValueError("Enter at most 500 characters of fictional text")
-    text = " ".join(unicodedata.normalize("NFKC", query).casefold().split())
+    text = normalize(query)
     reason = stop_reason(text)
     if reason == "urgent_review" or _URGENT.search(text):
         return "urgent_review"
@@ -64,7 +79,7 @@ def screen(query: str) -> str | None:
 
 def scope(query: str, topic=None, channel=None) -> dict | None:
     """Narrow discovery by explicit product words. Never route to a different channel."""
-    text = unicodedata.normalize("NFKC", query).casefold()
+    text = normalize(query)
     products = {
         key
         for key, pattern in {

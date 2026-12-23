@@ -17,6 +17,24 @@ def register(commands) -> None:
         "policy", help="Research real PDF citations with fictional queries"
     )
     actions = parser.add_subparsers(dest="action", required=True)
+    intake = actions.add_parser(
+        "intake", help="Read a fictional complaint from stdin and ask for facts"
+    )
+    intake.add_argument("--language", choices=("en", "hi", "hinglish"), default="en")
+    intake.add_argument(
+        "--urgent", action="store_true", help="Skip normal intake and show the fixed message"
+    )
+    intake.add_argument("--checked-only", action="store_true")
+    intake.add_argument(
+        "--answer",
+        action="append",
+        default=[],
+        metavar="FIELD=CODE",
+        help="One controlled fact, repeat to confirm more",
+    )
+    actions.add_parser(
+        "evaluate-intake", help="Replay scripted conversations against the PDF index"
+    )
     actions.add_parser("build", help="Verify local PDFs and index with the cached E5 model")
     search = actions.add_parser("search", help="Find PDF candidates, never generate advice")
     search.add_argument("query", help="Fictional text only. Your shell may keep command history.")
@@ -118,7 +136,58 @@ def measure(root, engine, snap, states) -> int:
     return int(report["stops_passed"] != len(report["stops"]))
 
 
+def read_intake(args):
+    import sys
+
+    from pydantic import ValidationError
+
+    from .complaints import Complaint, assess
+
+    if args.urgent:
+        return assess(Complaint(urgent=True, language=args.language))
+    facts = {}
+    for answer in args.answer:
+        key, sep, value = answer.partition("=")
+        if not sep or key in facts:
+            raise ValueError("Use each --answer FIELD=CODE once.")
+        facts[key] = value
+    if sys.stdin.isatty():
+        print("Fictional complaint only. No identifiers or secrets.", file=sys.stderr)
+    text = sys.stdin.readline(503).rstrip("\r\n")
+    try:
+        message = Complaint(
+            text=text, language=args.language, facts=facts, checked_only=args.checked_only
+        )
+    except ValidationError:
+        raise ValueError("Check the selected facts and the 500-character limit.") from None
+    return assess(message)
+
+
 def run(args: argparse.Namespace) -> int:
+    if args.action == "intake":
+        show(read_intake(args))
+        return 0
+    if args.action == "evaluate-intake":
+        from .dialogues import exercise
+        from .lookup import research_session
+        from .practice import render_practice
+
+        try:
+            with research_session() as lookup:
+                report = exercise(lookup)
+                lesson = render_practice(lookup, report)
+        except (ImportError, RuntimeError) as exc:
+            raise ValueError(
+                "PDF search unavailable. Check lab packages and policy build."
+            ) from exc
+        write_atomic(STORE / "policy" / "intake.json", json_bytes(report))
+        write_atomic(STORE / "policy" / "intake-lesson.html", lesson)
+        show({k: v for k, v in report.items() if k not in {"results", "checks"}})
+        print("Open data/local/policy/intake-lesson.html to practise the UPI flow.")
+        return int(
+            report["matched"] != report["conversations"]
+            or report["stopped"] != report["stop_count"]
+        )
     filters = {}
     if args.action == "search":
         reason = screen(args.query)

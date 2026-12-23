@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BankAssist · Follow a UPI complaint</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#14343c;background:#f1f6f5;font:16px/1.55 system-ui,sans-serif}
+body{margin:0}
+header{background:#0a423e;color:white}
+main,.bar{max-width:1050px;margin:auto;padding:30px 5%}
+.bar,nav,.choices{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar{justify-content:space-between;padding-block:16px}
+.bar b{font-size:21px;letter-spacing:-.045em}
+small{font-weight:700;letter-spacing:.1em;font-size:12px;color:#126958}
+.bar small{color:#ade5d1}
+h1,h2,p{margin:0 0 12px}
+h1{letter-spacing:-.055em;font-size:clamp(29px,4.2vw,43px);line-height:1.1}
+h2{font-size:21px;line-height:1.4;letter-spacing:-.02em}
+p{max-width:74ch}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:17px;margin:24px 0 15px}
+article,details{border:1px solid #d3e1df;border-radius:16px;background:white;padding:22px;min-width:0}
+blockquote{margin:10px 0 23px;background:#e0f3eb;padding:13px 15px;border-left:4px solid #0a7562;border-radius:0 10px 10px 0;font-weight:600}
+button,summary{cursor:pointer;font:inherit;font-weight:650}
+button{color:#145d52;background:white;border-radius:9px;padding:9px 13px;border:1px solid #a6c7c1;font-size:15px}
+button:hover{background:#ebf7f2}
+.choices button{background:#0b6c5b;border-color:#0b6c5b;color:white}
+.choices button:hover{background:#064838}
+button:focus-visible,summary:focus-visible{outline:3px solid #ec9434;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+pre{background:#102e37;color:#d3f3e5;padding:16px;border-radius:10px;overflow-wrap:anywhere;white-space:pre-wrap;font:14px/1.65 ui-monospace,monospace}
+#state{margin:9px 0 0}
+#trace{min-height:140px}
+nav{margin-top:20px;border-top:1px solid #e1e9e6;padding-top:15px}
+details{margin:12px 0;padding:15px 21px}
+details p{margin:10px 0}
+footer,.muted{color:#49616a;font-size:14px}
+footer{margin-top:20px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}article{padding:17px}.bar{gap:2px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><b>BankAssist</b><small>LESSON 11 &nbsp; / &nbsp; PHASE 4B</small></div></header>
+<main>
+<h1>Follow a UPI complaint</h1>
+<p>Choose one answer at a time. Predict when the system will look up a PDF. Go back and try a different answer to see what changes.</p>
+<div class="grid">
+<article>
+<small>FICTIONAL CUSTOMER</small>
+<blockquote id="message" lang="hi-Latn"></blockquote>
+<div aria-live="polite"><small id="route"></small><h2 id="question" tabindex="-1"></h2>
+<div class="choices" id="choices" lang="hi-Latn"></div>
+<p id="state"></p></div>
+<nav><button id="back">Back one answer</button><button id="restart">Start again</button></nav>
+</article>
+<article><small>INSIDE PYTHON</small>
+<pre id="trace"></pre>
+<p id="why"></p><p class="muted">The complaint suggests a debit. Only your answer to the debit question confirms it for this exercise.</p>
+</article>
+</div>
+<details><summary>Challenge 1 · Find both UPI rows</summary>
+<p>Choose a person, then confirm authorisation, no credit, debit, a domestic payment and the sample date. Repeat for a merchant with no confirmation. Compare S1 4(a) and S1 4(b). Both are on page 4 and need the context on page 3.</p></details>
+<details><summary>Challenge 2 · Stop a search before it starts</summary>
+<p>Choose a merchant, then say you did not authorise the payment. Compare this with an authorised payment marked pending. One needs urgent handling, the other needs verification. Neither runs ordinary retrieval.</p></details>
+<details><summary>Challenge 3 · Where does the model fit?</summary>
+<p>Only after the checks pass does a controlled intent select a fixed search phrase. BM25 and E5 rank eligible PDF passages. Python checks that the expected source and locator actually appeared. No generative model writes a banking reply in this exercise.</p></details>
+<footer><p id="scores"></p>This offline lesson replays a local development run. It collects no input text, sends no messages and cannot check an account. Use the live training desk to recheck current files and decisions.</footer>
+<noscript>Enable JavaScript locally to try the choices.</noscript>
+</main>
+<script>
+const data=/*SCENARIO*/;
+const get=id=>document.getElementById(id);
+const reasons={
+  channel:"The words tell us UPI was involved. We need to distinguish a transfer from a merchant payment.",
+  authorised:"A negative answer must interrupt routine processing, even if the PDF index is unavailable.",
+  outcome:"A transfer needs the recipient’s reported outcome. A purchase needs the merchant’s confirmation status.",
+  debit:"Check the debit separately. The system cannot read an account.",
+  domestic:"The training scope covers domestic transactions in India.",
+  incident:"A valid incident date is required. It does not establish that a policy applies.",
+  pending_payment:"The payment outcome is still uncertain. Refer for verification.",
+  completed_payment:"A successful payment cannot be treated as this type of failure.",
+  unconfirmed_fact:"One required detail is still unknown. A specialist must check the case.",
+  conflicting_facts:"These answers disagree with the original description. Ask a specialist to check them.",
+  outside_domestic_scope:"International payments are outside the scope of this exercise.",
+  risk_signal:"The operator denied authorisation. The desk displays its fixed urgent message without retrieval.",
+  policy_review_required:"The expected row was retrieved. A human must still check the shared conditions and applicability. No draft is authorised.",
+};
+const historyStack=[data.start];
+function paint(focus){
+ const s=historyStack.at(-1);
+ get("route").textContent=s.route.replaceAll("_"," ").toUpperCase();
+ const heading=get("question");
+ heading.lang=s.question?"hi-Latn":"en";
+ heading.textContent=s.question||s.citation||(s.route==="urgent"?"Stop routine intake":"Refer for review");
+ get("choices").replaceChildren();
+ for(const choice of s.choices){
+  const btn=document.createElement("button");
+  btn.textContent=choice.label;
+  btn.onclick=()=>{historyStack.push(choice.step);paint(true)};
+  get("choices").append(btn);
+ }
+ get("state").textContent=s.citation?"Candidate reference only.":"";
+ get("trace").textContent="facts = "+JSON.stringify(s.answers,null,2)+"\n\nroute = "+JSON.stringify(s.route)+"\n"+(s.field?"ask = "+JSON.stringify(s.field):"reason = "+JSON.stringify(s.reason));
+ get("why").textContent=reasons[s.field||s.reason]||"No suitable evidence was available in this run.";
+ get("back").disabled=historyStack.length===1;
+ if(focus)heading.focus();
+}
+get("message").textContent=data.complaint;
+get("back").onclick=()=>{historyStack.pop();paint(true)};
+get("restart").onclick=()=>{historyStack.splice(1);paint(true)};
+const c=data.counts;
+get("scores").textContent="Scripted run · "+c.matched+" / "+c.conversations+" complete conversations matched and "+c.stopped+" / "+c.stop_count+" pre-search checks passed.";
+paint(false);
+</script>
+</body>
+</html>

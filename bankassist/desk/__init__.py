@@ -12,6 +12,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from ..lab import ROOT, _retrieve
 from ..lab.intake import PROMPTS
 from ..lab.wording import choose
+from ..policy.complaints import Complaint, assess
+from ..policy.lookup import locate
 from .templates import URGENT
 from .workflow import Action, Desk, Publication, RequestDraft, Role
 
@@ -39,7 +41,7 @@ def credential(request: Request) -> str:
     return value[7:]
 
 
-def create_app(desk: Desk) -> FastAPI:
+def create_app(desk: Desk, *, lookup=locate) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
@@ -79,6 +81,10 @@ def create_app(desk: Desk) -> FastAPI:
     def javascript():
         return FileResponse(STATIC / "desk.js", media_type="text/javascript")
 
+    @app.get("/intake.js")
+    def intake_js():
+        return FileResponse(STATIC / "intake.js", media_type="text/javascript")
+
     token = Depends(credential)
 
     @app.post("/api/login")
@@ -94,6 +100,21 @@ def create_app(desk: Desk) -> FastAPI:
     @app.get("/api/workspace")
     def workspace(key: str = token):
         return {**desk.overview(key), "prompts": PROMPTS, "urgent": URGENT}
+
+    @app.post("/api/intake")
+    def intake(message: Complaint, key: str = token):
+        # The case and its answers exist in the request only. Never create an
+        # approvable ticket from an unapproved PDF citation.
+        with desk.lock:
+            session = desk.session(key, "executive")
+            session.intake_generation += 1
+            turn = session.intake_generation
+        result = assess(message, lookup)
+        with desk.lock:
+            session = desk.session(key, "executive")
+            if turn != session.intake_generation:
+                raise HTTPException(409, "Another intake request replaced this one.")
+        return result
 
     @app.post("/api/prepare")
     def prepare(message: RequestDraft, key: str = token):

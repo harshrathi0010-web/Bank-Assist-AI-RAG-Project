@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>BankAssist · Review desk</title>
     <link rel="stylesheet" href="/desk.css" />
+    <script defer src="/intake.js"></script>
     <script defer src="/desk.js"></script>
   </head>
   <body>
@@ -15,6 +16,7 @@
         </div>
         <nav aria-label="Workspace" hidden>
           <button data-tab="case"><i data-icon="desk"></i>Review desk</button>
+          <button data-tab="intake"><i data-icon="chat"></i>Intake</button>
           <button data-tab="book"><i data-icon="book"></i>Handbook</button>
           <button data-tab="events"><i data-icon="clock"></i>Activity</button>
         </nav>
@@ -180,6 +182,68 @@
               </div>
             </article>
           </div>
+        </section>
+        <section id="intake" aria-label="Fictional complaint intake" hidden>
+          <div class="intake-grid">
+            <article class="panel">
+              <h2><i data-icon="chat"></i>Complaint</h2>
+              <p class="muted">
+                Fictional examples only. Leave out names, account details, codes and identifiers.
+              </p>
+              <label for="scenarioPick">Try an example</label>
+              <select id="scenarioPick">
+                <option value="custom">Write your own</option>
+                <option value="upi">UPI · Missing payment type</option>
+                <option value="timing">ATM · Recredit timing</option>
+                <option value="duplicate">Card · Two charges</option>
+                <option value="address">KYC · Address change</option>
+                <option value="urgent">Fraud · Suspicious KYC link</option>
+              </select>
+              <label for="complaintText">What did the customer say?</label>
+              <textarea
+                id="complaintText"
+                autocomplete="off"
+                maxlength="500"
+                rows="4"
+                placeholder="UPI se paise kat gaye"
+                spellcheck="false"
+              ></textarea>
+              <div class="intake-meta">
+                <label
+                  >Question language<select id="intakeLang">
+                    <option value="en">English</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="hinglish">Hinglish</option>
+                  </select></label
+                >
+                <label
+                  >PDF selection<select id="intakeScope">
+                    <option value="research">Research candidates</option>
+                    <option value="checked">Checked extractions only</option>
+                  </select></label
+                >
+              </div>
+              <div class="intake-actions">
+                <button id="begin" class="primary">Start intake</button>
+                <button id="erase">Clear</button>
+              </div>
+            </article>
+            <article class="panel" id="intakePanel">
+              <div class="heading">
+                <h2><i data-icon="desk"></i>Next step</h2>
+                <span id="intakeBadge" role="status" class="badge"></span>
+              </div>
+              <div id="intakeStep" aria-live="polite" tabindex="-1"></div>
+              <div id="observations"></div>
+              <div class="intake-actions">
+                <button id="previous" hidden>Change last answer</button>
+              </div>
+            </article>
+          </div>
+          <p class="muted scope-note">
+            Local research · Changing the complaint starts a new intake. No reply, ticket or account
+            action is created.
+          </p>
         </section>
         <section id="book" aria-label="Training handbook" hidden>
           <div class="panel" id="reports" hidden></div>
