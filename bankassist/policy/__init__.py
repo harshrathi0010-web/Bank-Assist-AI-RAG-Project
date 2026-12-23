@@ -1,0 +1,192 @@
+"""Local research commands for verified PDFs. Independent from the training desk."""
+
+import argparse
+import json
+from contextlib import contextmanager
+from typing import get_args
+
+from ..catalog import STORE, Topic, read_catalog
+from ..collection import json_bytes, write_atomic
+from ..passages import read_corpus
+from .evidence import CHANNELS, citation, decisions, eligible, fingerprint, record, snapshot
+from .retrieval import Retriever, scope, screen, stopped
+
+
+def register(commands) -> None:
+    parser = commands.add_parser(
+        "policy", help="Research real PDF citations with fictional queries"
+    )
+    actions = parser.add_subparsers(dest="action", required=True)
+    actions.add_parser("build", help="Verify local PDFs and index with the cached E5 model")
+    search = actions.add_parser("search", help="Find PDF candidates, never generate advice")
+    search.add_argument("query", help="Fictional text only. Your shell may keep command history.")
+    search.add_argument("--topic", choices=get_args(Topic))
+    search.add_argument(
+        "--channel",
+        choices=sorted(CHANNELS.values()),
+        help="Restrict to a confirmed payment channel",
+    )
+    search.add_argument("--method", choices=("bm25", "vector", "hybrid"), default="hybrid")
+    search.add_argument("--limit", type=int, choices=range(1, 6), default=3)
+    search.add_argument(
+        "--checked-only", action="store_true", help="Only locally checked extractions"
+    )
+    review = actions.add_parser("review", help="Inspect a transcription or record a local check")
+    review.add_argument("source", help="Source ID, e.g. S1")
+    review.add_argument("locator", help="Row or FAQ, e.g. '4(a)'")
+    review.add_argument("--record", choices=("checked", "withdrawn"))
+    review.add_argument("--fingerprint", help="Exact extraction fingerprint from inspection")
+    actions.add_parser("evaluate", help="Compare three methods on development probes")
+
+
+@contextmanager
+def runtime(root, snap, *, build=False):
+    try:
+        from ..lab.index import local_index
+        from ..lab.models import Encoder
+        from . import index
+
+        with local_index(root) as db:
+            if not build:
+                index.verify(db, snap)
+            encoder = Encoder(STORE / "lab")
+            if build:
+                index.build(db, snap, encoder)
+            yield db, encoder
+    except ImportError as exc:
+        raise ValueError("Install requirements-lab.txt for E5 and Qdrant.") from exc
+    except RuntimeError as exc:
+        raise ValueError(
+            "Cannot open the local PDF index. Close other policy commands and retry."
+        ) from exc
+
+
+def show(data: dict) -> None:
+    import sys
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+    print(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def review(args, root, snap, states) -> None:
+    item = next(
+        (
+            p
+            for p in snap.passages
+            if (p.source_id, p.section.locator) == (args.source, args.locator)
+        ),
+        None,
+    )
+    if item is None:
+        raise ValueError("Unknown source or locator in this PDF snapshot")
+    if bool(args.record) != bool(args.fingerprint):
+        raise ValueError("Supply both --record and --fingerprint, or neither to inspect.")
+    if args.record:
+        record(root, item, args.fingerprint, args.record)
+        states = decisions(root)
+    show(
+        {
+            "status": "extraction_only",
+            "citation": citation(item, states),
+            "fingerprint": fingerprint(item),
+            "text": item.section.text,
+            "shared_conditions": item.section.context,
+        }
+    )
+
+
+def measure(root, engine, snap, states) -> int:
+    from .evaluate import evaluate
+    from .report import render
+
+    report = evaluate(engine, snap.revision)
+    if decisions(root) != states:
+        raise ValueError("Review decisions changed during evaluation. Run it again.")
+    html = render(report)
+    write_atomic(root / "evaluation.json", json_bytes(report))
+    write_atomic(root / "evaluation.html", html)
+    show(
+        {
+            k: report[k]
+            for k in ("purpose", "distinct_cases", "overall", "filtered_search", "stops_passed")
+        }
+    )
+    print(
+        f"Stops: {report['stops_passed']}/{len(report['stops'])}. See data/local/policy/evaluation.html and evaluation.json"
+    )
+    return int(report["stops_passed"] != len(report["stops"]))
+
+
+def run(args: argparse.Namespace) -> int:
+    filters = {}
+    if args.action == "search":
+        reason = screen(args.query)
+        if reason:
+            show(stopped(reason))
+            return 0
+        bounds = scope(args.query, args.topic, args.channel)
+        if bounds is None:
+            show(stopped("conflicting_channel"))
+            return 0
+        filters = {**bounds, "checked_only": args.checked_only}
+    root = STORE / "policy"
+    corpus = read_corpus(read_catalog(), STORE)
+    if corpus.rejected:
+        raise ValueError(
+            "PDF verification failed. Check 'prepare' for: " + ", ".join(corpus.rejected)
+        )
+    snap = snapshot(corpus.passages)
+    states = decisions(root)
+    if args.action == "build":
+        with runtime(root, snap, build=True):
+            show(
+                {
+                    "status": "research_only",
+                    "snapshot": snap.revision,
+                    "sources": list(corpus.native_hashes),
+                    "skipped": corpus.skipped,
+                    "passages": len(snap.passages),
+                    "vectors": len(snap.chunks),
+                }
+            )
+        return 0
+    if args.action == "review":
+        review(args, root, snap, states)
+        return 0
+
+    evaluation = args.action == "evaluate"
+    allowed = eligible(snap.passages, states, **filters)
+    if not allowed:
+        if evaluation:
+            raise ValueError("No eligible evidence to evaluate")
+        show(stopped("insufficient_evidence"))
+        return 0
+    if not evaluation and args.method == "bm25":
+        result = Retriever(allowed, None).compare(args.query)
+    else:
+        with runtime(root, snap) as (db, encoder):
+            from .index import nearest
+
+            def dense(text, ids):
+                return nearest(db, snap, ids, encoder.embed([text], query=True)[0])
+
+            engine = Retriever(allowed, dense)
+            if evaluation:
+                return measure(root, engine, snap, states)
+            result = engine.compare(args.query)
+    selected = result["rankings"][args.method][: args.limit]
+    by_id = {p.id: p for p in allowed}
+    # A separate terminal may have withdrawn a passage during model startup.
+    if decisions(root) != states:
+        raise ValueError("Review decisions changed during search. Run it again.")
+    show(
+        {
+            "status": "research_only" if selected else "insufficient_evidence",
+            "snapshot": snap.revision,
+            "method": args.method,
+            "filters": filters,
+            "hits": [citation(by_id[key], states) for key in selected],
+        }
+    )
+    return 0

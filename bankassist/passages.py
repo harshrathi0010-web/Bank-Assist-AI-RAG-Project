@@ -92,8 +92,8 @@ def _prepare_source(source: Source, folder: Path) -> tuple[str, list[Passage]]:
     return hashlib.sha256(native).hexdigest(), passages
 
 
-def prepare(sources: tuple[Source, ...], store: Path = STORE) -> Corpus:
-    """Replace the complete snapshot even on partial failure. Never append stale rows."""
+def read_corpus(sources: tuple[Source, ...], store: Path = STORE) -> Corpus:
+    """Reconstruct the corpus from pinned PDFs without trusting a prior index."""
     skipped, rejected, hashes = {}, {}, {}
     passages = []
     for source in sources:
@@ -115,7 +115,7 @@ def prepare(sources: tuple[Source, ...], store: Path = STORE) -> Corpus:
         hashes[source.id] = digest
         passages.extend(sections)
 
-    corpus = Corpus(
+    return Corpus(
         version=1,
         catalog_hash=_catalog_hash(sources),
         native_hashes=hashes,
@@ -123,6 +123,11 @@ def prepare(sources: tuple[Source, ...], store: Path = STORE) -> Corpus:
         rejected=rejected,
         passages=tuple(passages),
     )
+
+
+def prepare(sources: tuple[Source, ...], store: Path = STORE) -> Corpus:
+    """Replace the complete snapshot even on partial failure. Never append stale rows."""
+    corpus = read_corpus(sources, store)
     payload = corpus.model_dump(mode="json")
     # Catch accidental local edits as well as incomplete writes.
     checksum = hashlib.sha256(json_bytes(payload)).hexdigest()

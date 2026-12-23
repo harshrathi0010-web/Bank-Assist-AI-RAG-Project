@@ -125,3 +125,59 @@ def test_attention_toy_and_independent_head_axes():
     np.testing.assert_allclose(weights.sum(-1), 1)
     np.testing.assert_allclose(output[0], data["output"])
     assert np.isfinite(output).all()
+
+
+def test_pdf_qdrant_roundtrip_filtering_and_staleness(tmp_path):
+    pytest.importorskip("qdrant_client")
+    from bankassist.lab.index import local_index
+    from bankassist.layouts import SectionText
+    from bankassist.passages import Passage
+    from bankassist.policy import evidence, index
+
+    class Encoder:
+        calls = 0
+
+        def embed(self, texts, *, query):
+            assert not query
+            self.calls += 1
+            return [[1.0] + [0.0] * 383 for _ in texts]
+
+    encoder = Encoder()
+    advisory = Passage(
+        id="S3:test:advisory",
+        source_id="S3",
+        publisher="RBI",
+        title="Test",
+        edition="fixture",
+        sha256="a" * 64,
+        url="https://example.invalid",
+        scope_note="fixture",
+        review_status="candidate",
+        section=SectionText("advisory", ("kyc", "fraud"), (1,), "Intro", "A Do’s B Don’ts C"),
+    )
+    atm = advisory.model_copy(
+        update={
+            "id": "S9:test:Q19",
+            "source_id": "S9",
+            "section": SectionText("Q19", ("atm",), (3,), "Demo", "Sample"),
+        }
+    )
+    snap = evidence.snapshot((advisory, atm))
+    vector = [1.0] + [0.0] * 383
+    with local_index(tmp_path) as db:
+        index.build(db, snap, encoder)
+        index.build(db, snap, encoder)
+        assert db.count(index.name(snap)).count == 3 and encoder.calls == 1
+    with local_index(tmp_path) as db:
+        index.verify(db, snap)
+        assert set(index.nearest(db, snap, {advisory.id, atm.id}, vector)) == {advisory.id, atm.id}
+        assert index.nearest(db, snap, {atm.id}, vector) == [atm.id]
+        assert not index.nearest(db, snap, set(), vector)
+        with pytest.raises(ValueError, match="stale"):
+            index.verify(db, evidence.snapshot((atm,)))
+        db.set_payload(index.name(snap), {"kind": "synthetic"}, points=[0])
+        with pytest.raises(ValueError, match="metadata"):
+            index.verify(db, snap)
+        db.delete(index.name(snap), points_selector=[1])
+        with pytest.raises(ValueError, match="point set"):
+            index.verify(db, snap)

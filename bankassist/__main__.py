@@ -4,7 +4,7 @@ import argparse
 import json
 import sys
 
-from . import lab, research
+from . import lab, policy, research
 from .catalog import read_catalog
 
 
@@ -37,12 +37,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     research.register(commands)
     lab.register(commands)
+    policy.register(commands)
     args = parser.parse_args(argv)
 
-    if args.command in (*research.COMMANDS, "lab"):
+    if args.command in (*research.COMMANDS, "lab", "policy"):
         try:
             if args.command == "lab":
                 return lab.run(args)
+            if args.command == "policy":
+                return policy.run(args)
             return research.run(args)
         except (OSError, ValueError) as exc:
             print(f"{args.command} failed: {exc}", file=sys.stderr)

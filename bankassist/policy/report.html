@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>BankAssist · PDF retrieval evaluation</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f1f5f4;color:#152f39;font:16px/1.6 system-ui,sans-serif;margin:0}
+main{max-width:960px;margin:auto;padding:32px 5% 60px}
+header{border-top:5px solid #096957;padding-top:20px}
+small{color:#126556;letter-spacing:.08em;font-size:12px;font-weight:700;display:block}
+h1,h2{line-height:1.2;letter-spacing:-.035em;margin:.4em 0}
+h1{font-size:clamp(1.9rem,5vw,2.9rem)}
+h2{font-size:1.4em;margin-top:1.6em}
+p{margin:.65em 0}
+a{color:#055d54}
+.panel,details{background:white;border:1px solid #d6e1de;border-radius:12px;margin:.6em 0;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:11px;border-bottom:1px solid #edf0f1}
+th:first-child{text-align:left}
+thead{background:#13463e;color:white}
+#methods tbody tr:last-child{background:#ddf3eb;font-weight:700}
+summary{padding:1em;cursor:pointer}
+summary::marker{color:#087763}
+summary small{display:inline}
+summary span[lang]{display:block;margin-top:6px}
+.rank{float:right;background:#e0f3ec;color:#075e50;font-weight:700;font-size:13px;padding:.2em .65em;border-radius:8px}
+#misses .rank{background:#feedd7;color:#874403}
+section{padding:0 16px 10px;font-size:14px}
+section b{display:inline-block;width:74px}
+mark{background:#caf1df;color:#174b3e;padding:2px 4px}
+.note,footer{font-size:14px;color:#455e68}
+footer{margin-top:2em;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>BANKASSIST &nbsp; / &nbsp; LOCAL RESEARCH &nbsp; / &nbsp; PHASE 4</small>
+<h1>Which clause came first?</h1>
+<p>$distinct fictional cases in three languages produced $count searches per method. Each search used all $parents PDF passages with product and channel filters off. These are development results with no customer replies.</p>
+</header>
+<div class="panel" tabindex="0">
+<table id="methods" aria-label="Overall retrieval scores">
+<thead><tr><th>Method</th><th>First</th><th>In top 5</th><th>Recall@5</th><th>MRR@5</th><th>p95 (ms)</th></tr></thead>
+<tbody>$scores</tbody></table></div>
+<p class="note">Higher MRR rewards earlier matches. A missing target scores zero. Timing covers warm retrieval only. Startup, PDF verification and model loading are excluded.</p>
+<p><strong>With search filters, $narrowed / $count first.</strong> Product and channel clues left only one candidate for $single searches. These rules were developed on the same questions. This separate check cannot measure performance on new cases.</p>
+<p><strong>$passes / $total</strong> pre-search checks passed. These checks are scored separately.</p>
+$failed
+<p><a href="#misses">Inspect $errors first-place misses</a> &nbsp; · &nbsp; <a href="#groups">Breakdown</a> &nbsp; · &nbsp; <a href="#correct">First-place hits</a></p>
+<div id="misses">
+<h2>Where hybrid search missed first place</h2>
+<p>Open a question to compare rankings from left to right. The expected passage is highlighted. A matching passage still requires human review.</p>
+$misses</div>
+<h2 id="groups">First place by language and topic</h2>
+<div class="panel" tabindex="0">
+<table aria-label="First matches over searches">
+<thead><tr><th>Group</th><th>BM25</th><th>Vector</th><th>Hybrid</th></tr></thead>
+<tbody>$groups</tbody></table></div>
+<h2 id="correct">Hybrid first-place hits · $hits</h2>
+$correct
+<footer>PDF snapshot <code>$snapshot</code><br>Development questions <code>$probes</code></footer>
+</main></body></html>

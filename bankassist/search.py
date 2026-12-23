@@ -66,7 +66,9 @@ class BM25:
             self.lengths.append(len(words))
         self.average = sum(self.lengths) / len(passages) if passages else 0
 
-    def search(self, query: str, *, topic: Topic | None = None, limit: int = 5) -> list[Hit]:
+    def search(
+        self, query: str, *, topic: Topic | None = None, limit: int = 5, infer_topic: bool = True
+    ) -> list[Hit]:
         if not 1 <= limit <= 5:
             raise ValueError("Use a limit between 1 and 5")
         if not query.strip():
@@ -74,7 +76,7 @@ class BM25:
         words = set(tokens(query))
         # An explicit channel should not surface a different product just
         # because both contain "payment". A caller-supplied filter takes priority.
-        if topic is None:
+        if topic is None and infer_topic:
             channels = {"upi", "atm", "kyc"} & words
             if len(channels) == 1:
                 topic = next(iter(channels))
