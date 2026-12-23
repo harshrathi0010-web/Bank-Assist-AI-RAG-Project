@@ -51,7 +51,7 @@ The quote “ATM se paise nahi nikle” says nothing about authorisation or a de
 | Choose UPI, a merchant, no confirmation and an authorised debit | The merchant row UPI-02 applies to this fictional case. A person-to-person row is rejected. |
 | Reject a draft | That review can no longer be approved. Prepare a new one to try again. |
 
-Only the supplied choices are editable. The browser cannot submit a replacement clause, approval status or arbitrary customer message. Use synthetic data throughout. The copy control governs the application action. A browser user can still select visible text independently.
+The Review desk tab uses supplied choices only. The separate [Intake tab](phase-4b.md) accepts fictional training text. It cannot submit a replacement clause or approval status, or create a draft. Use synthetic data throughout. The copy control governs the application action. A browser user can still select visible text independently.
 
 ## Test a withdrawal in two tabs
 

@@ -2,6 +2,8 @@
 
 **23 December 2026 · Local research with fictional questions.** The training desk can demonstrate a review decision, but it cites a fictional handbook. The PDF tools can locate a literal phrase, but a customer may describe the same incident in different words or another language. Neither tells us whether a multilingual search finds the correct row of a real document.
 
+**Update** · [Phase 4B](phase-4b.md) now adds an Executive intake tab, typed confirmations, a separate scripted conversation evaluation and a [Python lesson](learning/11-complaint-intake.md). This page describes the original PDF retrieval benchmark.
+
 ## The problem in one example
 
 A transfer to a friend and a purchase from a shop may both be described as “UPI se paise kat gaye”. Even a correct page match cannot distinguish them. Our development labels point to two different rows of S1 on page 4. When the payment type is missing, ask for it. When it is known, compare the retrieved row with the expected row. Keep the shared instructions on page 3 visible to the person checking the source.
@@ -112,5 +114,5 @@ The separate filtered search diagnostic ranked the target first 41/42 times. Fil
 ## Next engineering and review work
 
 - Add unseen contrast pairs for timing vs compensation, physical vs online purchases and transfers vs merchant payments. Keep these development prompts out of independent scoring.
-- Complete 4B with reviewed fact collection, multilingual safety handling, institution-specific applicability and fallback paths. The current examples cover a limited vocabulary. A plausible nearest match can be irrelevant. Never enter real customer data.
+- Independently review the Phase 4B questions and safety handling. Add institution-specific applicability and test fallback paths with unseen cases. The current examples cover a limited vocabulary. A plausible nearest match can be irrelevant. Never enter real customer data.
 - Add independent review of source coverage, labels and translations. Compare with manual search. Measure citation support and grounded claims only after reviewed drafts exist. Complete [the release checks](acceptance-tests.md) before considering a pilot.

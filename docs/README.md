@@ -6,9 +6,13 @@ BankAssist AI is a proposed assistant for retail banking support executives in I
 
 Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). The local research tools include PDF collection, a read-only catalog API, row and FAQ preparation, visual review and BM25 keyword search. A separate [multilingual lab](phase-2b-flow.md) tests hybrid retrieval and [review drafts](phase-3-plan.md) on fictional examples. There is no live bank connection, deployed application or measured pilot result.
 
+## Start a guided complaint
+
+Open the Executive desk using `desk --open` and choose **Intake**. Try a fictional complaint in English, Hindi or Hinglish, answer one question at a time and inspect a candidate citation. [Phase 4B setup and results](phase-4b.md) · [Lesson 11](learning/11-complaint-intake.md)
+
 ## Find evidence in a real PDF
 
-[Phase 4 · Run the walkthrough](phase-4.md) compares keyword, vector and hybrid search over four locally verified RBI documents. The `policy` commands return citations for inspection. They run separately from the fictional review desk.
+[Phase 4 · Run the walkthrough](phase-4.md) compares keyword, vector and hybrid search over four locally verified RBI documents. The `policy` commands return citations for inspection. The Intake tab uses the same PDF index. The Review desk tab still uses the separate fictional handbook.
 
 In PowerShell, use the virtual environment that ran the multilingual lab.
 
@@ -50,6 +54,7 @@ Open [the API explorer](http://127.0.0.1:8000/docs). The local service lists can
 | [Python walkthrough](learning/08-python-in-action.md) | How do the functions, classes and libraries work together? |
 | [Inside a 384-dimensional vector](learning/09-embeddings.md) | How do tokens, attention, pooling and normalization work in our model? |
 | [Self-attention and cosine](learning/10-attention.md) | How do Q, K and V work, and what do the embedding model and local LLM each do? |
+| [Phase 4B intake](phase-4b.md) | How does a complaint become a question, referral, urgent stop or PDF review? |
 | [Phase 4 PDF retrieval](phase-4.md) | Which PDF row or FAQ ranked first, and how does it vary by language? |
 | [Phase 3C review desk](phase-3c.md) | How do I review and copy a reply, report a citation or withdraw an outdated rule? |
 | [Phase 3B intake](phase-3b.md) | How do I change one fact, check a citation and rerun the development cases? |
