@@ -1,6 +1,6 @@
 # BankAssist AI · Project status and next steps
 
-**Updated 22 December 2026** · [Phase 3C code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/dcb48782c8faf77e6af071d02ca87ad7963bf8b5) · [Phase 3B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c3ff1d1e37babc7317dbf0451c1cd323f5348214) · [Phase 3A code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/4eeee3d727a502133951b6098d39068aae149b33) · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
+**Updated 23 December 2026** · [Phase 4 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c013d29b076d43887928527da9a5eb7c79d693ae) · [Phase 3C code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/9222d8b90bfa40522f8ad20e46693352c7f2c940) · [Phase 3B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c3ff1d1e37babc7317dbf0451c1cd323f5348214) · [Phase 3A code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/4eeee3d727a502133951b6098d39068aae149b33) · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
 
 [Walk through the code](#follow-one-document-from-setup-to-search) · [Find a file](#file-guide) · [Update this record](#keep-this-handoff-current)
 
@@ -20,21 +20,36 @@ We are building a tool for Indian banking support staff. The goal is to locate t
 | Attention lesson | [Self-attention, Q/K/V and cosine similarity](docs/learning/10-attention.md) includes a hand calculation and an optional offline viewer. The export checks all 12 heads in the first layer against ONNX Runtime. |
 | Phase 3B started | [Structured intake](docs/phase-3b.md) checks authorisation, debit, UPI type, outcome, incident date and a fictional handbook. The exercise clock is fixed at 21 December 2026. Observed 54/54 expected routes from 18 scripted scenarios run under three language settings. Only 15 runs used retrieval. |
 | Phase 3C | The [local review desk](docs/phase-3c.md) displays the draft beside its source, offers controlled editing in three languages and rechecks the evidence before approval and copy. Two local roles can exercise flagging, withdrawal and restoration. The handbook and activity history reset on restart. |
-| Tested | 116 tests passed with lab packages. The core environment passed 110 and skipped six optional runtime checks. Hybrid search ranked the expected topic first for 30/30 development prompts and 14/15 challenge prompts. All 12 demonstration stops behaved as expected. These results cover English, Hindi and Hinglish examples only. |
+| Phase 4 started | [Real PDF retrieval and evaluation](docs/phase-4.md) indexed 14 passages as 15 E5 vectors from four verified RBI snapshots. Hybrid search ranked the intended passage first for 37/42 language versions and within five for 42/42. There are only 14 distinct cases. All 15 pre-search checks passed. |
+| Filter diagnostic | With product and channel filters, 41/42 ranked first. Fourteen searches had one eligible passage. Timing vs compensation in Hindi remains unresolved. These examples informed the filters. No independent score is available. |
+| Tested | 143 tests passed with lab packages. The core environment passed 136 and skipped seven optional runtime checks. In the separate synthetic lab, hybrid search ranked the expected topic first for 30/30 development prompts and 14/15 challenge prompts. All 12 demonstration stops behaved as expected. These results cover English, Hindi and Hinglish examples only. |
 | Still open | The billing-cycle question in Hinglish ranked a card decline first. Five PDF layouts remain unsupported. Evidence approval, independent evaluation, production triage, policy-backed replies, live bank integrations and cloud deployment are pending. |
-| Resume here | **Phase 3C training desk ready.** Run the two-tab exercise below. For the pilot, choose the institution and reviewers, obtain independent policy and translation labels, and plan staff authentication and durable audit storage. The Phase 2B billing miss remains open. Keep real policy drafting disabled. |
+| Resume here | Run the [Phase 4 walkthrough](docs/phase-4.md#run-the-first-implementation) and inspect D12 in Hindi. Build unseen contrast pairs and reviewed fact collection for 4B. Obtain independent labels and translations before scoring a pilot. Keep real policy drafting disabled. |
 
 **Quick distinction.** Registered means listed. Pinned means the expected file fingerprint and page count are known. Verified means a specific run matched the file. Policy approval is a separate human decision. A fresh clone contains the catalog and code. Each computer builds its own local collection.
 
-## Try the review desk first
+## Run PDF retrieval and evaluation
+
+Use PowerShell from the project folder with the lab installed. Use only fictional questions. [Phase 4](docs/phase-4.md) explains what each command does, how to inspect a clause, and why an extraction check cannot approve policy.
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+& $py -m bankassist collect
+& $py -m bankassist policy build
+& $py -m bankassist policy search "ATM se paise nahi nikle" --limit 1
+& $py -m bankassist policy evaluate
+Start-Process .\data\local\policy\evaluation.html
+```
+
+## Try the separate training desk
 
 In a PowerShell terminal at the project root, use the environment that ran Phase 3B.
 
 ```powershell
-.\.venv\Scripts\python.exe -m bankassist desk
+.\.venv\Scripts\python.exe -m bankassist desk --open
 ```
 
-Open the Executive and Reviewer links printed by the terminal in separate tabs. Keep the links private. The first ATM scenario supplies fictional authorisation and debit confirmations so you can review the full flow. [Run the two-tab exercise](docs/phase-3c.md) to see why changing a reply or withdrawing a source invalidates approval. Ctrl+C stops the server and clears temporary records.
+The Executive tab opens automatically. Open the Reviewer link printed by the terminal in a second tab. Keep the links private. The first ATM scenario supplies fictional authorisation and debit confirmations so you can review the full flow. [Run the two-tab exercise](docs/phase-3c.md) to see why changing a reply or withdrawing a source invalidates approval. Ctrl+C stops the server and clears temporary records.
 
 ## Follow one document from setup to search
 
@@ -118,7 +133,7 @@ Use the same PowerShell environment as the lab. The first command prints an inve
 .\.venv\Scripts\python.exe -m bankassist lab evaluate-intake
 ```
 
-E5 embeds fictional passages and queries. The optional local SmolLM2 model scores two greetings only when a guide passes all checks and you supply `--llm`. See [the walkthrough](docs/phase-3b.md) for setup, the actual role checks and known limitations.
+In the lab, E5 embeds fictional passages and queries. The Phase 4 CLI uses the cached model with its own local index of RBI passages. The optional local SmolLM2 model scores two greetings only when a guide passes all checks and you supply `--llm`. See [the walkthrough](docs/phase-3b.md) for setup, the actual role checks and known limitations.
 
 ## File guide
 
@@ -206,3 +221,4 @@ At each milestone, update the date, code revision, measured results, unresolved 
 | 21 Dec 2026 | Added the [384-coordinate lesson](docs/learning/09-embeddings.md) and the [Phase 3A review prototype](docs/phase-3-plan.md). Local hybrid first hits stayed at 30/30 and 14/15. |
 | 22 Dec 2026 | Added the [attention walkthrough](docs/learning/10-attention.md), [structured intake](docs/phase-3b.md), synthetic evidence controls and the development report. |
 | 22 Dec 2026 | Built the [Phase 3C training desk](docs/phase-3c.md). Ran the real-model browser exercise and tested invalidation after a source was withdrawn or removed. |
+| 23 Dec 2026 | [Started Phase 4](docs/phase-4.md) with PDF search, local extraction checks, payment channel filters and offline scoring. The previous [desk launch fix](docs/phase-3c.md) added automatic opening and manual sign-in. |

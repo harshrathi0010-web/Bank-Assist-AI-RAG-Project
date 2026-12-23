@@ -48,4 +48,4 @@ Keep TLS verification enabled. Check the issuer's official page for a changed li
 
 For new revisions, record the official URL, issuer, edition, topics, relevant sections, access terms, digest and page count in a reviewed change. Keep previous metadata in Git history. No customer data, model outputs or evaluation prompts belong in this collection.
 
-Before embedding any passage, check the original table layout and applicability dates, resolve conflicting versions and obtain policy review. The current phrase finder is a research aid. It performs literal matching and does not generate answers.
+The [Phase 4 local experiment](phase-4.md) embeds candidate passages from four pinned layouts for retrieval research only. The original phrase finder remains a literal search. Before a passage can enter a policy-backed drafting system, check the table layout and applicability dates, resolve conflicting versions and obtain policy review.

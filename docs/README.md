@@ -1,20 +1,35 @@
 # BankAssist AI
 
-**Business requirements and design · Draft 0.1 · 21 December 2026**
+**Business requirements and design · Research build · 23 December 2026**
 
 BankAssist AI is a proposed assistant for retail banking support executives in India. It helps them handle UPI, ATM and card transaction complaints, fraud reporting and KYC guidance. The executive keeps control of the response.
 
 Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). The local research tools include PDF collection, a read-only catalog API, row and FAQ preparation, visual review and BM25 keyword search. A separate [multilingual lab](phase-2b-flow.md) tests hybrid retrieval and [review drafts](phase-3-plan.md) on fictional examples. There is no live bank connection, deployed application or measured pilot result.
+
+## Find evidence in a real PDF
+
+[Phase 4 · Run the walkthrough](phase-4.md) compares keyword, vector and hybrid search over four locally verified RBI documents. The `policy` commands return citations for inspection. They run separately from the fictional review desk.
+
+In PowerShell, use the virtual environment that ran the multilingual lab.
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+& $py -m bankassist collect
+& $py -m bankassist policy build
+& $py -m bankassist policy search "ATM se paise nahi nikle" --limit 1
+& $py -m bankassist policy evaluate
+Start-Process .\data\local\policy\evaluation.html
+```
 
 ## Review a fictional case
 
 If you have the Phase 3B lab running, open the new [Phase 3C desk](phase-3c.md) from PowerShell.
 
 ```powershell
-.\.venv\Scripts\python.exe -m bankassist desk
+.\.venv\Scripts\python.exe -m bankassist desk --open
 ```
 
-Open the Executive link printed by the terminal. The Reviewer link manages the fictional handbook. The [first-run instructions](phase-3c.md#launch-in-powershell) include installation and a two-tab exercise.
+The default browser should open the Executive session. The Reviewer link manages the fictional handbook. The [first-run instructions](phase-3c.md#launch-in-powershell) include installation and a two-tab exercise.
 
 ## Start the separate catalog locally
 
@@ -35,6 +50,7 @@ Open [the API explorer](http://127.0.0.1:8000/docs). The local service lists can
 | [Python walkthrough](learning/08-python-in-action.md) | How do the functions, classes and libraries work together? |
 | [Inside a 384-dimensional vector](learning/09-embeddings.md) | How do tokens, attention, pooling and normalization work in our model? |
 | [Self-attention and cosine](learning/10-attention.md) | How do Q, K and V work, and what do the embedding model and local LLM each do? |
+| [Phase 4 PDF retrieval](phase-4.md) | Which PDF row or FAQ ranked first, and how does it vary by language? |
 | [Phase 3C review desk](phase-3c.md) | How do I review and copy a reply, report a citation or withdraw an outdated rule? |
 | [Phase 3B intake](phase-3b.md) | How do I change one fact, check a citation and rerun the development cases? |
 | [Phase 3 plan](phase-3-plan.md) | How do we decide whether to ask, refer, show the urgent message or draft a response? |
