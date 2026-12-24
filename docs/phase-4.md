@@ -2,7 +2,7 @@
 
 **23 December 2026 · Local research with fictional questions.** The training desk can demonstrate a review decision, but it cites a fictional handbook. The PDF tools can locate a literal phrase, but a customer may describe the same incident in different words or another language. Neither tells us whether a multilingual search finds the correct row of a real document.
 
-**Update** · [Phase 4C](phase-4c.md) now measures 250 new fictional scenarios and shows raw search separately from confirmed intake. [Phase 4B](phase-4b.md) now adds an Executive intake tab, typed confirmations, a separate scripted conversation evaluation and a [Python lesson](learning/11-complaint-intake.md). This page describes the original PDF retrieval benchmark.
+**Update** · [Phase 4D](phase-4d.md) adds a CPU ranking method, comparison dashboard and separate wording diagnostics. [Phase 4C](phase-4c.md) now measures 250 new fictional scenarios and shows raw search separately from confirmed intake. [Phase 4B](phase-4b.md) now adds an Executive intake tab, typed confirmations, a separate scripted conversation evaluation and a [Python lesson](learning/11-complaint-intake.md). This page describes the original PDF retrieval benchmark.
 
 ## The problem in one example
 
@@ -15,6 +15,7 @@ A transfer to a friend and a purchase from a shop may both be described as “UP
 | 4A · Document retrieval | Verify the PDFs and their page records, preserve table rows and FAQ boundaries, index with multilingual E5 in a separate local Qdrant database, return versioned citations, and record extraction checks. | Reject changed files, preserve context, inspect missing or withdrawn evidence, and check that repeated builds produce the same set of citations. |
 | 4B · Complaint handling | Begin with fictional English, Hindi and Hinglish queries, pre-search stops and a clarification for ambiguous UPI payments. Later connect validated facts to institution, incident date and approved procedures. | Run stop cases even without a model or database. Test the difference between missing facts, urgent reports, and unsupported requests. |
 | 4C · Evaluation | Compare BM25, vector search and reciprocal rank fusion on the same frozen questions. Record top-ranked mistakes, the first five results and timing by language and topic. | Start with development labels. Obtain independently reviewed policy labels and translations for the [250-case design](acceptance-tests.md) before any pilot decision. |
+| [4D · Ranking](phase-4d.md) | Widen the candidate pool and rank eligible passages using evidence cues and weighted fusion. | Compare a frozen baseline, filters, changed scores and an optional cross-encoder on the same queries. Inspect new wording separately. |
 
 An extraction check records a local reader's assessment of the PDF transcription. A bank would still need to confirm the applicable institution, dates, procedures, permitted wording and reviewers. No passage in this experiment authorises a customer reply. The [Phase 3C desk](phase-3c.md) remains a separate simulation.
 
@@ -48,7 +49,7 @@ Start-Process .\data\local\policy\evaluation.html
 
 The first query returns a clarification in three languages without opening a PDF or calling a model. With the full development snapshot, the friend and shop searches return S1 4(a) and 4(b) respectively. Use the citation link and the context link together. The final command prints the extraction and shared conditions for comparison with the original. Its output is for a person inspecting the text.
 
-A search can use `--method bm25`, `--method vector` or the default `--method hybrid`. Choose `--topic` for a product filter. The optional `--channel` supports `card-transfer`, `card-pos`, `card-online`, `upi-person` and `upi-merchant`. The CLI also recognises a small set of product and channel words. Check the returned filters. They are search hints, never proof of transaction facts. Conflicting clues can stop a search.
+A search can use `--method bm25`, `--method vector`, `--method hybrid` or the current default `--method ranked`. Choose `--topic` for a product filter. The optional `--channel` supports `card-transfer`, `card-pos`, `card-online`, `upi-person` and `upi-merchant`. The CLI also recognises a small set of product and channel words. Check the returned filters. They are search hints, never proof of transaction facts. Conflicting clues can stop a search.
 
 ## Check or withdraw a transcription
 

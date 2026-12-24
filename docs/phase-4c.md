@@ -8,6 +8,8 @@ An executive receives “ATM gave nothing. When must the debit be reversed?” S
 
 The earlier 42 guided tests reused development examples. They could not tell us whether a new description would trigger a dangerous response or send the executive to the wrong row. This phase adds a separate multilingual test set, a case-by-case report and a way to evaluate new, privately reviewed fictional cases later.
 
+[Phase 4D](phase-4d.md) now compares this frozen raw baseline with a new default ranker. The original hybrid results remain available here. The guided flow now uses the new candidate order and retains its existing source checks.
+
 ## Run on Windows
 
 In the existing BankAssist-Study PowerShell terminal, stop any previous desk process with Ctrl+C. Save a separate copy of unsaved work. Pull only if your working copy can fast-forward. Check `git status --short` if Git stops.

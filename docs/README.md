@@ -6,6 +6,17 @@ BankAssist AI is a proposed assistant for retail banking support executives in I
 
 Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). The local research tools include PDF collection, a read-only catalog API, row and FAQ preparation, visual review and BM25 keyword search. A separate [multilingual lab](phase-2b-flow.md) tests hybrid retrieval and [review drafts](phase-3-plan.md) on fictional examples. There is no live bank connection, deployed application or measured pilot result.
 
+## Compare the new evidence ranking
+
+[Phase 4D](phase-4d.md) compares original hybrid search, product filters, multilingual ranking and an optional cross-encoder. [Lesson 13](learning/13-ranking.md) calculates why the timing FAQ moved to first place. With the Phase 4C index ready, run this in PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m bankassist policy evaluate-ranking
+if ($LASTEXITCODE -eq 0) { Start-Process .\data\local\policy\ranking.html }
+```
+
+Check the **New wording** tab before interpreting the tuned regression score. This build retrieves research citations only.
+
 ## Check complaint handling and retrieval
 
 [Phase 4C](phase-4c.md) tests 250 fictional scenarios in three languages and compares raw search with guided decisions. [Lesson 12](learning/12-evaluation.md) traces one miss and calculates the metrics. With the Phase 4 index already built, run the following in PowerShell.
@@ -65,6 +76,7 @@ Open [the API explorer](http://127.0.0.1:8000/docs). The local service lists can
 | [Python walkthrough](learning/08-python-in-action.md) | How do the functions, classes and libraries work together? |
 | [Inside a 384-dimensional vector](learning/09-embeddings.md) | How do tokens, attention, pooling and normalization work in our model? |
 | [Self-attention and cosine](learning/10-attention.md) | How do Q, K and V work, and what do the embedding model and local LLM each do? |
+| [Phase 4D ranking](phase-4d.md) | Which method ranks the intended passage first on an 8 GB development laptop? |
 | [Phase 4C evaluation](phase-4c.md) | Which failure cases were fixed and how do we run an independent review? |
 | [Phase 4B intake](phase-4b.md) | How does a complaint become a question, referral, urgent stop or PDF review? |
 | [Phase 4 PDF retrieval](phase-4.md) | Which PDF row or FAQ ranked first, and how does it vary by language? |
