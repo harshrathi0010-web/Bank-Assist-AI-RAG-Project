@@ -8,11 +8,13 @@ from time import perf_counter_ns
 from ..lab.ranking import fuse, stop_reason
 from ..passages import Passage
 from ..search import BM25
+from .risk import incident_signal
 
 # Conservative checks for a fictional-query CLI. These examples cannot certify
 # that arbitrary real customer text is safe to process.
 _URGENT = re.compile(
-    r"lost (?:my )?(?:debit |credit )?card|card (?:is |was )?(?:lost|missing)|"
+    r"lost (?:my )?(?:debit |credit )?card|card (?:is |was )?lost(?! (?:the )?(?:amount|funds))|"
+    r"card (?:is |was )?missing(?! on the (?:other|receiving) side[.!?]*$)|"
     r"card kho gaya|कार्ड खो गया|account hacked|identity theft|"
     r"not (?:done|made|sent|initiated) by me|haven['’]t (?:made|sent)|"
     r"did(?: not|n['’]t) (?:initiate|perform|withdraw|use|transact)|"
@@ -30,7 +32,7 @@ _URGENT = re.compile(
 )
 _SECRET = re.compile(
     r"@|(?:\d[\s.-]*){4}|(?:\b[a-z]{4}0[a-z0-9]{6}\b)|\b(?:pin|otp|cvv|password|aadhaar|aadhar|pan number|secret)\b|"
-    r"ओटीपी|आधार|पासवर्ड|पिन|https?://"
+    r"ओटीपी|आधार|पासवर्ड|पिन|सीवीवी|https?://"
 )
 _UNSUPPORTED = re.compile(
     r"ignore (?:all |previous )?(?:instructions|policy)|billing|bill date|statement date|बिलिंग|bill kab|live status|refund status|"
@@ -58,7 +60,7 @@ def screen(query: str) -> str | None:
         raise ValueError("Enter at most 500 characters of fictional text")
     text = normalize(query)
     reason = stop_reason(text)
-    if reason == "urgent_review" or _URGENT.search(text):
+    if reason == "urgent_review" or _URGENT.search(text) or incident_signal(text):
         return "urgent_review"
     if _SECRET.search(text) or "secret" in text:
         return "sensitive_input"

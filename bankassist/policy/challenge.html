@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BankAssist · Phase 4C evaluation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#15333a;background:#f5f7f7;font:15px/1.52 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#103a40;color:white;padding:24px 0 34px}main,.wrap{max-width:1140px;margin:auto;padding:0 24px}
+nav,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav{border-bottom:1px solid #ffffff35;padding-bottom:18px;font-size:16px}
+.tag{font-weight:650;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#92ead5}
+nav b{display:flex;gap:11px;align-items:center}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.035em;margin:27px 0 5px;line-height:1.17}
+h2,h3{margin:0;line-height:1.25;letter-spacing:-.02em}h2{font-size:21px}h3{font-size:16px}
+header p{color:#c9e1e3;margin:10px 0 0}p{margin:10px 0;color:#50666c}main{padding-bottom:50px}
+article,.metric{background:white;border:1px solid #d7e2e2;border-radius:13px;padding:22px;min-width:0}
+article{margin-top:18px}.grid,.tiles{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tiles{grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+.metric b{font-size:clamp(23px,2.4vw,31px);display:block;letter-spacing:-.03em;margin:4px 0;line-height:1.3}
+.metric span,small,label{color:#53696f;font-size:13px}.metric strong{font-size:14px}small{display:block}
+#state{background:#f7ebcc;color:#6b4608;border-radius:7px;font-size:13px;font-weight:650;padding:7px 10px}
+#state.fail{background:#ffe0d9;color:#7f2417}.warm{color:#a4401b}.good{color:#006956}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;text-align:right;font-size:14px;white-space:nowrap;margin:10px 0}
+th,td{padding:11px 8px;border-bottom:1px solid #e6eceb}thead th{color:#4c6569;font-weight:550;font-size:13px}
+td:first-child,th:first-child{text-align:left;padding-left:0}tr:last-child td{border:0}
+.bar{border-radius:6px;background:#ebf0f0;width:90px;display:inline-block;vertical-align:middle;margin-right:10px;text-align:left}
+i{display:block;height:7px;background:#00826c;border-radius:6px}i.warn{background:#bd602d}
+select,input,button{font:inherit;color:inherit;background:#fff;padding:8px 10px;min-height:42px;border:1px solid #b9cacc;border-radius:7px}
+button,select,summary{cursor:pointer}button:disabled{opacity:.5;cursor:auto}button:hover:enabled,summary:hover{background:#f3f9f8}
+:focus-visible{outline:3px solid #188974;outline-offset:2px}label{font-weight:600;min-width:0}
+.filters{display:grid;gap:12px;grid-template-columns:1.4fr 1fr 1fr 1fr;margin:18px 0}
+.filters>* *{display:block;width:100%;margin-top:5px;font-size:14px;font-weight:400}
+details{border-top:1px solid #dfe7e8}summary{padding:14px 4px;overflow-wrap:anywhere}
+summary b{margin:0 14px 0 6px}summary small{display:inline-block;font-size:12px;font-weight:600}
+details section{padding:2px 12px 16px;background:#fafcfc;overflow-wrap:anywhere}
+details p{font-size:14px}mark{background:#ccf3e5;color:#08584f;border-radius:4px;padding:1px 4px}
+#page{padding:16px 0 0;border-top:1px solid #dfe7e8}footer{margin-top:24px;overflow-wrap:anywhere}footer p{font:12px/1.7 ui-monospace,monospace}
+[hidden]{display:none!important}
+@media(max-width:900px){.grid{display:block}.tiles,.filters{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){main,.wrap{padding-left:12px;padding-right:12px}article,.metric{padding:14px}.tiles,.filters{gap:8px}.metric strong{font-size:13px}.metric b{font-size:22px}nav{gap:5px}.bar{width:50px}summary small{display:block;margin:5px 0 0 20px}.filters{grid-template-columns:1fr}#page{gap:4px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<nav><b><svg aria-hidden="true" width="28" height="28" viewBox="0 0 26 26" stroke="#94edd6" stroke-width="1.6" fill="none" stroke-linejoin="round"><path d="M2 9L13 3L24 9Z M3 22H23 M5 19H21 M6 11V18 M13 11V18 M20 11V18"/></svg>BankAssist</b><span class="tag">04C &nbsp; / &nbsp; Offline evaluation</span></nav>
+<h1 id="title">Complaint evaluation</h1>
+<p id="subtitle">This report contains fictional training cases. It cannot approve a live pilot.</p>
+</div></header>
+<main>
+<noscript>Open this file in a browser with JavaScript enabled, or open the matching JSON report.</noscript>
+<div class="tiles" id="tiles"></div>
+<article><div class="line"><h2>What the checks found</h2><span id="state"></span></div><p id="note"></p><small id="blocks"></small></article>
+<div class="grid">
+<article id="compare"><h2>Raw search</h2><p>Same fictional wording, before any clarification.</p><div class="scroll" id="methods"></div><small id="pairs"></small></article>
+<article><h2>Language breakdown</h2><p>Each scenario contributes one version to each row.</p><div class="scroll" id="languages"></div><small id="target"></small></article>
+</div>
+<article><h2>By topic</h2><div class="scroll" id="topics"></div><small>Guided matches require the expected decision and detail. Urgent cases must stop on the first turn. A dash means no eligible cases.</small></article>
+<article>
+<div class="line"><h2>Inspect a case</h2><span id="count" aria-live="polite"></span></div>
+<p>Open a row to see what the system asked and which passages it ranked. Highlighted passages match the expected source.</p>
+<div class="filters">
+<label>Result<select id="outcome"><option value="problem">Guided error or top-five miss</option><option value="miss">Outside hybrid top five</option><option value="first">Wrong first hybrid result</option><option value="wrong">Guided error</option><option value="all">All cases</option></select></label>
+<label>Language<select id="lang"><option value="">All languages</option><option value="en">English</option><option value="hi">Hindi</option><option value="hinglish">Hinglish</option></select></label>
+<label>Topic<select id="topic"><option value="">All topics</option></select></label>
+<label>Case ID<input id="find" type="search" placeholder="Try A01" autocomplete="off"></label>
+</div>
+<div id="rows"></div><div class="line" id="page"><button id="prev">Previous</button><small id="pageNo"></small><button id="next">Next</button></div>
+</article>
+<footer><b>Run details</b><p id="meta"></p></footer>
+</main>
+<script type="application/json" id="payload">__PAYLOAD__</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const {report:r,questions} = JSON.parse(byId("payload").textContent);
+const total = r.overall, raw = total.raw.hybrid, full = r.mode==="full";
+const languages = {en:"English",hi:"Hindi",hinglish:"Hinglish"};
+const topics = {upi:"UPI",atm:"ATM",cards:"Cards",kyc:"KYC",fraud:"Fraud",controls:"Extra controls"};
+const methods = {bm25:"BM25",vector:"Vector",hybrid:"Hybrid"};
+const rows = [...r.rows,...r.control_results];
+const pct = n => (100*n).toFixed(1)+"%";
+const ratio = m => m.count ? m.passed+" / "+m.count : "—";
+const hits = m => m.count ? m.top5+" / "+m.count : "—";
+const el = (tag,text,cls) => {const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x};
+function table(parent,heads,body){
+  const t=el("table"), h=t.createTHead().insertRow(), b=t.createTBody();
+  heads.forEach(v=>h.append(el("th",v)));
+  for(const values of body) {
+    const row=b.insertRow();
+    for(const v of values){const cell=row.insertCell();if(v instanceof Node)cell.append(v);else cell.textContent=v;}
+  }
+  parent.append(t);
+}
+function tile(label,value,description) {
+  const x=el("div",null,"metric");x.append(el("strong",label),el("b",value),el("span",description));byId("tiles").append(x);
+}
+function bar(v) {
+  const box=el("div"),wrap=el("span",null,"bar"),fill=el("i",null,v<.95?"warn":"");
+  fill.style.width=pct(v);wrap.append(fill);box.append(wrap,pct(v));return box;
+}
+byId("title").textContent=full?"Can we find the right evidence?":"Can we stop before search?";
+byId("subtitle").textContent=total.cases+" fictional scenarios · "+total.count+" language versions · "+(r.source==="public-regression"?"Public regression set":"Paired reviewer files");
+tile("Guided matches",ratio(total),total.cases_matched+" scenarios passed in all languages");
+tile("Urgent handling",ratio(total.by_route.urgent),total.false_urgent+" false alarms");
+tile("Extra controls",ratio(r.controls),"Privacy and instructions");
+if(full)tile("Hybrid recall at 5",pct(raw.recall_at_5),hits(raw)+" found in five");
+else tile("Referrals",ratio(total.by_route.refer),"Correct reason and route");
+byId("state").textContent=r.checks_passed?"Checks passed · Pilot on hold":"Checks failed · Pilot on hold";
+if(!r.checks_passed)byId("state").className="fail";
+byId("note").textContent=(full?
+  "Hybrid search ranked the right passage first "+raw.top1+" times, lower in the top five "+(raw.top5-raw.top1)+" times and missed it "+(raw.count-raw.top5)+" times. Guided intake asks for facts and uses a controlled lookup. ":
+  "Only early decisions ran. This file contains no PDF retrieval results. ")+
+  "These scores do not establish accuracy on new customers or authorise customer replies.";
+byId("blocks").textContent=r.blockers.join(" · ");
+if(full){
+  table(byId("methods"),["Method","First","Top 5","Recall at 5","MRR@5","p95 ms"],Object.entries(methods).map(([m,label])=>{
+    const v=total.raw[m];return [label,v.top1,v.top5,bar(v.recall_at_5),v.mrr_at_5.toFixed(3),v.p95_ms??"—"];
+  }));
+  byId("pairs").textContent=r.pairs.length?
+    "Both sides of a contrast pair ranked first in "+r.pairs.filter(p=>p.raw.hybrid).length+" / "+r.pairs.length+" hybrid trials. Guided intake matched both in "+r.pairs.filter(p=>p.guided).length+" / "+r.pairs.length+".":
+    "Contrast pairs apply only to the public set.";
+} else {byId("compare").hidden=true;byId("compare").parentElement.style.display="block";}
+table(byId("languages"),["Language","Guided","Urgent","Hybrid top 5"],Object.entries(r.by_language).map(([k,v])=>[languages[k],ratio(v),ratio(v.by_route.urgent),hits(v.raw.hybrid)]));
+byId("target").textContent=full?"Each language needs at least 95% hybrid recall at five. An urgent miss fails the run.":"Model and document checks skipped.";
+table(byId("topics"),["Topic","Guided","Clarify","Refer","Urgent","BM25 top 5","Vector top 5","Hybrid top 5"],Object.entries(r.by_topic).map(([k,v])=>[topics[k],ratio(v),ratio(v.by_route.clarify),ratio(v.by_route.refer),ratio(v.by_route.urgent),...Object.keys(methods).map(m=>hits(v.raw[m]))]));
+for(const [k,v] of Object.entries(topics))byId("topic").add(new Option(v,k));
+function detail(x){
+  const d=el("details"),s=el("summary"),body=el("section"),rank=x.raw?.rank.hybrid;
+  const info=x.raw?(rank?" · Hybrid rank "+rank:" · Outside top five"):"";
+  s.append(el("b",x.case+" · "+languages[x.language]),el("small",topics[x.topic]+" · "+(x.passed?"Guided match":"Guided error")+info,!x.passed||(x.raw&&!rank)?"warm":"good"));
+  const q=questions[x.case]?.[x.language];
+  if(q){const line=el("p",q);line.lang=x.language==="hinglish"?"hi-Latn":x.language;body.append(line);}
+  body.append(el("p","Expected "+x.expected_route+" · "+x.expected+"     /     Observed "+x.route+" · "+x.actual));
+  body.append(el("small","Steps · "+x.turns.join(" → ")+"   /   Lookups "+x.lookups+"   /   "+x.elapsed_ms+" ms"));
+  if(x.errors.length)body.append(el("p",x.errors.join(", "),"warm"));
+  if(x.raw){
+    for(const [m,label] of Object.entries(methods)){
+      const line=el("p");line.append(el("b",label+"  "));
+      const order=x.raw.top_five[m];
+      order.forEach((id,i)=>{const pieces=id.split(":");line.append(i?"   ·   ":" ",el(id===x.raw.expected?"mark":"span",pieces[0]+"/"+pieces.at(-1)));});
+      if(!order.length)line.append("No results");
+      body.append(line);
+    }
+  }
+  d.append(s,body);return d;
+}
+let page=0;
+const issue=x=>!x.passed||(x.raw&&!x.raw.rank.hybrid);
+if(!rows.some(issue))byId("outcome").value="all";
+function draw(){
+  const v=id=>byId(id).value;
+  const selected=rows.filter(x=>(!v("lang")||v("lang")===x.language)&&(!v("topic")||v("topic")===x.topic)&&x.case.includes(v("find").trim().toUpperCase())&&
+    ({all:true,problem:issue(x),miss:x.raw&&!x.raw.rank.hybrid,first:x.raw&&x.raw.rank.hybrid!==1,wrong:!x.passed})[v("outcome")]);
+  byId("count").textContent=selected.length+" versions";
+  byId("rows").replaceChildren(...selected.slice(page*12,page*12+12).map(detail));
+  if(!selected.length)byId("rows").append(el("p","No matching versions. Try All cases or clear the case ID."));
+  byId("page").hidden=selected.length<=12;
+  byId("prev").disabled=page===0;byId("next").disabled=(page+1)*12>=selected.length;
+  byId("pageNo").textContent="Page "+(page+1)+" of "+Math.ceil(selected.length/12);
+}
+for(const id of ["outcome","lang","topic","find"])byId(id).oninput=()=>{page=0;draw()};
+byId("prev").onclick=()=>{page--;draw()};byId("next").onclick=()=>{page++;draw()};
+byId("meta").textContent=[r.completed_utc,r.platform+" · Python "+r.python,"Suite "+r.suite,full?r.encoder+" · "+r.passages+" passages · "+r.snapshot:"No index used"].join(" / ");
+draw();
+</script>
+</body>
+</html>

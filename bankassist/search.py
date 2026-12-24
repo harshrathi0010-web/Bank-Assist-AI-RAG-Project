@@ -41,6 +41,8 @@ def review_gate(query: str) -> str | None:
         text,
     ):
         return "urgent_review"
+    # Rechecking a statement does not imply a second debit.
+    text = re.sub(r"\b(?:checked|looked|verified) twice\b", "", text)
     if re.search(
         r"\b(partial(?:ly)?|part of|only some|less cash|short cash|duplicate|twice)\b", text
     ):

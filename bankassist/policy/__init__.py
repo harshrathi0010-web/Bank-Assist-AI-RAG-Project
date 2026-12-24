@@ -3,6 +3,7 @@
 import argparse
 import json
 from contextlib import contextmanager
+from pathlib import Path
 from typing import get_args
 
 from ..catalog import STORE, Topic, read_catalog
@@ -12,11 +13,31 @@ from .evidence import CHANNELS, citation, decisions, eligible, fingerprint, reco
 from .retrieval import Retriever, scope, screen, stopped
 
 
+def register_challenge(actions):
+    cmd = actions.add_parser("challenge", help="Run the Phase 4C multilingual regression suite")
+    mode = cmd.add_mutually_exclusive_group()
+    mode.add_argument("--stops-only", action="store_true", help="Skip all PDF and model work")
+    mode.add_argument(
+        "--validate-only", action="store_true", help="Verify labels and print the suite fingerprint"
+    )
+    cmd.add_argument(
+        "--ballots",
+        type=Path,
+        nargs=2,
+        metavar=("A", "B"),
+        help="Two separately reviewed fictional case sheets",
+    )
+    cmd.add_argument(
+        "--expect", help="Frozen suite fingerprint, required when scoring external sheets"
+    )
+
+
 def register(commands) -> None:
     parser = commands.add_parser(
         "policy", help="Research real PDF citations with fictional queries"
     )
     actions = parser.add_subparsers(dest="action", required=True)
+    register_challenge(actions)
     intake = actions.add_parser(
         "intake", help="Read a fictional complaint from stdin and ask for facts"
     )
@@ -164,6 +185,10 @@ def read_intake(args):
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.action == "challenge":
+        from . import benchmark
+
+        return benchmark.run(args)
     if args.action == "intake":
         show(read_intake(args))
         return 0

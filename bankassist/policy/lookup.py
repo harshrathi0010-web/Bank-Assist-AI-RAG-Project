@@ -55,6 +55,37 @@ REQUESTS = {
 _INDEX = Lock()
 
 
+def make_lookup(root, snap, dense):
+    """Share the same live eligibility checks across intake and offline evaluation."""
+
+    def search(intent: str, *, checked_only=False):
+        spec = REQUESTS[intent]
+        states = decisions(root)
+        allowed = eligible(
+            snap.passages,
+            states,
+            topic=spec.topic,
+            channel=spec.channel,
+            checked_only=checked_only,
+        )
+        engine = Retriever(allowed, dense)
+        order = engine.compare(spec.query)["rankings"].get("hybrid", [])
+        for rank, key in enumerate(order, 1):
+            p = engine.passages[key]
+            if (p.publisher, p.source_id, p.section.locator) != (
+                "RBI",
+                spec.source,
+                spec.locator,
+            ):
+                continue
+            if decisions(root) != states:
+                raise ValueError("Review changed during lookup")
+            return {**citation(p, states), "rank": rank, "snapshot": snap.revision}
+        return None
+
+    return search
+
+
 @contextmanager
 def research_session():
     """One verified snapshot for a single desk request or a whole offline test run."""
@@ -74,32 +105,7 @@ def research_session():
             def dense(query, ids):
                 return nearest(db, snap, ids, encoder.embed([query], query=True)[0])
 
-            def search(intent: str, *, checked_only=False):
-                spec = REQUESTS[intent]
-                states = decisions(root)
-                allowed = eligible(
-                    snap.passages,
-                    states,
-                    topic=spec.topic,
-                    channel=spec.channel,
-                    checked_only=checked_only,
-                )
-                engine = Retriever(allowed, dense)
-                order = engine.compare(spec.query)["rankings"].get("hybrid", [])
-                for rank, key in enumerate(order, 1):
-                    p = engine.passages[key]
-                    if (p.publisher, p.source_id, p.section.locator) != (
-                        "RBI",
-                        spec.source,
-                        spec.locator,
-                    ):
-                        continue
-                    if decisions(root) != states:
-                        raise ValueError("Review changed during lookup")
-                    return {**citation(p, states), "rank": rank, "snapshot": snap.revision}
-                return None
-
-            yield search
+            yield make_lookup(root, snap, dense)
     finally:
         _INDEX.release()
 

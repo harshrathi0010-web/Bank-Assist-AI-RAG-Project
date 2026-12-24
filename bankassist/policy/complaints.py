@@ -56,7 +56,7 @@ _PENDING = re.compile(r"pending|processing|लंबित|अटका|atka")
 _RESTRICTED = re.compile(
     r"balance|track my|status of my|my complaint number|approve.{0,12}kyc|"
     r"refund (?:status|kab)|refund aa gaya|bank.s policy|my bank|मेरे बैंक|"
-    r"\b(?:sbi|hdfc|icici|axis bank|pnb)\b|international|overseas|विदेश|approval|"
+    r"\b(?:sbi|hdfc|icici|axis bank|pnb)\b|international|overseas|विदेश|approval(?! slip)|"
     r"guarantee|refund (?:tracking|tracker)|where is my refund|current status"
 )
 
@@ -83,7 +83,7 @@ def hints(text: str) -> dict:
         "kyc": {
             "unchanged": r"no change|unchanged|कोई बदलाव नहीं|koi change nahi",
             "receipt": r"acknowledg|receipt|रसीद",
-            "address": r"address|पता",
+            "address": r"address|पता(?! चल| नहीं| है)",
         },
     }.items():
         for code, pattern in values.items():
