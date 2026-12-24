@@ -38,6 +38,20 @@ def register(commands) -> None:
     )
     actions = parser.add_subparsers(dest="action", required=True)
     register_challenge(actions)
+    compare = actions.add_parser(
+        "evaluate-ranking", help="Compare Phase 4C search with the CPU ranking pipeline"
+    )
+    compare.add_argument(
+        "--cross", action="store_true", help="Run a second, optional cross-encoder pass"
+    )
+    compare.add_argument(
+        "--ballots",
+        type=Path,
+        nargs=2,
+        metavar=("A", "B"),
+        help="Agreed private fictional case sheets",
+    )
+    compare.add_argument("--expect", help="Frozen fingerprint required for --ballots")
     intake = actions.add_parser(
         "intake", help="Read a fictional complaint from stdin and ask for facts"
     )
@@ -65,7 +79,9 @@ def register(commands) -> None:
         choices=sorted(CHANNELS.values()),
         help="Restrict to a confirmed payment channel",
     )
-    search.add_argument("--method", choices=("bm25", "vector", "hybrid"), default="hybrid")
+    search.add_argument(
+        "--method", choices=("bm25", "vector", "hybrid", "ranked"), default="ranked"
+    )
     search.add_argument("--limit", type=int, choices=range(1, 6), default=3)
     search.add_argument(
         "--checked-only", action="store_true", help="Only locally checked extractions"
@@ -185,6 +201,10 @@ def read_intake(args):
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.action == "evaluate-ranking":
+        from . import ranking_eval
+
+        return ranking_eval.run(args)
     if args.action == "challenge":
         from . import benchmark
 
@@ -256,19 +276,28 @@ def run(args: argparse.Namespace) -> int:
             raise ValueError("No eligible evidence to evaluate")
         show(stopped("insufficient_evidence"))
         return 0
+    details = {}
     if not evaluation and args.method == "bm25":
         result = Retriever(allowed, None).compare(args.query)
     else:
         with runtime(root, snap) as (db, encoder):
-            from .index import nearest
+            from .index import dense_search
+            from .ranking import POOL, rank
 
-            def dense(text, ids):
-                return nearest(db, snap, ids, encoder.embed([text], query=True)[0])
+            wide = not evaluation and args.method == "ranked"
 
-            engine = Retriever(allowed, dense)
+            dense = dense_search(db, snap, encoder, limit=POOL if wide else 5)
             if evaluation:
-                return measure(root, engine, snap, states)
-            result = engine.compare(args.query)
+                return measure(root, Retriever(allowed, dense), snap, states)
+            if wide:
+                ranked = rank(args.query, allowed, dense, topic=filters["topic"])
+                result = {"rankings": {"ranked": ranked["order"]}}
+                details = {
+                    "ranking": {k: ranked.get(k) for k in ("review", "clues", "gap")},
+                    "pool_size": len(ranked["pool"]),
+                }
+            else:
+                result = Retriever(allowed, dense).compare(args.query)
     selected = result["rankings"][args.method][: args.limit]
     by_id = {p.id: p for p in allowed}
     # A separate terminal may have withdrawn a passage during model startup.
@@ -279,6 +308,7 @@ def run(args: argparse.Namespace) -> int:
             "status": "research_only" if selected else "insufficient_evidence",
             "snapshot": snap.revision,
             "method": args.method,
+            **details,
             "filters": filters,
             "hits": [citation(by_id[key], states) for key in selected],
         }

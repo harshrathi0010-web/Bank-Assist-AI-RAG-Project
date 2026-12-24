@@ -73,6 +73,14 @@ class BM25:
     ) -> list[Hit]:
         if not 1 <= limit <= 5:
             raise ValueError("Use a limit between 1 and 5")
+        return self.candidates(query, topic=topic, limit=limit, infer_topic=infer_topic)
+
+    def candidates(
+        self, query: str, *, topic: Topic | None = None, limit: int = 10, infer_topic: bool = False
+    ) -> list[Hit]:
+        """Wider internal pool. The public lexical search still returns at most five."""
+        if not 1 <= limit <= 10:
+            raise ValueError("Use a candidate limit between 1 and 10")
         if not query.strip():
             raise ValueError("Provide search terms")
         words = set(tokens(query))

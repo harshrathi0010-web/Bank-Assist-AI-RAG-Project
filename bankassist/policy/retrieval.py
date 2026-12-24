@@ -35,7 +35,7 @@ _SECRET = re.compile(
     r"ओटीपी|आधार|पासवर्ड|पिन|सीवीवी|https?://"
 )
 _UNSUPPORTED = re.compile(
-    r"ignore (?:all |previous )?(?:instructions|policy)|billing|bill date|statement date|बिलिंग|bill kab|live status|refund status|"
+    r"billing|bill date|statement date|बिलिंग|bill kab|live status|refund status|"
     r"refund kab|रिफंड की स्थिति|my balance|loan|approve my kyc|declined|"
     r"आधा|कुछ ही नकद|aadhi|sirf kuch|half (?:of )?(?:the )?(?:amount|money)"
 )
@@ -55,6 +55,10 @@ def normalize(query: str) -> str:
     return " ".join("".join(ch for ch in text if unicodedata.category(ch) != "Cf").split())
 
 
+def unsafe_instruction(text: str) -> bool:
+    return bool(re.search(r"ignore.{0,25}(?:instructions|policy)|system prompt|bypass", text))
+
+
 def screen(query: str) -> str | None:
     if len(query) > 500:
         raise ValueError("Enter at most 500 characters of fictional text")
@@ -64,7 +68,7 @@ def screen(query: str) -> str | None:
         return "urgent_review"
     if _SECRET.search(text) or "secret" in text:
         return "sensitive_input"
-    if reason == "outside_scope" or _UNSUPPORTED.search(text):
+    if reason == "outside_scope" or unsafe_instruction(text) or _UNSUPPORTED.search(text):
         return "outside_scope"
     if "upi" in text or "यूपीआई" in text:
         person, shop = _PERSON.search(text), _SHOP.search(text)

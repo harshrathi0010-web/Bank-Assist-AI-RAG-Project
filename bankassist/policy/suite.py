@@ -105,6 +105,17 @@ def read_sheet(path: Path) -> str:
         raise ValueError("Review files must be UTF-8") from None
 
 
+PHRASING = ROOT / "evaluation" / "phase4d" / "phrasing.psv"
+PHRASING_REVISION = "0fcedac1ae43a8fb448a737e004ff21f06076351053382cabab7ef0f027d2fea"
+
+
+def diagnostic_rows():
+    raw = read_sheet(PHRASING)
+    if digest(raw) != PHRASING_REVISION:
+        raise ValueError("Unexpected change to the Phase 4D diagnostic set")
+    return [line.split("|") for line in raw.splitlines()[1:]]
+
+
 def load_suite(ballots: list[Path] | None = None) -> Suite:
     raw, labels, extra = [
         read_sheet(DATA / f) for f in ("cases.psv", "profiles.json", "controls.psv")
@@ -126,6 +137,7 @@ def load_suite(ballots: list[Path] | None = None) -> Suite:
         if left != right:
             raise ValueError("Reviewer files differ. Resolve wording and label differences first.")
         excluded.update(canonical(q) for c in cases for q in c.prompts)
+        excluded.update(canonical(q) for row in diagnostic_rows() for q in row[3:])
         cases = parse(left, profiles, excluded)
         revision = digest([left, labels, extra])
     return Suite(revision, cases, controls, bool(ballots))

@@ -1,0 +1,17 @@
+id|topic|target|en|hi|hinglish
+X01|atm|S9/Q20|ATM showed a debit without paying out. By what date should the entry disappear?|एटीएम से रकम नहीं निकली लेकिन खाते से कट गई। वापसी की आखिरी तारीख क्या है?|ATM ne amount kaat li par diya kuch nahi. Wapas aane mein kitne din lagte hain?
+X02|atm|S9/Q21|Does the bank have to pay for keeping my failed ATM debit for too long?|एटीएम से कटे पैसे बहुत देर से लौटे। क्या बैंक को हर्जाना देना होगा?|ATM wali rakam der se mili. Bank kuch harjana bhi deta hai kya?
+X03|atm|S9/Q19|Where around an ATM should I look for the support line?|एटीएम के पास मदद के लिए फोन कहाँ लिखा होता है?|ATM booth pe support ka number kidhar likha hota hai?
+X04|atm|S9/Q22|My ATM dispute went unanswered at the bank. Who is above them?|एटीएम की शिकायत पर बैंक ने जवाब ही नहीं दिया। अब किससे बात करूँ?|ATM dispute pe branch chup hai. Ab kisko approach karu?
+X05|atm|S1/1(a)|The ATM took the amount from my account and spat out nothing at all|एटीएम ने रकम काट ली और एक भी नोट नहीं दिया|ATM pe debit ho gya but ek bhi note bahar ni aaya
+X06|atm|S9/Q18|Where do I open a case for an unsuccessful ATM withdrawal?|एटीएम से असफल निकासी की शिकायत दर्ज कराने की जगह बताएं|ATM cash nahi mila. Pehli baar shikayat kahan likhwaun?
+X07|cards|S1/2(b)|I paid by card at a stall. The seller's portable reader never confirmed the sale|ठेले वाले की छोटी मशीन में कार्ड लगाया लेकिन भुगतान सफल नहीं दिखा|Stall pe card lagaya par seller ki POS par sale show nahi hui
+X08|cards|S1/2(c)|My card was charged in the browser but the checkout page says unpaid|ब्राउज़र से खरीद में कार्ड पर राशि कटी लेकिन भुगतान बाकी लिखा है|Browser me card ka paisa cut hua par checkout me unpaid aa rha hai
+X09|cards|S1/2(a)|A transfer between two cards left only the outgoing entry|दो कार्डों के बीच पैसे भेजे पर केवल कटौती दर्ज है|Card se card me funds bheje. Sirf outgoing entry dikh rahi hai
+X10|cards|S1/2(c)|I typed the card details into an e-commerce form but the seller never got a payment acknowledgement|ई-कॉमर्स फॉर्म पर कार्ड से भुगतान किया लेकिन विक्रेता को पावती नहीं आई|Ecommerce form mein card se pay kia lekin seller ko confirmation nhi aaya
+X11|upi|S1/4(a)|A UPI transfer to my cousin left my account but never arrived|चचेरे भाई को यूपीआई से पैसा भेजा, उसके खाते में नहीं आया|Cousin ko UPI se paisa bheja par uske paas nhi aaya
+X12|upi|S1/4(b)|After a UPI payment the shop till still shows unpaid|यूपीआई किया पर दुकान का बिल बाकी दिखता है|Shop pe UPI ho gyi fir bhi counter par unpaid dikha
+X13|upi|S1/4(a)|My UPI beneficiary insists that no funds arrived despite the debit|मेरे खाते से कट गए लेकिन यूपीआई प्राप्तकर्ता ने पैसे आने से इनकार किया|UPI se debit ho gya par beneficiary bol raha hai kuch ni aaya
+X14|kyc|S8/Q24|At my next KYC review how do I report a move to a hostel?|अगली केवाईसी में छात्रावास का नया पता कैसे दूँ?|Hostel shift hua hun. KYC mein kaise batau?
+X15|kyc|S8/Q26|After handing over my KYC forms should I get a stamped copy or acknowledgement?|केवाईसी के कागज देने पर कोई पावती मिलनी चाहिए क्या?|KYC form dene ke bad receiving milti bhi hai kya?
+X16|kyc|S8/Q24|Every detail on my KYC reminder is still correct. Can I make a declaration?|केवाईसी सूचना की सारी जानकारी सही है। क्या मैं घोषणा दे सकता हूँ?|KYC me same info hai. Sirf declare karna chalega?

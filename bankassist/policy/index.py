@@ -69,7 +69,11 @@ def build(db: QdrantClient, s: Snapshot, encoder: Encoder) -> None:
         raise
 
 
-def nearest(db: QdrantClient, s: Snapshot, allowed: set[str], vector: list[float]) -> list[str]:
+def nearest(
+    db: QdrantClient, s: Snapshot, allowed: set[str], vector: list[float], *, limit: int = 5
+) -> list[str]:
+    if not 1 <= limit <= 10:
+        raise ValueError("Use a PDF candidate limit between 1 and 10")
     if not allowed:
         return []
     filters = models.Filter(
@@ -92,8 +96,19 @@ def nearest(db: QdrantClient, s: Snapshot, allowed: set[str], vector: list[float
     for row in rows:
         if row.payload != metadata(s, row.id) or row.payload["parent"] not in allowed:
             raise ValueError("Ineligible PDF result")
+        if not math.isfinite(row.score):
+            raise ValueError("Non-finite PDF similarity")
         key = row.payload["parent"]
         best[key] = max(row.score, best.get(key, -math.inf))
     if set(best) != allowed:
         raise ValueError("Incomplete PDF search results")
-    return sorted(best, key=lambda k: (-best[k], k))[:5]
+    return sorted(best, key=lambda k: (-best[k], k))[:limit]
+
+
+def dense_search(db, snap: Snapshot, encoder: Encoder, *, limit: int = 5):
+    """Bind the same checked PDF index to a five-hit control or a wider candidate pool."""
+
+    def dense(query: str, ids: set[str]) -> list[str]:
+        return nearest(db, snap, ids, encoder.embed([query], query=True)[0], limit=limit)
+
+    return dense

@@ -11,9 +11,9 @@ from .retrieval import Retriever, scope
 METHODS = ("bm25", "vector", "hybrid")
 
 
-def summarize(rows: list[dict]) -> dict:
+def summarize(rows: list[dict], methods=METHODS) -> dict:
     result = {}
-    for method in METHODS:
+    for method in methods:
         ranks = [r["rank"][method] for r in rows]
         times = sorted(r["ms"][method] for r in rows if method in r["ms"])
         count = len(rows)

@@ -162,6 +162,17 @@ def test_pdf_qdrant_roundtrip_filtering_and_staleness(tmp_path):
             "section": SectionText("Q19", ("atm",), (3,), "Demo", "Sample"),
         }
     )
+    # Tied vectors exercise deterministic parent ordering beyond the old five.
+    parents = tuple(atm.model_copy(update={"id": f"S9:test:row{i}"}) for i in range(11))
+    wide = evidence.snapshot(parents)
+    with local_index(tmp_path / "wide") as db:
+        index.build(db, wide, Encoder())
+        keys = {p.id for p in parents}
+        vector = [1.0] + [0.0] * 383
+        assert index.nearest(db, wide, keys, vector) == sorted(keys)[:5]
+        assert index.nearest(db, wide, keys, vector, limit=10) == sorted(keys)[:10]
+        with pytest.raises(ValueError, match="candidate limit"):
+            index.nearest(db, wide, keys, vector, limit=11)
     snap = evidence.snapshot((advisory, atm))
     vector = [1.0] + [0.0] * 383
     with local_index(tmp_path) as db:
@@ -230,7 +241,9 @@ def test_lookups_cannot_fall_back_to_another_row(monkeypatch, tmp_path):
     monkeypatch.setattr(
         index,
         "nearest",
-        lambda db, snap, allowed, vector: [p.id for p in (delay, timing) if p.id in allowed],
+        lambda db, snap, allowed, vector, *, limit: [
+            p.id for p in (delay, timing) if p.id in allowed
+        ][:limit],
     )
     with lookup.research_session() as run:
         with pytest.raises(RuntimeError, match="busy"):

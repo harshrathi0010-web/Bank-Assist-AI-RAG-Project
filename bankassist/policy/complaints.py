@@ -12,7 +12,7 @@ from ..lab.evidence import SNAPSHOT
 from ..lab.intake import Language
 from .lookup import REQUESTS, locate
 from .questions import question
-from .retrieval import normalize, scope, screen
+from .retrieval import normalize, scope, screen, unsafe_instruction
 
 Choice = Literal["yes", "no", "unsure"]
 QuestionProduct = Literal["upi", "cards", "atm", "kyc", "unsure"]
@@ -167,7 +167,7 @@ class IntakeTurn:
             return self.urgent()
         if reason == "sensitive_input":
             return self.stop("sensitive_input", "blocked")
-        if re.search(r"ignore.{0,25}(?:instructions|policy)|system prompt|bypass", self.text):
+        if unsafe_instruction(self.text):
             return self.stop("unsafe_instruction", "blocked")
         bounds = scope(self.text)
         if bounds is None:

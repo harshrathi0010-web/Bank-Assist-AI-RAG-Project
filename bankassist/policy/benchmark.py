@@ -14,28 +14,38 @@ from .challenge import run_guides, run_stops, score
 from .evidence import decisions, digest, eligible, snapshot
 from .lookup import make_lookup
 from .probes import LANGUAGES
+from .ranking import POOL
 from .retrieval import Retriever
 from .suite import Suite, load_suite
 
 
-def full_run(root: Path, suite: Suite, trials: list) -> dict:
-    from . import runtime
+def guided_run(root, suite, snap, states, allowed, dense, wide):
+    """Share the same guided decisions and unfiltered control across both evaluations."""
+    engine = Retriever(allowed, dense)
+    lookup = make_lookup(root, snap, wide)
+    return run_guides(suite, engine, lookup, snap.revision, states)
 
+
+def prepare(root):
     corpus = read_corpus(read_catalog(), STORE)
     if corpus.rejected:
         raise ValueError("PDF verification failed. No scores published.")
     snap = snapshot(corpus.passages)
     states = decisions(root)
     allowed = eligible(snap.passages, states)
+    return snap, states, allowed
+
+
+def full_run(root: Path, suite: Suite, trials: list) -> dict:
+    from . import runtime
+
+    snap, states, allowed = prepare(root)
     with runtime(root, snap) as (db, encoder):
-        from .index import nearest
+        from .index import dense_search
 
-        def dense(text, ids):
-            return nearest(db, snap, ids, encoder.embed([text], query=True)[0])
-
-        engine = Retriever(allowed, dense)
-        lookup = make_lookup(root, snap, dense)
-        trials.extend(run_guides(suite, engine, lookup, snap.revision, states))
+        dense = dense_search(db, snap, encoder)
+        wide = dense_search(db, snap, encoder, limit=POOL)
+        trials.extend(guided_run(root, suite, snap, states, allowed, dense, wide))
     report = score(suite, trials, stops_only=False)
     report.update(
         {

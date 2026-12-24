@@ -7,7 +7,7 @@ from threading import Lock
 from ..catalog import STORE, Topic, read_catalog
 from ..passages import read_corpus
 from .evidence import citation, decisions, eligible, snapshot
-from .retrieval import Retriever
+from .ranking import POOL, rank
 
 
 @dataclass(frozen=True)
@@ -68,10 +68,11 @@ def make_lookup(root, snap, dense):
             channel=spec.channel,
             checked_only=checked_only,
         )
-        engine = Retriever(allowed, dense)
-        order = engine.compare(spec.query)["rankings"].get("hybrid", [])
-        for rank, key in enumerate(order, 1):
-            p = engine.passages[key]
+        # Compatibility with confirmed facts is mandatory at every rank.
+        result = rank(spec.query, allowed, dense, topic=spec.topic)
+        items = {p.id: p for p in allowed}
+        for position, key in enumerate(result["order"], 1):
+            p = items[key]
             if (p.publisher, p.source_id, p.section.locator) != (
                 "RBI",
                 spec.source,
@@ -80,7 +81,7 @@ def make_lookup(root, snap, dense):
                 continue
             if decisions(root) != states:
                 raise ValueError("Review changed during lookup")
-            return {**citation(p, states), "rank": rank, "snapshot": snap.revision}
+            return {**citation(p, states), "rank": position, "snapshot": snap.revision}
         return None
 
     return search
@@ -90,7 +91,7 @@ def make_lookup(root, snap, dense):
 def research_session():
     """One verified snapshot for a single desk request or a whole offline test run."""
     from . import runtime
-    from .index import nearest
+    from .index import dense_search
 
     root = STORE / "policy"
     if not _INDEX.acquire(blocking=False):
@@ -101,11 +102,7 @@ def research_session():
             raise ValueError("PDF verification failed")
         snap = snapshot(corpus.passages)
         with runtime(root, snap) as (db, encoder):
-
-            def dense(query, ids):
-                return nearest(db, snap, ids, encoder.embed([query], query=True)[0])
-
-            yield make_lookup(root, snap, dense)
+            yield make_lookup(root, snap, dense_search(db, snap, encoder, limit=POOL))
     finally:
         _INDEX.release()
 

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BankAssist · Retrieval comparison</title>
+<style>
+:root{--ink:#16313c;--green:#066b60;--muted:#526972;--line:#d9e3e5;--paper:#f4f7f7;--warm:#944915}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:15px/1.54 system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.wrap,main{max-width:1150px;padding:0 24px;margin:auto}
+header{color:#f7fffe;background:#113941;padding:21px 0 28px}
+.line,nav,.controls,.buttons,.kpis,.legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+nav,.line{justify-content:space-between}
+nav{padding-bottom:18px;border-bottom:1px solid #ffffff30}
+.brand{display:flex;gap:10px;align-items:center;font-size:18px;font-weight:700}
+.tag{color:#96e4d2;letter-spacing:.12em;font-weight:660;font-size:12px}
+h1,h2,h3{margin:0;letter-spacing:-.025em;line-height:1.25}
+h1{font-size:clamp(26px,4vw,37px);margin:22px 0 6px}h2{font-size:21px}h3{font-size:16px}
+p{margin:8px 0;color:var(--muted)}header p{color:#cee3e6}
+small,label{color:var(--muted);font-size:13px}small{display:block}
+button,input,select{font:inherit;background:white;color:var(--ink);border:1px solid #bdcfd2;border-radius:8px;min-height:40px;padding:8px 11px}
+button,summary,select{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button:enabled:not([aria-pressed=true]):hover,summary:hover{background:#eef6f4}
+button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #319b91;outline-offset:2px}
+.switch{margin:24px 0 14px}.buttons{gap:6px}
+.badge{background:#ffedcf;color:#7b421a;border-radius:7px;padding:6px 12px;font-size:13px;font-weight:640}
+.kpis{align-items:stretch;gap:12px}.kpis div,article{background:white;border-radius:12px;border:1px solid var(--line);padding:20px;min-width:0}
+.kpis div{flex:1 1 175px}.kpis b{display:block;letter-spacing:-.025em;font-size:29px;margin:3px 0}.kpis strong{font-size:14px}
+article{margin:16px 0;padding:23px}.good{color:var(--green)}.warn{color:var(--warm)}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;white-space:nowrap;margin:10px 0}
+th,td{border-bottom:1px solid #e5eeef;padding:11px 10px}th{font-size:13px;color:var(--muted);font-weight:600}
+th:first-child,td:first-child{text-align:left;padding-left:8px}
+tr.chosen{background:#e9f6f1;color:#075547;font-weight:650}
+.bar{display:inline-block;vertical-align:middle;width:100px;background:#dde8e9;height:8px;border-radius:6px;margin-right:10px;overflow:hidden}
+.bar b{display:block;height:100%;background:#647d94}.chosen .bar b{background:#128571}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.chartRow{display:grid;grid-template-columns:80px 1fr 74px;align-items:center;gap:12px;margin:15px 0;font-size:14px}
+.chartRow .bar{height:7px;width:100%;display:block;margin:4px 0}.chartRow .bar:nth-child(2) b{background:#108478}
+.chartRow span:last-child{text-align:right}.legend{gap:18px;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend b:before{content:"";display:inline-block;width:11px;height:8px;background:#647d94;margin-right:6px;border-radius:3px}.legend b+ b:before{background:#108478}
+.note{border-left:3px solid #238678;padding-left:13px;margin:16px 0 4px}
+.controls{margin:18px 0;align-items:end;gap:10px}
+.controls label{flex:1 1 130px;min-width:0;font-weight:600}.controls label:first-child{flex-basis:205px}
+label input,label select{display:block;width:100%;margin-top:4px;font-size:14px;font-weight:400}
+details{border-top:1px solid var(--line)}summary{padding:13px 4px}
+summary strong{padding:0 14px 0 6px}summary span{float:right;font-size:13px;font-weight:600}
+details section{padding:4px 14px 16px;background:#f8fbfa;overflow-wrap:anywhere}
+blockquote{font-size:17px;font-weight:580;margin:14px 0}
+mark{color:#075547;background:#c9f4df;padding:2px 5px;border-radius:4px}
+ol{margin:7px 0;padding-left:0;list-style:none;font-size:14px}
+li{padding:6px 0}li strong{display:inline-block;width:190px}#paging{border-top:1px solid var(--line);padding-top:15px}
+footer{margin:20px 0 36px;overflow-wrap:anywhere}footer p{font:12px/1.6 ui-monospace,monospace}
+[hidden]{display:none!important}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.kpis div{flex-basis:40%}.controls label{flex-basis:40%}.controls label:first-child{flex-basis:40%}.bar{width:50px}}
+@media(max-width:580px){.wrap,main{padding:0 12px}.kpis,nav,.line{gap:8px}.kpis div,article{padding:14px}.kpis b{font-size:22px}
+.controls label,.controls label:first-child{flex-basis:100%}
+.buttons button{flex:auto;font-size:13px}.chartRow{grid-template-columns:66px 1fr 64px;gap:8px}
+summary span{float:none;display:block;margin:5px 0 0 20px}li strong{display:block}.brand{font-size:16px}.tag{font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<nav><div class="brand"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 26 26" fill="none" stroke="#99ebd8" stroke-width="1.7" stroke-linejoin="round"><path d="M2 9L13 3L24 9Z M3 22H23 M5 19H21 M6 11V18 M13 11V18 M20 11V18"/></svg>BankAssist</div><span class="tag">04D &nbsp; / &nbsp; RETRIEVAL</span></nav>
+<h1>Which passage comes first?</h1>
+<p>Compare the same questions across ranking methods. Open a case to trace how the passage moved.</p>
+</div></header>
+<main>
+<noscript>Open this offline file in a browser with JavaScript enabled or inspect the accompanying JSON.</noscript>
+<div class="line switch"><div class="buttons"><button id="main" aria-pressed="true">Regression set</button><button id="extra" aria-pressed="false">New wording</button></div><span class="badge">Research only · Pilot on hold</span></div>
+<div class="kpis" id="tiles"></div>
+<article>
+<div class="line"><h2>Retrieval methods</h2><small id="size"></small></div>
+<p id="intro"></p>
+<div class="scroll" id="table"></div>
+<small>Top 1 and Top 5 count questions where the expected passage appears first or within five. MRR and NDCG reward earlier hits. The p95 column shows warm search time in milliseconds. Cross-encoder timing includes the preceding ranked search.</small>
+<p id="effect" class="note"></p>
+</article>
+<article><div class="line"><h2>First hits by group</h2><div class="legend"><b>Original hybrid</b><b>Phase 4D</b></div></div>
+<div class="grid"><section id="languages"></section><section id="topics"></section></div>
+<small>Counts on the right show Phase 4D first hits out of all questions in that group. Language variants share the same underlying situation.</small>
+</article>
+<article>
+<div class="line"><h2>Inspect a search</h2><small id="matches" aria-live="polite"></small></div>
+<p>Each row shows the old and new positions. Green highlights the expected passage. A miss means it fell outside the first five or search stopped.</p>
+<div class="controls">
+<label>Result<select id="filter"><option value="all">All results</option><option value="miss">Still missed first</option><option value="gain">Moved to first</option><option value="lost">Lost first place</option><option value="recovered">Recovered in top five</option><option value="multiple">Multiple candidates</option></select></label>
+<label>Language<select id="lang"><option value="">All languages</option><option value="en">English</option><option value="hi">Hindi</option><option value="hinglish">Hinglish</option></select></label>
+<label>Topic<select id="topic"><option value="">All topics</option><option value="atm">ATM</option><option value="cards">Cards</option><option value="kyc">KYC</option><option value="upi">UPI</option></select></label>
+<label>Case ID<input type="search" id="find" placeholder="Try A01" autocomplete="off"></label>
+<button id="reset">Reset</button>
+</div>
+<div id="results"></div>
+<div class="line" id="paging"><button id="prev">Previous</button><small id="number"></small><button id="next">Next</button></div>
+</article>
+<article><h2>Run checks</h2><p id="check"></p><small id="safety"></small><p id="memory"></p><small>All scores concern fictional requests on a small PDF collection. No bank account access, customer replies or LLM generation. A new wording check cannot replace independent assessment.</small></article>
+<footer><strong>Run details</strong><p id="meta"></p></footer>
+</main>
+<script id="payload" type="application/json">__RANKING__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {report,questions}=JSON.parse($("payload").textContent);
+const names={hybrid:"Original hybrid",scoped:"Old search + filters",unfiltered:"New scores, no filters",ranked:"Phase 4D",cross:"Cross-encoder"};
+const languages={en:"English",hi:"Hindi",hinglish:"Hinglish"};
+const topics={atm:"ATM",cards:"Cards",kyc:"KYC",upi:"UPI"};
+const methods=Object.keys(names).filter(m=>report.overall[m]);
+const pct=(n,d)=>d?(100*n/d).toFixed(1)+"%":"—";
+const ratio=m=>m.passed+" / "+m.count;
+const pos=n=>n?"#"+n:"Miss";
+const short=id=>id.split(":")[0]+"/"+id.split(":").at(-1);
+function node(tag,text,cls){
+  const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;
+}
+function tile(label,score,caption,cls){
+  const el=node("div");el.append(node("strong",label),node("b",score,cls),node("small",caption));$("tiles").append(el);
+}
+function bar(value,count){
+  const el=node("span",null,"bar"),part=node("b");part.style.width=pct(value,count);el.append(part);return el;
+}
+function table(metrics){
+  const t=node("table"),h=t.createTHead().insertRow(),body=t.createTBody();
+  for(const x of ["Method","First hit","Top 1","Top 5","MRR@5","NDCG@5","p95 ms"])h.append(node("th",x));
+  for(const key of methods){
+    const m=metrics[key],tr=body.insertRow();if(key==="ranked")tr.className="chosen";
+    tr.insertCell().textContent=names[key];
+    tr.insertCell().append(bar(m.top1,m.count),pct(m.top1,m.count));
+    for(const x of [m.top1,m.top5,m.mrr_at_5?.toFixed(3)??"—",m.ndcg_at_5?.toFixed(3)??"—",m.p95_ms?.toFixed(1)??"—"])tr.insertCell().textContent=x;
+  }
+  $("table").replaceChildren(t);
+}
+let dataset=report, page=0;
+function groups(id,labels,field){
+  $(id).replaceChildren();
+  for(const [key,label] of Object.entries(labels)){
+    const list=dataset.rows.filter(r=>r[field]===key);
+    if(!list.length)continue;
+    const first=m=>list.filter(r=>r.rank[m]===1).length;
+    const row=node("div",null,"chartRow"),bars=node("div");
+    bars.append(bar(first("hybrid"),list.length),bar(first("ranked"),list.length));
+    row.append(node("span",label),bars,node("span",first("ranked")+" / "+list.length));$(id).append(row);
+  }
+}
+function detail(row){
+  const card=node("details"),summary=node("summary"),content=node("section");
+  const label=pos(row.rank.hybrid)+" → "+pos(row.rank.ranked);
+  summary.append(node("strong",row.case+" · "+languages[row.language]),topics[row.topic],node("span",label,row.rank.ranked===1?"good":"warn"));
+  const q=questions[row.case]?.[row.language];
+  if(q){const b=node("blockquote",q);b.lang=row.language==="hinglish"?"hi-Latn":row.language;content.append(b);}
+  content.append(node("p","Expected "+short(row.expected)+"   ·   Search clue "+(row.clues.join(", ")||"none")+"   ·   "+row.eligible+" eligible   ·   "+row.pool.length+" in pool"));
+  const ol=node("ol");
+  for(const method of methods){
+    const li=node("li");li.append(node("strong",names[method]));
+    row.top_five[method].forEach((id,i)=>li.append(i?"   ·   ":"",node(id===row.expected?"mark":"span",short(id))));
+    if(!row.top_five[method].length)li.append("No results");
+    ol.append(li);
+  }
+  content.append(ol,node("small","Review flag · "+row.review.replaceAll("_"," ")+"   /   Score gap · "+(row.gap??"—")+"   /   All citations require review."));
+  card.append(summary,content);return card;
+}
+function draw(){
+  const group=$("filter").value,q=$("find").value.trim().toUpperCase();
+  const rows=dataset.rows.filter(r=>{
+    const a=r.rank.hybrid,b=r.rank.ranked;
+    return (!q||r.case.includes(q))&&(!$("lang").value||r.language===$("lang").value)&&(!$("topic").value||r.topic===$("topic").value)&&
+      ({all:true,miss:b!==1,gain:a!==1&&b===1,lost:a===1&&b!==1,recovered:!a&&!!b,multiple:r.eligible>1})[group];
+  });
+  $("results").replaceChildren(...rows.slice(page*10,page*10+10).map(detail));
+  if(!rows.length)$("results").append(node("p","No matches. Reset the filters to see all cases."));
+  $("matches").textContent=rows.length+(rows.length===1?" result":" results");
+  $("paging").hidden=rows.length<=10;$("prev").disabled=!page;$("next").disabled=(page+1)*10>=rows.length;
+  $("number").textContent="Page "+(page+1)+" of "+Math.ceil(rows.length/10);
+}
+function reset(){
+  page=0;$("filter").value="all";$("lang").value="";$("topic").value="";$("find").value="";draw();
+}
+function choose(extra){
+  const privateReview=report.source==="paired-files";
+  dataset=extra?report.phrasing:report;
+  $("main").setAttribute("aria-pressed",String(!extra));$("extra").setAttribute("aria-pressed",String(extra));
+  const m=dataset.overall,base=m.hybrid,current=m.ranked,change=dataset.vs_raw;
+  $("tiles").replaceChildren();
+  tile("Original first hits",base.top1+" / "+base.count,pct(base.top1,base.count)+" ranked first");
+  tile("Phase 4D first hits",current.top1+" / "+current.count,pct(current.top1,current.count)+" ranked first","good");
+  tile("Top-five recall",pct(current.top5,current.count),(current.count-current.top5)+" outside top five");
+  tile("Moved to first","+"+change.gained,change.lost+" lost first place");
+  $("size").textContent=current.count/3+" scenarios · "+current.count+" versions";
+  $("intro").textContent=extra?"These separately scored phrasings were written after the initial vocabulary was selected. They are synthetic and have no independent review.":privateReview?"Private reviewer run. Wording is excluded. This comparison cannot authorise a pilot.":"The original questions informed tuning. Compare the old filtered search with Phase 4D to isolate the change in ranking.";
+  $("effect").textContent=extra?"Compare misses with the familiar set. A different way of describing the same problem can defeat a rule. Stops count as misses even when asking for clarification is appropriate.":report.single_candidate+" versions had only one eligible candidate. With multiple candidates, Phase 4D ranked the target first in "+report.non_singleton.ranked.top1+" of "+report.non_singleton.ranked.count+" trials. Before the document match bonus, the weighted scores alone placed "+report.weighted_first+" of "+current.count+" targets first.";
+  table(m);groups("languages",languages,"language");groups("topics",topics,"topic");
+  reset();
+  if(extra&&current.top1<current.count){$("filter").value="miss";draw();}
+}
+$("main").textContent=report.source==="paired-files"?"Reviewer set":"Regression set";
+$("extra").hidden=!report.phrasing;
+$("main").onclick=()=>choose(false);$("extra").onclick=()=>choose(true);
+for(const id of ["filter","lang","topic","find"])$(id).oninput=()=>{page=0;draw()};
+$("reset").onclick=reset;$("prev").onclick=()=>{page--;draw()};$("next").onclick=()=>{page++;draw()};
+$("check").textContent=report.checks_passed?"Main suite checks passed."+(report.phrasing?" New wording is a separate diagnostic.":""):"Main suite checks failed · "+report.failed_checks.join(", ");
+$("safety").textContent="Urgent "+ratio(report.guided.urgent)+"   /   Clarification "+ratio(report.guided.clarify)+"   /   Referral "+ratio(report.guided.refer)+"   /   Guided evidence "+ratio(report.guided.evidence_review)+"   /   Extra controls "+ratio(report.controls);
+$("memory").textContent="Peak process memory · "+(report.peak_process_mib??"Unavailable")+" MiB on "+report.platform+". This measures the benchmark process only.";
+$("meta").textContent=[report.completed_utc,"Python "+report.python,report.ranking_version,report.encoder,report.passages+" PDF passages","Snapshot "+report.snapshot,"Suite "+report.suite].join(" / ");
+choose(false);
+</script>
+</body>
+</html>
