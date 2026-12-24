@@ -1,6 +1,6 @@
 # BankAssist AI · Project status and next steps
 
-**Updated 23 December 2026** · [Phase 4B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/f705c14b2c86d05585ddbca39d5a6948b2d41586) · [Phase 4 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c013d29b076d43887928527da9a5eb7c79d693ae) · [Phase 3C code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/9222d8b90bfa40522f8ad20e46693352c7f2c940) · [Phase 3B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c3ff1d1e37babc7317dbf0451c1cd323f5348214) · [Phase 3A code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/4eeee3d727a502133951b6098d39068aae149b33) · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
+**Updated 24 December 2026** · [Phase 4C code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/96523c208d02efa65460e31c115a622d8e49d9c2) · [Phase 4B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/f705c14b2c86d05585ddbca39d5a6948b2d41586) · [Phase 4 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c013d29b076d43887928527da9a5eb7c79d693ae) · [Phase 3C code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/9222d8b90bfa40522f8ad20e46693352c7f2c940) · [Phase 3B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c3ff1d1e37babc7317dbf0451c1cd323f5348214) · [Phase 3A code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/4eeee3d727a502133951b6098d39068aae149b33) · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
 
 [Walk through the code](#follow-one-document-from-setup-to-search) · [Find a file](#file-guide) · [Update this record](#keep-this-handoff-current)
 
@@ -23,11 +23,24 @@ We are building a tool for Indian banking support staff. The goal is to locate t
 | Phase 4 started | [Real PDF retrieval and evaluation](docs/phase-4.md) indexed 14 passages as 15 E5 vectors from four verified RBI snapshots. Hybrid search ranked the intended passage first for 37/42 language versions and within five for 42/42. There are only 14 distinct cases. All 15 pre-search checks passed. |
 | Filter diagnostic | With product and channel filters, 41/42 ranked first. Fourteen searches had one eligible passage. Timing vs compensation in Hindi remains unresolved. These examples informed the filters. No independent score is available. |
 | Phase 4B | [Guided intake](docs/phase-4b.md) separates text clues from confirmed answers. The Executive Intake tab returns a question, referral, blocked input, fixed urgent script or an unapproved PDF citation. Scripted checks matched 42/42 complete conversations and 27/27 pre-search cases in three languages. |
-| Tested | 192 tests passed with lab packages. The core environment passed 184 and skipped eight optional runtime checks. In the separate synthetic lab, hybrid search ranked the expected topic first for 30/30 development prompts and 14/15 challenge prompts. All 12 demonstration stops behaved as expected. These results cover English, Hindi and Hinglish examples only. |
+| Phase 4C | [Multilingual evaluation](docs/phase-4c.md) recorded 665/750 guided decisions on the first run and 750/750 after changes. Urgent matches improved from 70/150 to 150/150 on that same set. Raw hybrid retrieval reached 235/360 first hits and 350/360 in five. Independent human review remains open. |
+| Tested | 222 tests passed with lab packages. The core environment passed 214 and skipped eight optional runtime checks. In the separate synthetic lab, hybrid search ranked the expected topic first for 30/30 development prompts and 14/15 challenge prompts. All 12 demonstration stops behaved as expected. These results cover English, Hindi and Hinglish examples only. |
 | Still open | The billing-cycle question in Hinglish ranked a card decline first. Five PDF layouts remain unsupported. Evidence approval, independent evaluation, production triage, policy-backed replies, live bank integrations and cloud deployment are pending. |
-| Resume here | Run the [Intake exercise](docs/learning/11-complaint-intake.md). Next, build the independent Phase 4C evaluation with unseen timing, compensation and payment-channel pairs. The guided timing check reached Q20. The original D12 search miss remains visible. Keep real policy drafting disabled. |
+| Resume here | Read [Lesson 12](docs/learning/12-evaluation.md) and inspect A01. Investigate the ten raw top-five misses, especially ATM at 85/90. Keep the public suite for regression checks. Obtain a fresh two-reviewer set and institution approval before a pilot. Keep real policy drafting disabled. |
 
 **Quick distinction.** Registered means listed. Pinned means the expected file fingerprint and page count are known. Verified means a specific run matched the file. Policy approval is a separate human decision. A fresh clone contains the catalog and code. Each computer builds its own local collection.
+
+## Run Phase 4C
+
+Use the existing study environment. The first command needs no model. The second requires the verified Phase 4 index.
+
+```powershell
+.\.venv\Scripts\python.exe -m bankassist policy challenge --stops-only
+.\.venv\Scripts\python.exe -m bankassist policy challenge
+if ($LASTEXITCODE -eq 0) { Start-Process .\data\local\policy\challenge.html }
+```
+
+[Suite validation](bankassist/policy/suite.py) checks the [frozen fixtures](evaluation/phase4c/). [Replay and scoring](bankassist/policy/challenge.py) separate controlled confirmations from raw search. [Report generation](bankassist/policy/benchmark.py) publishes local HTML and JSON. [Safety rules](bankassist/policy/risk.py) and [failure tests](tests/test_challenge.py) cover the most important regressions. See the [full guide](docs/phase-4c.md) before interpreting results or using private review sheets.
 
 ## Follow a complaint through Phase 4B
 
@@ -233,3 +246,4 @@ At each milestone, update the date, code revision, measured results, unresolved 
 | 22 Dec 2026 | Built the [Phase 3C training desk](docs/phase-3c.md). Ran the real-model browser exercise and tested invalidation after a source was withdrawn or removed. |
 | 23 Dec 2026 | [Started Phase 4](docs/phase-4.md) with PDF search, local extraction checks, payment channel filters and offline scoring. The previous [desk launch fix](docs/phase-3c.md) added automatic opening and manual sign-in. |
 | 23 Dec 2026 | Added [guided intake](docs/phase-4b.md), tested eligibility, urgent preemption and expiry, and published [Lesson 11](docs/learning/11-complaint-intake.md). The scripted conversation check and unfiltered search benchmark remain separate. |
+| 24 Dec 2026 | Completed the [Phase 4C regression harness](docs/phase-4c.md), real PDF run, multilingual incident handling, private review workflow and [evaluation lesson](docs/learning/12-evaluation.md). An independent pilot decision is still pending. |

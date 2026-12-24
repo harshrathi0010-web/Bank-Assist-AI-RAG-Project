@@ -2,7 +2,7 @@
 
 **23 December 2026 · Local research with fictional questions.** The training desk can demonstrate a review decision, but it cites a fictional handbook. The PDF tools can locate a literal phrase, but a customer may describe the same incident in different words or another language. Neither tells us whether a multilingual search finds the correct row of a real document.
 
-**Update** · [Phase 4B](phase-4b.md) now adds an Executive intake tab, typed confirmations, a separate scripted conversation evaluation and a [Python lesson](learning/11-complaint-intake.md). This page describes the original PDF retrieval benchmark.
+**Update** · [Phase 4C](phase-4c.md) now measures 250 new fictional scenarios and shows raw search separately from confirmed intake. [Phase 4B](phase-4b.md) now adds an Executive intake tab, typed confirmations, a separate scripted conversation evaluation and a [Python lesson](learning/11-complaint-intake.md). This page describes the original PDF retrieval benchmark.
 
 ## The problem in one example
 
@@ -113,6 +113,6 @@ The separate filtered search diagnostic ranked the target first 41/42 times. Fil
 
 ## Next engineering and review work
 
-- Add unseen contrast pairs for timing vs compensation, physical vs online purchases and transfers vs merchant payments. Keep these development prompts out of independent scoring.
+- Keep the 45 public contrast pairs from [Phase 4C](phase-4c.md) out of independent scoring. Obtain fresh private examples and review the remaining retrieval misses.
 - Independently review the Phase 4B questions and safety handling. Add institution-specific applicability and test fallback paths with unseen cases. The current examples cover a limited vocabulary. A plausible nearest match can be irrelevant. Never enter real customer data.
 - Add independent review of source coverage, labels and translations. Compare with manual search. Measure citation support and grounded claims only after reviewed drafts exist. Complete [the release checks](acceptance-tests.md) before considering a pilot.

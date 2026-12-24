@@ -2,7 +2,7 @@
 
 [Project guide](README.md) · [Business requirements](BRD.md) · [Source register](sources.md)
 
-**Status · 22 December 2026.** These are proposed pilot scenarios. The [Phase 3C training desk](phase-3c.md) exercises selected behaviours with fictional fixtures. The [automated desk tests](../tests/test_desk.py) cover urgent preemption, review changes, access denial, expiry, source withdrawal and missing evidence. No full pilot acceptance decision has been made. Keep these visible checks separate from independent evaluation.
+**Status · 24 December 2026.** [Phase 4C](phase-4c.md) implements the quota split below for public regression tests, including 12 extra controls, and accepts separately reviewed case sheets. The public set was used for fixes and cannot serve as independent acceptance data. These are proposed pilot scenarios. The [Phase 3C training desk](phase-3c.md) exercises selected behaviours with fictional fixtures. The [automated desk tests](../tests/test_desk.py) cover urgent preemption, review changes, access denial, expiry, source withdrawal and missing evidence. No full pilot acceptance decision has been made. Keep these visible checks separate from independent evaluation.
 
 ## Case review checklist
 

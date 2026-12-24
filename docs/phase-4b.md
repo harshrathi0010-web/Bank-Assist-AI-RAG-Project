@@ -4,6 +4,8 @@
 
 [Interactive exercise and Python lesson](learning/11-complaint-intake.md) · [Retrieval benchmark](phase-4.md) · [Test plan](acceptance-tests.md)
 
+**Follow-up** · [Phase 4C](phase-4c.md) tests new multilingual complaints, tracks missed urgent cases and compares raw search with guided intake.
+
 ## Why we built it
 
 “UPI se paise kat gaye” identifies a product and suggests that money was debited. It leaves the destination, authorisation, reported outcome and transaction scope unresolved. A similarity score cannot supply those facts. The executive confirms them before BankAssist searches.
