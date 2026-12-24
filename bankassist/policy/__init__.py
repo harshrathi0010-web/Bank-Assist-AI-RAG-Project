@@ -38,6 +38,19 @@ def register(commands) -> None:
     )
     actions = parser.add_subparsers(dest="action", required=True)
     register_challenge(actions)
+    audit = actions.add_parser(
+        "audit", help="Compare frozen 4D and trial ranking on the same questions"
+    )
+    mode = audit.add_mutually_exclusive_group()
+    mode.add_argument("--kit", action="store_true", help="Create a blank local reviewer sheet")
+    mode.add_argument(
+        "--freeze",
+        action="store_true",
+        help="Validate private ballots and print the experiment fingerprint",
+    )
+    mode.add_argument("--expect", help="Recorded private experiment fingerprint")
+    audit.add_argument("--ballots", type=Path, nargs=2, metavar=("A", "B"))
+    audit.add_argument("--resolve", type=Path, help="Adjudications for all disputed labels")
     compare = actions.add_parser(
         "evaluate-ranking", help="Compare Phase 4C search with the CPU ranking pipeline"
     )
@@ -80,7 +93,10 @@ def register(commands) -> None:
         help="Restrict to a confirmed payment channel",
     )
     search.add_argument(
-        "--method", choices=("bm25", "vector", "hybrid", "ranked"), default="ranked"
+        "--method", choices=("bm25", "vector", "hybrid", "ranked", "trial"), default="ranked"
+    )
+    search.add_argument(
+        "--explain", action="store_true", help="Show rank contributions for ranked or trial hits"
     )
     search.add_argument("--limit", type=int, choices=range(1, 6), default=3)
     search.add_argument(
@@ -201,6 +217,10 @@ def read_intake(args):
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.action == "audit":
+        from . import audit
+
+        return audit.run(args)
     if args.action == "evaluate-ranking":
         from . import ranking_eval
 
@@ -235,6 +255,8 @@ def run(args: argparse.Namespace) -> int:
         )
     filters = {}
     if args.action == "search":
+        if args.explain and args.method not in ("ranked", "trial"):
+            raise ValueError("--explain requires ranked or trial search")
         reason = screen(args.query)
         if reason:
             show(stopped(reason))
@@ -284,18 +306,28 @@ def run(args: argparse.Namespace) -> int:
             from .index import dense_search
             from .ranking import POOL, rank
 
-            wide = not evaluation and args.method == "ranked"
+            wide = not evaluation and args.method in ("ranked", "trial")
 
             dense = dense_search(db, snap, encoder, limit=POOL if wide else 5)
             if evaluation:
                 return measure(root, Retriever(allowed, dense), snap, states)
             if wide:
-                ranked = rank(args.query, allowed, dense, topic=filters["topic"])
-                result = {"rankings": {"ranked": ranked["order"]}}
+                ranked = rank(
+                    args.query,
+                    allowed,
+                    dense,
+                    topic=filters["topic"],
+                    trial=args.method == "trial",
+                    explain=args.explain,
+                )
+                result = {"rankings": {args.method: ranked["order"]}}
                 details = {
                     "ranking": {k: ranked.get(k) for k in ("review", "clues", "gap")},
                     "pool_size": len(ranked["pool"]),
                 }
+                if args.explain:
+                    details["expansion"] = ranked.get("expansion", "")
+                    details["trace"] = ranked.get("trace", [])[: args.limit]
             else:
                 result = Retriever(allowed, dense).compare(args.query)
     selected = result["rankings"][args.method][: args.limit]

@@ -75,10 +75,15 @@ _RULES = {
 }
 
 
+def matches(text: str, topic: str | None) -> tuple[str, ...]:
+    """All channel and intent signals in normalised text, before resolving conflicts."""
+    return tuple(name for name, pattern in _RULES.get(topic, ()) if pattern.search(text))
+
+
 def concepts(query: str, topic: str | None) -> tuple[str, ...]:
     """Emit one lead concept, except when two payment channels conflict."""
     text = normalize(query)
-    found = tuple(name for name, pattern in _RULES.get(topic, ()) if pattern.search(text))
+    found = matches(text, topic)
     # "When" can describe the incident rather than request a deadline.
     if (
         topic == "atm"

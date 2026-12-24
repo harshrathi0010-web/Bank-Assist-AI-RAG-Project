@@ -22,7 +22,13 @@ def weights(ordered: list[str]) -> dict[str, float]:
 
 
 def rank(
-    query: str, passages: tuple[Passage, ...], dense: Callable, *, topic: str | None = None
+    query: str,
+    passages: tuple[Passage, ...],
+    dense: Callable,
+    *,
+    topic: str | None = None,
+    trial: bool = False,
+    explain: bool = False,
 ) -> dict:
     """Rank an already eligible set. Never widen its scope or resolve facts."""
     stop = screen(query)
@@ -34,7 +40,12 @@ def rank(
     items = {p.id: p for p in passages}
     if len(items) != len(passages):
         raise ValueError("Duplicate PDF parent")
-    clues = concepts(query, bounds["topic"])
+    if trial:
+        from .trial import trial_concepts
+
+        clues = trial_concepts(query, bounds["topic"])
+    else:
+        clues = concepts(query, bounds["topic"])
     words = BM25(passages).candidates(expand(query, clues), limit=POOL)
     lexical = [hit.passage.id for hit in words]
     vectors = dense(query, set(items))
@@ -63,7 +74,25 @@ def rank(
         review = "single_candidate"
     elif gap < MIN_GAP:
         review = "close_ranks"
+    details = {}
+    if explain:
+        # Return only controlled terms and scores. Never echo the input string.
+        details["expansion"] = expand("", clues).strip()
+        details["trace"] = [
+            {
+                "source": items[key].source_id,
+                "locator": items[key].section.locator,
+                "vector_rank": vectors.index(key) + 1 if key in dense_votes else None,
+                "keyword_rank": lexical.index(key) + 1 if key in sparse else None,
+                "vector_part": round(DENSE_WEIGHT * dense_votes.get(key, 0), 6),
+                "keyword_part": round((1 - DENSE_WEIGHT) * sparse.get(key, 0), 6),
+                "concept_bonus": FACET_BONUS if key in matched else 0,
+                "total": round(scored[key], 6),
+            }
+            for key in order
+        ]
     return {
+        **details,
         "status": "research_only",
         "order": order,
         "pool": pool,
