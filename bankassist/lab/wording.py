@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from .models import Asset, Model
+from .models import Asset, Model, cpu_session
 
 SMOL = Model(
     "HuggingFaceTB/SmolLM2-135M-Instruct",
@@ -23,7 +23,6 @@ SMOL = Model(
 def choose(root: Path, title: str, openings: tuple[str, str]) -> str:
     """Score exactly one A/B token. Only a fictional topic and the two openings enter the prompt."""
     import numpy as np
-    import onnxruntime as ort
     from tokenizers import Tokenizer
 
     tokenizer_path, network = SMOL.paths(root)
@@ -35,11 +34,7 @@ def choose(root: Path, title: str, openings: tuple[str, str]) -> str:
         "<|im_start|>assistant\n"
     )
     ids = np.array([tokenizer.encode(prompt, add_special_tokens=False).ids], dtype=np.int64)
-    options = ort.SessionOptions()
-    options.intra_op_num_threads = 2
-    session = ort.InferenceSession(
-        str(network), sess_options=options, providers=["CPUExecutionProvider"]
-    )
+    session = cpu_session(str(network))
     feeds = {
         "input_ids": ids,
         "attention_mask": np.ones_like(ids),

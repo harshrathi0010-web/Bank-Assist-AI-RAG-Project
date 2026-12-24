@@ -6,7 +6,7 @@ from pathlib import Path
 from ..collection import write_atomic
 from .fixtures import BY_ID, document_text
 from .lesson import ATM
-from .models import E5, Encoder
+from .models import E5, Encoder, cpu_session
 
 
 def attention(q, k, v):
@@ -41,7 +41,6 @@ def example() -> dict:
 def inspect_layer(root: Path) -> dict:
     """Expose first-layer activations on an in-memory copy. The cached network stays unchanged."""
     import numpy as np
-    import onnxruntime as ort
 
     try:
         import onnx
@@ -69,11 +68,7 @@ def inspect_layer(root: Path) -> dict:
         model.graph.output.append(
             onnx.helper.make_tensor_value_info(name, onnx.TensorProto.FLOAT, [None] * 4)
         )
-    options = ort.SessionOptions()
-    options.intra_op_num_threads = 2
-    session = ort.InferenceSession(
-        model.SerializeToString(), sess_options=options, providers=["CPUExecutionProvider"]
-    )
+    session = cpu_session(model.SerializeToString())
     q, kt, v, weights, context = [a[0] for a in session.run(outputs, inputs)]
     k = kt.swapaxes(-1, -2)
     _, calculated, mixed = attention(q, k, v)

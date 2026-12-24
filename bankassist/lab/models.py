@@ -85,22 +85,32 @@ CROSS = Model(
 )
 
 
+def cpu_session(network: str | bytes):
+    """Require ONNX Runtime's telemetry opt-out before constructing any model session."""
+    import onnxruntime as ort
+
+    try:
+        ort.disable_telemetry_events()
+    except (AttributeError, RuntimeError, OSError, TypeError) as exc:
+        raise ValueError(
+            "Could not disable ONNX Runtime telemetry. Model session cancelled."
+        ) from exc
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 2
+    return ort.InferenceSession(network, sess_options=options, providers=["CPUExecutionProvider"])
+
+
 class Inference:
     """One independent tokenizer and ONNX session per model."""
 
     def __init__(self, root: Path, model: Model, *, download: bool = False):
-        import onnxruntime as ort
         from tokenizers import Tokenizer
 
         tokenizer, network = model.paths(root, download=download)
         self.tokenizer = Tokenizer.from_file(str(tokenizer))
         self.tokenizer.enable_padding(pad_id=self.tokenizer.token_to_id("<pad>"), pad_token="<pad>")
         self.tokenizer.no_truncation()
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 2
-        self.session = ort.InferenceSession(
-            str(network), sess_options=options, providers=["CPUExecutionProvider"]
-        )
+        self.session = cpu_session(str(network))
 
     def _run(self, inputs):
         import numpy as np

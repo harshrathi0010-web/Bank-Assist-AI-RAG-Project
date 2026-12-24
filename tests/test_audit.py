@@ -306,3 +306,41 @@ def test_report_is_bound_to_exact_json_and_private_output_omits_prompts(
     monkeypatch.setattr(audit, "write_atomic", forbidden)
     with pytest.raises(ValueError, match="changed"):
         audit.publish(root, report, {})
+
+
+def test_session_disables_telemetry_before_opening_model(monkeypatch):
+    import sys
+
+    from bankassist.lab.models import cpu_session
+
+    calls = []
+
+    def open_session(network, *, sess_options, providers):
+        assert calls == ["disabled"]
+        assert sess_options.intra_op_num_threads == 2 and providers == ["CPUExecutionProvider"]
+        return network
+
+    ort = SimpleNamespace(
+        disable_telemetry_events=lambda: calls.append("disabled"),
+        SessionOptions=SimpleNamespace,
+        InferenceSession=open_session,
+    )
+    monkeypatch.setitem(sys.modules, "onnxruntime", ort)
+    assert cpu_session(b"fake model") == b"fake model"
+
+
+@pytest.mark.parametrize("missing", [True, False])
+def test_model_creation_stops_if_telemetry_setting_fails(monkeypatch, missing):
+    import sys
+
+    from bankassist.lab.models import cpu_session
+
+    def fail():
+        raise RuntimeError("not supported")
+
+    ort = SimpleNamespace(SessionOptions=forbidden, InferenceSession=forbidden)
+    if not missing:
+        ort.disable_telemetry_events = fail
+    monkeypatch.setitem(sys.modules, "onnxruntime", ort)
+    with pytest.raises(ValueError, match="telemetry"):
+        cpu_session("never-opened")
