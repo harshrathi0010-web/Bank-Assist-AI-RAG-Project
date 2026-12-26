@@ -1,10 +1,21 @@
 # BankAssist AI
 
-**Business requirements and design · Research build · 24 December 2026**
+**Business requirements and design · Research build · 26 December 2026**
 
 BankAssist AI is a proposed assistant for retail banking support executives in India. It helps them handle UPI, ATM and card transaction complaints, fraud reporting and KYC guidance. The executive keeps control of the response.
 
 Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). The local research tools include PDF collection, a read-only catalog API, row and FAQ preparation, visual review and BM25 keyword search. A separate [multilingual lab](phase-2b-flow.md) tests hybrid retrieval and [review drafts](phase-3-plan.md) on fictional examples. There is no live bank connection, deployed application or measured pilot result.
+
+## Audit Phase 4E
+
+Start with [Lesson 14](learning/14-ranking-trace.md) to see how an ATM question becomes a ranked citation. [Phase 4E](phase-4e.md) compares the default vocabulary with an optional trial. With the local Phase 4 index ready, run this in PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m bankassist policy audit
+if ($LASTEXITCODE -eq 0) { Start-Process .\data\local\policy\audit.html }
+```
+
+Review the stress warnings before interpreting the regression scores. Independent labels are still needed.
 
 ## Compare the new evidence ranking
 
@@ -76,6 +87,7 @@ Open [the API explorer](http://127.0.0.1:8000/docs). The local service lists can
 | [Python walkthrough](learning/08-python-in-action.md) | How do the functions, classes and libraries work together? |
 | [Inside a 384-dimensional vector](learning/09-embeddings.md) | How do tokens, attention, pooling and normalization work in our model? |
 | [Self-attention and cosine](learning/10-attention.md) | How do Q, K and V work, and what do the embedding model and local LLM each do? |
+| [Phase 4E audit](phase-4e.md) | Did a vocabulary change help on fresh wording and how do reviewers test it? |
 | [Phase 4D ranking](phase-4d.md) | Which method ranks the intended passage first on an 8 GB development laptop? |
 | [Phase 4C evaluation](phase-4c.md) | Which failure cases were fixed and how do we run an independent review? |
 | [Phase 4B intake](phase-4b.md) | How does a complaint become a question, referral, urgent stop or PDF review? |

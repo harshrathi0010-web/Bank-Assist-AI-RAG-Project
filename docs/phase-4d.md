@@ -8,6 +8,8 @@ In [Phase 4C](phase-4c.md), the executive could ask about the timing of an ATM r
 
 This phase changes which evidence an executive sees first. It keeps the existing PDF index, adds bounded multilingual ranking and measures the effect of filtering separately. The goal is to reduce time spent opening unrelated passages without bypassing the intake checks.
 
+[Phase 4E](phase-4e.md) adds optional ranking explanations, runs a separate vocabulary trial and treats the 48 additional versions below as development data. [Lesson 14](learning/14-ranking-trace.md) traces the Python execution order.
+
 ## Decision for the 8 GB laptop
 
 Use the cached multilingual E5 model and BM25 with a small vocabulary as the default. The CPU already runs E5. A second neural model scored fewer first hits on both sets and increased latency in this comparison. Keep the cross-encoder for offline experiments. Ollama, Qwen, a GPU, a new vector database and a new model download are unnecessary for the default path if the Phase 4C environment is intact.
