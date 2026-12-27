@@ -34,6 +34,8 @@ A failed Qwen attempt exits with code 1 even when a fixed draft is available. An
 
 ## Run a blind comparison
 
+[Optional feedback](phase-5b.md) is available after the five choices. To reopen an existing JSON report without repeating inference, use `lab feedback --language hinglish` for the Hinglish example.
+
 ```powershell
 & $py -m bankassist lab evaluate-qwen --language hinglish
 if ($LASTEXITCODE -eq 0) {
@@ -44,7 +46,7 @@ if ($LASTEXITCODE -eq 0) {
 Choose `en` or `hi` to repeat in English or Hindi and change the report filename accordingly. Each run checks five stops before requesting five drafts, one at a time. It stops on the first failed check. A failed run can leave a previous report in place. Check the completion time. Only the HTML and JSON for that language are replaced on a successful run.
 
 1. Read the situation and both replies. Pick A, B, Equal or Neither. The page randomises which side holds the original.
-2. After five votes, inspect the identities, source references and round-trip times. The page keeps votes in memory. Refreshing clears them.
+2. After five votes, inspect the identities, source references and round-trip times. The page keeps votes in memory. Download feedback before refreshing if you want to keep a copy.
 3. Look for repetition, a less natural translation or an abrupt tone. For each “Neither”, write down what the support executive still needs. A preference on five exercises cannot establish a release decision. If a template reads just as well, consider the added waiting time.
 
 | Command argument | Expected outcome | Ollama calls |
