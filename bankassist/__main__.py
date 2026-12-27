@@ -35,6 +35,18 @@ def main(argv: list[str] | None = None) -> int:
         choices=("executive", "reviewer"),
         help="Open a private role link in your default browser (default: executive)",
     )
+    platform = commands.add_parser("platform", help="Run the local complaint platform")
+    platform.add_argument("--port", type=int, default=8020)
+    platform.add_argument(
+        "--open",
+        dest="open_role",
+        nargs="?",
+        const="customer",
+        choices=("customer", "customer2", "executive", "executive2", "admin", "all"),
+    )
+    platform.add_argument(
+        "--qwen", action="store_true", help="Enable optional executive wording via local Ollama"
+    )
     research.register(commands)
     lab.register(commands)
     policy.register(commands)
@@ -51,8 +63,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{args.command} failed: {exc}", file=sys.stderr)
             return 1
 
-    if args.command in ("serve", "desk") and not 1 <= args.port <= 65535:
+    if args.command in ("serve", "desk", "platform") and not 1 <= args.port <= 65535:
         parser.error("Port must be between 1 and 65535")
+
+    if args.command == "platform":
+        from . import platform as portal
+
+        portal.serve(args.port, args.open_role, qwen=args.qwen)
+        return 0
 
     if args.command == "desk":
         from .desk import serve

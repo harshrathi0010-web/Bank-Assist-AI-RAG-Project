@@ -1,8 +1,17 @@
-# Phase 6A · One backend for the support desk
+# Phase 6A · Complaint platform and backend integration
 
-**Status** · Planned on 27 December 2026. The interfaces below are proposals. [Phase 5C](phase-5c.md) is the implementation baseline.
+**Updated 27 December 2026** · The [first three-role platform](phase-6a-platform.md) is available on `phase-6a-platform`. The original desk integration plan below is retained for future work. Its proposed endpoints and acceptance checks are separate from the working [platform API](phase-6a-platform.md#local-api-and-checks).
 
-## What should work when we finish?
+## Delivered and next
+
+- [x] Customer intake, a private complaint history, follow-up facts, escalation, reopening and feedback.
+- [x] Executive assignment, evidence-linked suggestions, optional restricted Qwen wording and explicit posting of reviewed updates.
+- [x] Admin controls for two training executives and five fixed documents, escalation handling and basic analytics.
+- [x] Local SQLite history, session isolation, retry safeguards and checks for obsolete updates.
+- [ ] Connect the Phase 5C research workflow to an internal role after validating the contracts below. Keep candidate PDFs separate from customer wording.
+- [ ] Design account provisioning, approved document workflows and protected persistent storage before any network-accessible pilot.
+
+## Original desk integration plan
 
 An executive opens one local web app, enters a fictional complaint and confirms missing facts. The same server handles the next turn, retrieves eligible evidence and returns a result the screen can display. An urgent report still works while search is busy. A policy reviewer can inspect the exact passage and conditions. A candidate PDF cannot be turned into an approved reply. The current browser desk should work throughout migration.
 
@@ -58,4 +67,4 @@ Return 401 for an expired session, 403 for the wrong role, 409 for a replaced tu
 - [ ] Verify that an emergency turn cannot queue behind inference. Confirm that a source withdrawal invalidates review and copy. Inspect test logs and exported diagnostics for sensitive values. Add a network-isolated CI check for the model runtime and record denied outbound attempts. Confirm that the optional local model adapter only uses the configured loopback service.
 - [ ] Document the API contract, how to run it and how to revert to the existing local desk. Keep the trained model optional and validate template-only operation.
 
-The 6A milestone ends at a tested local integration. [Independent evaluation](acceptance-tests.md), source approval, authentication, persistence, a new frontend, containers and cloud deployment have separate release decisions. No step in this roadmap grants a pilot or authority to send banking advice.
+The 6A milestone ends at a tested local integration. [Independent evaluation](acceptance-tests.md), source approval, production authentication and storage, containers and cloud deployment have separate release decisions. No step in this roadmap grants a pilot or authority to send banking advice.

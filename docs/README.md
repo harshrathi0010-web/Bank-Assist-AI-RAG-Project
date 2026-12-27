@@ -2,7 +2,19 @@
 
 **Business requirements and design · Research build · 27 December 2026**
 
-BankAssist AI is a proposed assistant for retail banking support executives in India. It helps them handle UPI, ATM and card transaction complaints, fraud reporting and KYC guidance. The executive keeps control of the response.
+BankAssist AI is a local training platform for banking support in India. Customers can raise fictional complaints and track them in **My Complaints**. Executives review evidence and send updates. Admins manage escalations, team availability, handbook entries and analytics.
+
+## Open the three workspaces
+
+After the one-time setup with `py -3.12 scripts\setup.py`, run the following command in PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m bankassist platform --open all
+```
+
+Follow the [Phase 6A walkthrough](phase-6a-platform.md) to try an ATM complaint, inspect a suggested update, reopen a ticket and review the rating. Use invented details only. Keep role links private. No live complaint is filed with a bank.
+
+## Research tools
 
 Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). The local research tools include PDF collection, a read-only catalog API, row and FAQ preparation, visual review and BM25 keyword search. A separate [multilingual lab](phase-2b-flow.md) tests hybrid retrieval and [review drafts](phase-3-plan.md) on fictional examples. There is no live bank connection, deployed application or measured pilot result.
 
@@ -10,7 +22,7 @@ Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.p
 
 [Phase 5C](phase-5c.md) adds multilingual incident checks, an optional ATM ranking trial and a review panel that shows the exact extracted passage with its conditions. Run `python -m bankassist policy audit --intent` in the prepared lab environment with the desk closed. The new report is `data/local/policy/intent-audit.html`.
 
-The [Phase 6A roadmap](phase-6a-roadmap.md) explains how to connect the local catalog, intake, synthetic drafting and feedback APIs behind one application. Implementation starts with response contracts.
+The [Phase 6A roadmap](phase-6a-roadmap.md) explains how to connect the local catalog, intake, synthetic drafting and feedback APIs behind one application. The separate PDF tools remain for internal research.
 
 ## Measure the wait for a draft
 
