@@ -64,6 +64,13 @@ URGENT = {
 }
 
 
+def locked_step(key: str, language: Language) -> str:
+    """Use the same training action in both the desk and the optional wording experiment."""
+    if language == "en":
+        return RULES[key].step
+    return STEPS[key][0 if language == "hi" else 1]
+
+
 def render(result: dict, language: Language, opening: str) -> str | None:
     """Only prewritten clauses can appear in the training copy."""
     route, notes = result["route"], result["review"]
@@ -77,7 +84,7 @@ def render(result: dict, language: Language, opening: str) -> str | None:
     if route != "guide" or not notes["evidence"].get("handbook"):
         raise ValueError("Evidence is required")
     key = notes["top_match"]
-    step = RULES[key].step if language == "en" else STEPS[key][variant]
+    step = locked_step(key, language)
     empathetic = opening == "empathetic" or (
         opening == "local" and notes["wording"] == "local_choice_B"
     )
