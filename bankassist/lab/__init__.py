@@ -27,8 +27,20 @@ def register(commands) -> None:
     qwen.add_argument("--baseline", action="store_true", help="Run without contacting Ollama")
     compare = actions.add_parser("evaluate-qwen", help="Compare five drafts and five control cases")
     compare.add_argument("--language", choices=get_args(intake.Language), default="en")
+    compare.add_argument(
+        "--reuse", action="store_true", help="Share one E5 session and try brief Qwen reuse"
+    )
+    bench = actions.add_parser(
+        "benchmark-qwen", help="Compare separate and shared local model runs"
+    )
+    bench.add_argument("--language", choices=get_args(intake.Language), default="en")
+    bench.add_argument(
+        "--retrieval-only", action="store_true", help="Time E5 offline without Ollama"
+    )
+    bench.add_argument("--reverse", action="store_true", help="Run the shared treatment first")
     feedback = actions.add_parser("feedback", help="Reopen a saved Qwen run for offline feedback")
     feedback.add_argument("--language", choices=get_args(intake.Language), default="en")
+    feedback.add_argument("--reuse", action="store_true", help="Open the shared-session report")
     actions.add_parser("setup", help="Fetch about 271 MB of model assets and index the fixtures")
     actions.add_parser("setup-draft", help="Fetch the optional 139 MB local greeting selector")
     draft = actions.add_parser("draft", help="Prepare a human-review draft for a fictional case")
@@ -85,10 +97,14 @@ def _retrieve(query: str) -> dict:
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.action == "benchmark-qwen" or (args.action == "evaluate-qwen" and args.reuse):
+        from . import performance
+
+        return performance.run(args, _retrieve, _experiment, ROOT)
     if args.action == "feedback":
         from .qwen import reopen
 
-        return reopen(args.language, ROOT)
+        return reopen(args.language, ROOT, reuse=args.reuse)
     if args.action in ("qwen", "evaluate-qwen"):
         from . import qwen
 

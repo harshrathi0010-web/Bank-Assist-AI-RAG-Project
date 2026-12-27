@@ -5,6 +5,7 @@ from http.client import HTTPConnection, HTTPException
 
 MODEL = "qwen2.5:3b"
 MAX_BYTES = 16_384
+REUSE_WINDOW = "15s"
 
 
 class Unavailable(Exception):
@@ -59,7 +60,33 @@ def _post(payload: dict) -> bytes:
         conn.close()
 
 
-def compose(topic: str, language: str, step: str, patterns: tuple[str, ...]) -> str:
+def _timings(result: dict) -> dict:
+    """Read only numeric counters. Older servers can omit any of these fields."""
+
+    def counter(name):
+        value = result.get(name)
+        return value if type(value) is int and 0 <= value <= 2**63 - 1 else None
+
+    stats = {}
+    for name in ("total", "load", "prompt_eval", "eval"):
+        ns = counter(f"{name}_duration")
+        stats[f"{name}_ms"] = round(ns / 1_000_000, 3) if ns is not None else None
+    stats["prompt_tokens"] = counter("prompt_eval_count")
+    tokens, ns = counter("eval_count"), counter("eval_duration")
+    stats["output_tokens"] = tokens
+    stats["tokens_per_second"] = round(tokens * 1e9 / ns, 2) if ns and tokens else None
+    return stats
+
+
+def compose(
+    topic: str,
+    language: str,
+    step: str,
+    patterns: tuple[str, ...],
+    *,
+    reuse: bool = False,
+    timings: dict | None = None,
+) -> str:
     """Constrain decoding and validate independently. Only the caller's strings can return."""
     schema = {
         "type": "object",
@@ -93,7 +120,7 @@ def compose(topic: str, language: str, step: str, patterns: tuple[str, ...]) -> 
         ],
         "format": schema,
         "stream": False,
-        "keep_alive": 0,
+        "keep_alive": REUSE_WINDOW if reuse else 0,
         "options": {"temperature": 0, "num_ctx": 1024, "num_predict": 96, "num_thread": 2},
     }
     try:
@@ -113,6 +140,8 @@ def compose(topic: str, language: str, step: str, patterns: tuple[str, ...]) -> 
         plan = _object(message["content"])
         for pattern in patterns:
             if plan == {"reply": pattern}:
+                if timings is not None:
+                    timings.update(_timings(result))
                 return pattern
         raise Unavailable("unapproved_wording")
     except (ValueError, RecursionError):

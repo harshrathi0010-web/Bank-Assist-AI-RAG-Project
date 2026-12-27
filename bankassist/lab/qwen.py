@@ -7,7 +7,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
-from typing import get_args
+from typing import NamedTuple, get_args
 
 from ..collection import json_bytes, write_atomic
 from ..desk.templates import GREETING, locked_step, render
@@ -64,6 +64,13 @@ def _patterns(key: str, language: Language) -> tuple[str, ...]:
     return (f"{context} [STEP]", f"{GREETING[language][1]} [STEP]", "[STEP]")
 
 
+class Wording(NamedTuple):
+    title: str
+    language: Language
+    step: str
+    patterns: tuple[str, ...]
+
+
 def prepare(
     case: str,
     language: Language,
@@ -72,6 +79,20 @@ def prepare(
     urgent: bool = False,
     baseline: bool = False,
 ) -> dict:
+    row, request = stage(case, language, retrieve, urgent=urgent)
+    if baseline or request is None:
+        return row
+    return apply_wording(row, request)
+
+
+def stage(
+    case: str,
+    language: Language,
+    retrieve: Callable[[str], dict],
+    *,
+    urgent: bool = False,
+) -> tuple[dict, Wording | None]:
+    """Finish intake and evidence verification before optional model work."""
     form = FORMS[case].model_copy(update={"language": language, "urgent": urgent})
     result = assess(form, retrieve)
     fixed = render(result, language, "standard")
@@ -91,25 +112,28 @@ def prepare(
         "model": None,
     }
     if result["route"] != "guide":
-        return row
+        return row, None
     # assess has checked the top hit, confirmed facts, edition, fingerprint and applicability.
     key = notes["top_match"]
     evidence = notes["evidence"]
     row["source"] = evidence["handbook"]["reference"]
-    if baseline:
-        row["qwen_status"] = "baseline"
-        return row
+    row["qwen_status"] = "baseline"
+    return row, Wording(
+        evidence["title"], language, locked_step(key, language), _patterns(key, language)
+    )
 
-    step = locked_step(key, language)
-    patterns = _patterns(key, language)
+
+def apply_wording(baseline: dict, request: Wording, *, choose: Callable | None = None) -> dict:
+    """Copy the baseline so benchmark methods cannot affect each other's input."""
+    row = baseline.copy()
     row["model"] = ollama.MODEL
     start = perf_counter()
     try:
-        pattern = ollama.compose(evidence["title"], language, step, patterns)
+        pattern = (choose or ollama.compose)(*request)
         # The final draft cannot include any unvalidated text from the HTTP response.
-        if pattern not in patterns or pattern.count("[STEP]") != 1:
+        if pattern not in request.patterns or pattern.count("[STEP]") != 1:
             raise ollama.Unavailable("unapproved_wording")
-        row["draft"] = pattern.replace("[STEP]", step)
+        row["draft"] = pattern.replace("[STEP]", request.step)
         row["qwen_status"] = "used"
     except ollama.Unavailable as exc:
         row["qwen_status"] = "fallback"
@@ -170,6 +194,14 @@ def evaluate(language: Language, retrieve: Callable, root: Path) -> int:
             return 1
         rows.append(row)
 
+    return publish(language, rows, root)
+
+
+def _stem(language: Language, reuse: bool) -> str:
+    return f"qwen-reuse-{language}" if reuse else f"qwen-{language}"
+
+
+def publish(language: Language, rows: list[dict], root: Path, *, reuse: bool = False) -> int:
     from .qwen_report import comparison
 
     report = {
@@ -180,7 +212,8 @@ def evaluate(language: Language, retrieve: Callable, root: Path) -> int:
         "quality_reviewed": False,
         "rows": rows,
     }
-    stem = root / f"qwen-{language}"
+    _validate_saved(report, language)
+    stem = root / _stem(language, reuse)
     write_atomic(stem.with_suffix(".json"), json_bytes(report))
     write_atomic(stem.with_suffix(".html"), comparison(report))
     print(f"5 model drafts, 5 skips. Review wording in data/local/lab/{stem.name}.html")
@@ -244,14 +277,15 @@ def _no_search(_query: str) -> dict:
     raise ValueError("A control unexpectedly requested retrieval")
 
 
-def reopen(language: Language, root: Path) -> int:
+def reopen(language: Language, root: Path, *, reuse: bool = False) -> int:
     """Leave the original JSON and HTML intact, including a dashboard open in another tab."""
     from .qwen_report import comparison
 
-    path = root / f"qwen-{language}.json"
+    path = root / f"{_stem(language, reuse)}.json"
     if not path.is_file():
+        mode = " --reuse" if reuse else ""
         raise ValueError(
-            f"Missing {path.name}. Run 'lab evaluate-qwen --language {language}' first."
+            f"Missing {path.name}. Run 'lab evaluate-qwen --language {language}{mode}' first."
         )
     with path.open("rb") as source:
         raw = source.read(65537)
@@ -264,7 +298,8 @@ def reopen(language: Language, root: Path) -> int:
         raise ValueError(
             "Unexpected saved comparison. Check the language and training version."
         ) from None
-    output = root / f"qwen-feedback-{language}.html"
+    suffix = f"reuse-{language}" if reuse else language
+    output = root / f"qwen-feedback-{suffix}.html"
     write_atomic(output, comparison(report))
     print(f"Open data/local/lab/{output.name}. Earlier browser votes are not in the saved run.")
     return 0
