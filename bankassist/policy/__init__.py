@@ -41,6 +41,9 @@ def register(commands) -> None:
     audit = actions.add_parser(
         "audit", help="Compare frozen 4D and trial ranking on the same questions"
     )
+    audit.add_argument(
+        "--intent", action="store_true", help="Compare Phase 4D with the 5C intent trial"
+    )
     mode = audit.add_mutually_exclusive_group()
     mode.add_argument("--kit", action="store_true", help="Create a blank local reviewer sheet")
     mode.add_argument(
@@ -93,10 +96,14 @@ def register(commands) -> None:
         help="Restrict to a confirmed payment channel",
     )
     search.add_argument(
-        "--method", choices=("bm25", "vector", "hybrid", "ranked", "trial"), default="ranked"
+        "--method",
+        choices=("bm25", "vector", "hybrid", "ranked", "trial", "intent"),
+        default="ranked",
     )
     search.add_argument(
-        "--explain", action="store_true", help="Show rank contributions for ranked or trial hits"
+        "--explain",
+        action="store_true",
+        help="Show rank contributions for ranked, trial or intent hits",
     )
     search.add_argument("--limit", type=int, choices=range(1, 6), default=3)
     search.add_argument(
@@ -255,8 +262,8 @@ def run(args: argparse.Namespace) -> int:
         )
     filters = {}
     if args.action == "search":
-        if args.explain and args.method not in ("ranked", "trial"):
-            raise ValueError("--explain requires ranked or trial search")
+        if args.explain and args.method not in ("ranked", "trial", "intent"):
+            raise ValueError("--explain requires ranked, trial or intent search")
         reason = screen(args.query)
         if reason:
             show(stopped(reason))
@@ -306,7 +313,7 @@ def run(args: argparse.Namespace) -> int:
             from .index import dense_search
             from .ranking import POOL, rank
 
-            wide = not evaluation and args.method in ("ranked", "trial")
+            wide = not evaluation and args.method in ("ranked", "trial", "intent")
 
             dense = dense_search(db, snap, encoder, limit=POOL if wide else 5)
             if evaluation:
@@ -318,6 +325,7 @@ def run(args: argparse.Namespace) -> int:
                     dense,
                     topic=filters["topic"],
                     trial=args.method == "trial",
+                    intent_aware=args.method == "intent",
                     explain=args.explain,
                 )
                 result = {"rankings": {args.method: ranked["order"]}}

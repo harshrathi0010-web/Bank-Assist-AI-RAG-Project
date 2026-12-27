@@ -12,6 +12,7 @@ from .suite import (
     canonical,
     development_prompts,
     diagnostic_rows,
+    first_turn_rows,
     load_suite,
     parse,
     probe_rows,
@@ -98,6 +99,7 @@ def reviewed(paths, resolve=None):
     known = development_prompts() | {
         canonical(q) for c in (*public.cases, *public.controls) for q in c.prompts
     }
+    known.update(canonical(q) for row in first_turn_rows() for q in row[2:])
     known.update(canonical(q) for row in diagnostic_rows() + probe_rows() for q in row[3:])
     disputes = set()
     for key in IDS:

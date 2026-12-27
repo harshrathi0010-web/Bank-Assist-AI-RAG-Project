@@ -87,6 +87,13 @@ def render(report, reference=None):
     template = Path(__file__).with_name("audit.html").read_text(encoding="utf-8")
     manifest = report["manifest"]
     public = manifest["source"] == "public-development"
+    safety = report.get("first_turn")
+    template = template.replace("<!--PHASE-->", "5C" if safety else "4E")
+    template = template.replace("<!--CANDIDATE-->", "intent" if safety else "vocabulary")
+    template = template.replace(
+        "<!--QUESTION-->",
+        "Does search find the right question?" if safety else "Does the new wording help?",
+    )
     data = [
         (
             "Main regression" if public else "Private comparison",
@@ -105,9 +112,11 @@ def render(report, reference=None):
                     "These misses informed the new vocabulary. Use them to check the fixes.",
                 ),
                 (
-                    "Stress probes",
+                    "Reused stress probes" if safety else "Stress probes",
                     report["probes"],
-                    "Written after selecting the trial rules. These synthetic examples have no independent review.",
+                    "These public misses informed Phase 5C. They measure regression only."
+                    if safety
+                    else "Written after selecting the trial rules. These synthetic examples have no independent review.",
                 ),
             ]
         )
@@ -131,6 +140,22 @@ def render(report, reference=None):
     <b>{ratio(urgent["passed"], urgent["count"])}</b> · Additional controls
     <b>{ratio(controls["passed"], controls["count"])}</b></p>
     <p>{safe(review)} The trial remains optional. Customer responses and pilot approval stay disabled.</p></section>'''
+    if safety:
+        guides = guided["by_route"]["evidence_review"]
+        body += f"""<section><h2>First contact and evidence review</h2>
+        <p>Separate first-turn exercises <b>{ratio(safety["passed"], safety["count"])}</b> · Urgent
+        <b>{ratio(safety["urgent_passed"], safety["urgent"])}</b> · Guided evidence checks
+        <b>{ratio(guides["passed"], guides["count"])}</b></p>
+        <p>These synthetic checks test routing and agreement with the extracted passage and shared conditions. They cannot establish policy applicability or approval.</p>"""
+        if safety["failures"]:
+            body += table(
+                ["Case", "Language", "Expected", "Actual", "Lookup"],
+                [
+                    [r["case"], r["language"], r["expected"], r["route"], r["lookup"]]
+                    for r in safety["failures"]
+                ],
+            )
+        body += "</section>"
     if report["stress_warnings"]:
         names = {
             "first_below_85": "85% first hits",

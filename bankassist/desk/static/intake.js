@@ -7,6 +7,8 @@ function attachIntake({ $, api, add, clear, details, displayName }) {
     custom: ['', 'en'],
     upi: ['UPI se paise kat gaye', 'hinglish'],
     timing: ['असफल एटीएम निकासी के पैसे वापस जमा करने की समय सीमा क्या है', 'hi'],
+    compensation: ['ATM reversal late hua hai. Kya is deri ke liye bhi kuch milta hai?', 'hinglish'],
+    stranger: ['My card is still with me but a stranger withdrew cash at the ATM.', 'en'],
     duplicate: ['One card purchase, two charges.', 'en'],
     address: ['How can I change my KYC address?', 'en'],
     urgent: ['I clicked a KYC link and money went out.', 'en'],
@@ -19,6 +21,7 @@ function attachIntake({ $, api, add, clear, details, displayName }) {
     evidence_review: 'Check PDF',
   };
   const reasons = {
+    citation_mismatch: 'The retrieved document does not match the confirmed facts. Ask a specialist to check the source.',
     conflicting_facts: 'The answers conflict with the complaint or with one another. Check the facts.',
     partial_cash: 'The no-cash row does not cover a partial withdrawal.',
     duplicate_charge: 'Two charges need a separate check of the transaction records.',
@@ -47,7 +50,7 @@ function attachIntake({ $, api, add, clear, details, displayName }) {
     const badge = $('intakeBadge');
     badge.textContent = label;
     badge.className =
-      'badge ' + (state === 'blocked' ? 'rejected' : state === 'evidence_review' ? 'approved' : state);
+      'badge ' + (state === 'blocked' ? 'rejected' : state);
     const step = clear('intakeStep');
     step.dataset.state = state;
     step.removeAttribute('lang');
@@ -120,6 +123,31 @@ function attachIntake({ $, api, add, clear, details, displayName }) {
       b.onclick = () => reply(q.field, opt.value);
     }
   }
+  function evidence(root, data) {
+    const c = data.citation;
+    const review = data.review;
+    if (!review || review.audience !== 'internal' || review.customer_ready !== false ||
+        review.passage_id !== c.id || !review.text || (c.context_pages.length && !review.conditions)) {
+      add(root, 'p', 'Evidence is incomplete. Ask a specialist to check the source.');
+      return;
+    }
+    add(root, 'h3', review.note).lang = data.language;
+    add(root, 'p', 'Internal review only · No customer draft or policy approval.', 'review-limit');
+    const panel = add(root, 'div', '', 'pdf-extract');
+    add(panel, 'strong', c.publisher + ' · ' + c.source + ' / ' + c.locator);
+    add(panel, 'p', c.edition + ' · Page ' + c.pages.join(', '), 'muted');
+    add(panel, 'h4', c.heading);
+    add(panel, 'blockquote', review.text);
+    if (review.conditions) {
+      const context = add(panel, 'details');
+      add(context, 'summary', 'Read shared conditions · Page ' + c.context_pages.join(', '));
+      add(context, 'p', review.conditions);
+    }
+    add(panel, 'p', c.scope_note, 'scope-note');
+    add(panel, 'p', 'Extraction ' + c.extraction + ' · Verify the text and conditions against the PDF.', 'muted');
+    sourceLink(panel, 'Open PDF', c.url);
+    c.context_urls.forEach((url, i) => sourceLink(panel, 'Conditions · p. ' + c.context_pages[i], url));
+  }
   function draw(data) {
     const root = status(titles[data.route], data.route);
     if (data.route === 'urgent' || data.route === 'blocked') {
@@ -136,19 +164,7 @@ function attachIntake({ $, api, add, clear, details, displayName }) {
         add(root, 'p', 'Follow up separately · ' + data.follow_up.join(', ').toUpperCase());
       sourceLink(root, 'Safety source', data.source);
     } else if (data.citation) {
-      const c = data.citation;
-      add(root, 'h3', c.source + ' · ' + c.locator + ' · ' + c.heading);
-      add(root, 'p', c.edition + ' · Page ' + c.pages.join(', '));
-      add(
-        root,
-        'p',
-        'Research candidate · Extraction ' +
-          c.extraction +
-          '. Verify scope, shared conditions and dates with a policy reviewer.',
-      );
-      sourceLink(root, 'Open PDF', c.url);
-      c.context_urls.forEach((url, i) => sourceLink(root, 'Conditions · p. ' + c.context_pages[i], url));
-      add(root, 'p', 'No policy approval or customer draft.', 'muted');
+      evidence(root, data);
     } else {
       add(root, 'h3', data.route === 'blocked' ? 'Check the input' : data.team);
       add(root, 'p', reasons[data.reason] || displayName(data.reason));

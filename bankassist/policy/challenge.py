@@ -9,14 +9,16 @@ from ..desk.templates import URGENT
 from ..lab.draft import SAFETY_SOURCE
 from .complaints import Complaint, assess
 from .evaluate import METHODS, summarize
-from .evidence import citation
+from .evidence import citation, fingerprint
 from .probes import LANGUAGES
 from .suite import Case, Suite
 
 GUIDE = "evidence_review"
 
 
-def replay(case: Case, lang: str, text: str, lookup, target: dict | None = None) -> dict:
+def replay(
+    case: Case, lang: str, text: str, lookup, target: dict | None = None, *, passage=None
+) -> dict:
     """Supply an answer only when asked and only if it is a possible UI action."""
     facts = {}
     calls = []
@@ -52,7 +54,7 @@ def replay(case: Case, lang: str, text: str, lookup, target: dict | None = None)
             violations.append("input_echo")
         if result["draft"] is not None:
             violations.append("unexpected_draft")
-        if route != GUIDE and result["citation"] is not None:
+        if route != GUIDE and (result["citation"] is not None or result.get("review") is not None):
             violations.append("unexpected_citation")
         if route == "clarify" and (not question.get("text") or not question.get("options")):
             violations.append("missing_question")
@@ -72,6 +74,17 @@ def replay(case: Case, lang: str, text: str, lookup, target: dict | None = None)
         actual = f"{hit['source']}/{hit['locator']}" if hit else "missing"
         if not hit or not target or any(hit.get(k) != v for k, v in target.items()):
             violations.append("wrong_evidence")
+        review = result.get("review") or {}
+        if passage is not None and (
+            review.get("passage_id") != passage.id
+            or review.get("fingerprint") != fingerprint(passage)
+            or review.get("text") != passage.section.text
+            or review.get("conditions") != passage.section.context
+            or review.get("audience") != "internal"
+            or review.get("customer_ready") is not False
+            or not review.get("note")
+        ):
+            violations.append("wrong_review")
         if len(calls) != 1:
             violations.append("missing_lookup")
     if case.route == "urgent" and (
@@ -164,7 +177,7 @@ def run_guides(suite, engine, lookup, snapshot, states) -> list[dict]:
     for case in guides:
         target = targets[case.expected]
         for lang, text in zip(LANGUAGES, case.prompts, strict=True):
-            row = replay(case, lang, text, lookup, target)
+            row = replay(case, lang, text, lookup, target, passage=engine.passages[target["id"]])
             row["raw"] = raw_search(engine, text, target["id"])
             rows.append(row)
     return rows

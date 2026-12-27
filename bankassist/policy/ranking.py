@@ -28,6 +28,7 @@ def rank(
     *,
     topic: str | None = None,
     trial: bool = False,
+    intent_aware: bool = False,
     explain: bool = False,
 ) -> dict:
     """Rank an already eligible set. Never widen its scope or resolve facts."""
@@ -40,7 +41,11 @@ def rank(
     items = {p.id: p for p in passages}
     if len(items) != len(passages):
         raise ValueError("Duplicate PDF parent")
-    if trial:
+    if intent_aware:
+        from .intent import intent_concepts
+
+        clues = intent_concepts(query, bounds["topic"])
+    elif trial:
         from .trial import trial_concepts
 
         clues = trial_concepts(query, bounds["topic"])

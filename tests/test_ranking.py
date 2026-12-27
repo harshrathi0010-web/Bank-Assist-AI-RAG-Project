@@ -156,7 +156,7 @@ def test_lookup_only_uses_controlled_phrase_and_rechecks_review(tmp_path, monkey
         return sorted(allowed)
 
     search = lookup.make_lookup(tmp_path, snap, dense)
-    assert search("timing")["locator"] == "Q20"
+    assert search("timing").passage.section.locator == "Q20"
     assert search("timing", checked_only=True) is None
     withdrawn = {evidence.fingerprint(timing): "withdrawn"}
     monkeypatch.setattr(lookup, "decisions", lambda *_: withdrawn)

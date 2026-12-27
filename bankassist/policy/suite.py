@@ -113,6 +113,17 @@ PROBES = ROOT / "evaluation" / "phase4e" / "probes.psv"
 PROBE_REVISION = "32cff4d53397caef1ebbdd215b9df0b0718b260df2d0908ca7f78727b196257a"
 
 
+FIRST_TURN = ROOT / "evaluation" / "phase5c" / "first_turn.psv"
+FIRST_TURN_REVISION = "b8fabfd49725130fbe7c4039bfaff2d0c343423c4b8c0f8efc7f05750093a38e"
+
+
+def first_turn_rows():
+    raw = read_sheet(FIRST_TURN)
+    if digest(raw) != FIRST_TURN_REVISION:
+        raise ValueError("Unexpected change to the Phase 5C safety set")
+    return [line.split("|") for line in raw.splitlines()[1:]]
+
+
 def probe_rows():
     raw = read_sheet(PROBES)
     if digest(raw) != PROBE_REVISION:
@@ -154,6 +165,7 @@ def load_suite(ballots: list[Path] | None = None) -> Suite:
             raise ValueError("Reviewer files differ. Resolve wording and label differences first.")
         excluded.update(canonical(q) for c in cases for q in c.prompts)
         excluded.update(canonical(q) for row in diagnostic_rows() + probe_rows() for q in row[3:])
+        excluded.update(canonical(q) for row in first_turn_rows() for q in row[2:])
         cases = parse(left, profiles, excluded)
         revision = digest([left, labels, extra])
     return Suite(revision, cases, controls, bool(ballots))

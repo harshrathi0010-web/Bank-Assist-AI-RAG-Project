@@ -251,7 +251,8 @@ def test_lookups_cannot_fall_back_to_another_row(monkeypatch, tmp_path):
         assert run("timing", checked_only=True) is None
         assert queries == []
         result = run("timing")
-        assert result["rank"] == 2 and result["locator"] == "Q20"
+        assert result.rank == 2 and result.passage.section.locator == "Q20"
+        assert result.revision == evidence.fingerprint(timing)
         evidence.record(tmp_path / "policy", timing, evidence.fingerprint(timing), "withdrawn")
         assert run("timing") is None
         assert queries == [REQUESTS["timing"].query] * 2

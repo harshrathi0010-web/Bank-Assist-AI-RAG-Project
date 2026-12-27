@@ -22,6 +22,30 @@ _COMPROMISE = re.compile(
     r"चोरी (?:हुए|हुआ|की)|chori (?:hua|hue|ki)|पहचान चोरी|रिमोट एक्सेस|"
     r"धोख|ठग|dhokh|thag li|(?:share (?:my |your )?screen|screen share|स्क्रीन साझा)"
 )
+# A second actor must be tied to the act. Directions to an ATM or assistance
+# locating a machine alone must not count as an unrecognised withdrawal.
+_OTHER_WITHDRAWAL = re.compile(
+    r"\b(?:stranger|some(?:body|one) else|unknown (?:person|man|woman)) "
+    r"(?:(?:has|had|just) ){0,2}(?:(?:withdrew|withdrawn|took(?: out)?) "
+    r"(?:(?:my|the|some) )?(?:cash|money|funds)|made (?:an? )?(?:atm )?withdrawal)\b|"
+    r"(?:अजनबी|किसी और|अनजान व्यक्ति) ने (?:मेरे खाते से )?(?:एटीएम से )?"
+    r"(?:पैसे|नकद|रकम|कैश) निकाल|"
+    r"\b(?:kisi aur|ajnabi|kisi anjaan) ne (?:mere (?:account|kha+te) se )?"
+    r"(?:atm se )?(?:cash|paise|paisa|rupay) nika+l"
+)
+_UNRECOGNISED = re.compile(
+    r"\bwithout (?:my |our )?(?:approval(?! slip\b)|authori[sz]ation)\b|"
+    r"\b(?:could not|couldn['’]t|unable to) recogni[sz]e\b.{0,24}"
+    r"\b(?:charge|payment|transaction|withdrawal|transfer|debit)\b|"
+    r"(?:भुगतान|लेनदेन|ट्रांजैक्शन|निकासी)(?: को)? (?:मैं )?नहीं पहचान|"
+    r"\b(?:payment|transaction|debit|withdrawal) (?:ko )?(?:mujhe |main )?"
+    r"(?:pehcha+n (?:mein|me) (?:nahi|nhi)|(?:nahi|nhi) pehcha+n)"
+)
+_DISCLOSURE = re.compile(
+    r"\b(?:read (?:out|aloud) |told .{1,22}? |gave .{1,22}? )(?:my |the |an? )?(?:otp|pin|password|cvv)\b|"
+    r"(?:ओटीपी|पिन|पासवर्ड|सीवीवी) (?:पढ़कर |पढ़ कर )?सुनाया|"
+    r"\b(?:otp|pin|password|cvv) (?:padh ?kar |padh ?ke )?suna (?:diya|dia)\b"
+)
 _EXPOSURE = re.compile(
     r"(?:otp|pin|password|cvv|ओटीपी|पिन|पासवर्ड|सीवीवी).{0,25}"
     r"(?:ma+ng|dekh li|bata di|bhej di|बताया|बता दी|बता दि|देख लि|मांगा|माँगा|भेज दि)|"
@@ -30,4 +54,5 @@ _EXPOSURE = re.compile(
 
 
 def incident_signal(text: str) -> bool:
-    return any(rule.search(text) for rule in (_DENIAL, _COMPROMISE, _EXPOSURE))
+    rules = (_DENIAL, _COMPROMISE, _EXPOSURE, _OTHER_WITHDRAWAL, _UNRECOGNISED, _DISCLOSURE)
+    return any(rule.search(text) for rule in rules)

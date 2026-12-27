@@ -16,7 +16,7 @@ from .evidence import digest
 from .phrasing import examples
 from .ranking import POOL, VERSION
 from .ranking_eval import peak_mib, prompts, verify_states
-from .suite import PHRASING_REVISION, PROBE_REVISION, load_suite
+from .suite import FIRST_TURN_REVISION, PHRASING_REVISION, PROBE_REVISION, load_suite
 
 
 def software():
@@ -60,10 +60,13 @@ def inputs(args, root):
         "decisions": digest(states),
         "software": software(),
     }
+    if args.intent:
+        manifest["software"]["trial"] = "intent-5c"
+        manifest["first_turn"] = FIRST_TURN_REVISION
     return manifest, suite, snap, states, allowed
 
 
-def benchmark(root, suite, snap, states, allowed):
+def benchmark(root, suite, snap, states, allowed, intent_aware=False):
     from . import runtime
 
     stops = run_stops(suite)
@@ -87,7 +90,7 @@ def benchmark(root, suite, snap, states, allowed):
         rows = []
         for (key, language), text in questions.items():
             topic, target = expected[key]
-            result = paired(text, allowed, wide)
+            result = paired(text, allowed, wide, intent_aware=intent_aware)
             rows.append(grade(result, key, topic, language, target, parents))
 
         def diagnostic(probes):
@@ -98,7 +101,14 @@ def benchmark(root, suite, snap, states, allowed):
             if len(targets) != (12 if probes else 16):
                 raise ValueError("Missing diagnostic scenarios")
             others = [
-                grade(paired(text, allowed, wide), key, topic, language, target, parents)
+                grade(
+                    paired(text, allowed, wide, intent_aware=intent_aware),
+                    key,
+                    topic,
+                    language,
+                    target,
+                    parents,
+                )
                 for key, topic, language, text, target in extra
             ]
             return summarize_pairs(others, targets)
@@ -107,6 +117,13 @@ def benchmark(root, suite, snap, states, allowed):
         probes = diagnostic(True)
     main = summarize_pairs(rows, expected)
     failures = checks(results, main, additional, probes)
+    safety = None
+    if intent_aware:
+        from .first_turn import evaluate
+
+        safety = evaluate()
+        if safety["failures"]:
+            failures.append("first_turn_failure")
     errors = [
         {k: r[k] for k in ("case", "language", "expected_route", "route", "errors")}
         for r in results["rows"] + results["control_results"]
@@ -121,6 +138,7 @@ def benchmark(root, suite, snap, states, allowed):
             for k in ("count", "passed", "cases", "cases_matched", "by_route", "errors")
         },
         "controls": results["controls"],
+        "first_turn": safety,
         "guided_failures": errors,
         "failed_checks": failures,
         "checks_passed": not failures,
@@ -138,6 +156,8 @@ def publish(root, report, states):
 
     public = report["manifest"]["source"] == "public-development"
     name = "audit" if public else "paired-audit"
+    if report.get("first_turn"):
+        name = "intent-" + name
     reference = f"audits/{digest(report)}.json"
     page = render(report, reference)
     verify_states(root, states)
@@ -171,7 +191,7 @@ def run(args):
         return 0
     if suite.external and args.expect != revision:
         raise ValueError("Experiment fingerprint mismatch. No scores published.")
-    report = benchmark(root, suite, snap, states, allowed)
+    report = benchmark(root, suite, snap, states, allowed, args.intent)
     if inputs(args, root)[0] != manifest:
         raise ValueError("Inputs changed during the audit. Discarding results.")
     report.update(
@@ -183,13 +203,18 @@ def run(args):
     for label, part in (
         ("Main", report["main"]),
         ("Additional development", report["development"]),
-        ("New stress probes", report["probes"]),
+        ("Reused stress probes" if args.intent else "New stress probes", report["probes"]),
     ):
         if part:
             old, new = part["metrics"]["ranked"], part["metrics"]["trial"]
             print(
                 f"{label} first hits: 4D {old['top1']}/{old['count']}, trial {new['top1']}/{new['count']}. Trial top five {new['top5']}/{new['count']}."
             )
+    if report.get("first_turn"):
+        safety = report["first_turn"]
+        print(
+            f"First-turn checks {safety['passed']}/{safety['count']}, urgent {safety['urgent_passed']}/{safety['urgent']}."
+        )
     if report["stress_warnings"]:
         print("Stress probes below main targets:", ", ".join(report["stress_warnings"]))
     if report["failed_checks"]:

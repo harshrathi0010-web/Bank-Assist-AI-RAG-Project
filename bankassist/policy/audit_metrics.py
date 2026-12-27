@@ -13,7 +13,7 @@ from .retrieval import scope, screen
 METHODS = ("ranked", "trial")
 
 
-def paired(text, allowed, dense):
+def paired(text, allowed, dense, *, intent_aware=False):
     """Run one E5 lookup. Both rankers must request the exact same query and IDs."""
     stop = screen(text)
     bounds = scope(text) if not stop else None
@@ -41,7 +41,13 @@ def paired(text, allowed, dense):
     times = {}
     for method in METHODS:
         start = perf_counter_ns()
-        result = rank(text, subset, shared, trial=method == "trial")
+        result = rank(
+            text,
+            subset,
+            shared,
+            trial=method == "trial" and not intent_aware,
+            intent_aware=method == "trial" and intent_aware,
+        )
         times[method] = vector_ms + elapsed(start)
         if result["status"] != "research_only" or not result["order"]:
             raise ValueError("Incomplete paired search")

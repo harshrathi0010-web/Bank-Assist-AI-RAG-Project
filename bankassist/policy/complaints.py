@@ -10,7 +10,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..lab.draft import SAFETY_SOURCE
 from ..lab.evidence import SNAPSHOT
 from ..lab.intake import Language
-from .lookup import REQUESTS, locate
+from .grounding import present
+from .intent import atm_request
+from .lookup import locate
 from .questions import question
 from .retrieval import normalize, scope, screen, unsafe_instruction
 
@@ -90,6 +92,12 @@ def hints(text: str) -> dict:
             if re.search(pattern, text):
                 result[field] = code
                 break
+    goal = atm_request(text)
+    if goal and (
+        not result.get("goal")
+        or (goal == "compensation" and result["goal"] in {"timing", "complaint"})
+    ):
+        result["goal"] = goal
     return result
 
 
@@ -286,7 +294,6 @@ class IntakeTurn:
         return self.find(intent)
 
     def find(self, intent: str) -> dict:
-        spec = REQUESTS[intent]
         try:
             hit = self.lookup(intent, checked_only=self.message.checked_only)
         except Exception:
@@ -295,17 +302,15 @@ class IntakeTurn:
             return self.stop("search_unavailable")
         if not hit:
             return self.stop("evidence_unavailable")
-        if not isinstance(hit, dict) or (
-            hit.get("source"),
-            hit.get("locator"),
-            hit.get("review_status"),
-        ) != (spec.source, spec.locator, "candidate"):
+        try:
+            evidence = present(
+                hit, intent, self.message.language, checked_only=self.message.checked_only
+            )
+        except (ValueError, KeyError, TypeError, AttributeError):
             return self.stop("citation_mismatch")
-        if self.message.checked_only and hit.get("extraction") != "checked":
-            return self.stop("evidence_unavailable")
         return {
             **self.stop("policy_review_required", "evidence_review"),
-            "citation": hit,
+            **evidence,
             "intent": intent,
         }
 

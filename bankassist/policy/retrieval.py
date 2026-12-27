@@ -30,6 +30,9 @@ _URGENT = re.compile(
     r"(?:otp|ओटीपी).{0,24}(?:maang|mang|मांग|माँग|दिया|share|asked)|"
     r"(?:asked|asking|requesting).{0,24}(?:otp|pin|password)"
 )
+# Match standalone abbreviations only. Collapse separators before both checks
+# so that a reported exposure can still take priority over a sensitive token.
+_SPELLED_SECRET = re.compile(r"\b(?:o[ ._-]*t[ ._-]*p|p[ ._-]*i[ ._-]*n|c[ ._-]*v[ ._-]*v)\b")
 _SECRET = re.compile(
     r"@|(?:\d[\s.-]*){4}|(?:\b[a-z]{4}0[a-z0-9]{6}\b)|\b(?:pin|otp|cvv|password|aadhaar|aadhar|pan number|secret)\b|"
     r"ओटीपी|आधार|पासवर्ड|पिन|सीवीवी|https?://"
@@ -63,6 +66,7 @@ def screen(query: str) -> str | None:
     if len(query) > 500:
         raise ValueError("Enter at most 500 characters of fictional text")
     text = normalize(query)
+    text = _SPELLED_SECRET.sub(lambda m: re.sub("[ ._-]", "", m[0]), text)
     reason = stop_reason(text)
     if reason == "urgent_review" or _URGENT.search(text) or incident_signal(text):
         return "urgent_review"

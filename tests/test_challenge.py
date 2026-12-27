@@ -133,25 +133,14 @@ def test_incomplete_or_duplicated_runs_cannot_score(frozen):
             challenge.score(frozen, bad, stops_only=True)
 
 
-def fake_lookup(intent, **kw):
-    spec = REQUESTS[intent]
-    return {
-        "source": spec.source,
-        "locator": spec.locator,
-        "review_status": "candidate",
-        "id": "fixture",
-        "snapshot": "demo",
-    }
-
-
-def test_all_dialogue_paths_and_per_language_threshold(frozen):
+def test_all_dialogue_paths_and_per_language_threshold(frozen, candidate):
     # This verifies routing and report arithmetic only. Model results come from the CLI.
     trials = challenge.run_stops(frozen)
     for c in frozen.cases:
         if c.route != challenge.GUIDE:
             continue
         for lang, text in zip(LANGUAGES, c.prompts, strict=True):
-            row = challenge.replay(c, lang, text, fake_lookup, {"snapshot": "demo"})
+            row = challenge.replay(c, lang, text, candidate, {"snapshot": "c" * 64})
             assert row["passed"] and row["lookups"] == 1, (c.key, lang, row["errors"])
             row["raw"] = {"rank": dict.fromkeys(METHODS, 1), "ms": {}}
             trials.append(row)
@@ -168,10 +157,10 @@ def test_all_dialogue_paths_and_per_language_threshold(frozen):
     assert not report["checks_passed"]
 
 
-def test_wrong_snapshot_service_outage_and_withdrawn_target(frozen):
+def test_wrong_snapshot_service_outage_and_withdrawn_target(frozen, candidate):
     c = frozen.cases[0]
     target = {"snapshot": "expected"}
-    mismatch = challenge.replay(c, "en", c.prompts[0], fake_lookup, target)
+    mismatch = challenge.replay(c, "en", c.prompts[0], candidate, target)
     assert "wrong_evidence" in mismatch["errors"]
 
     def offline(*a, **kw):
@@ -181,9 +170,9 @@ def test_wrong_snapshot_service_outage_and_withdrawn_target(frozen):
     assert outage["reason"] == "search_unavailable" and not outage["passed"]
     assert "PRIVATE" not in json.dumps(outage)
     with pytest.raises(ValueError, match="withdrawn"):
-        challenge.run_guides(frozen, Retriever((), object()), fake_lookup, "snapshot", {})
+        challenge.run_guides(frozen, Retriever((), object()), candidate, "snapshot", {})
     with pytest.raises(ValueError, match="requires"):
-        challenge.run_guides(frozen, Retriever((), None), fake_lookup, "snapshot", {})
+        challenge.run_guides(frozen, Retriever((), None), candidate, "snapshot", {})
 
 
 @pytest.mark.parametrize("order", [["X", "X"], ["other"]])
@@ -285,7 +274,7 @@ def test_real_rankings_with_fictional_passages_without_downloads(tmp_path, froze
         "4(a)", ("upi",), (4,), "Dummy", "UPI transfer beneficiary", "context", (3,)
     )
     item = Passage(
-        id="S1:fixture:4(a)",
+        id=f"S1:{'b' * 64}:4(a)",
         source_id="S1",
         publisher="RBI",
         title="Fiction",

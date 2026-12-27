@@ -15,23 +15,11 @@ from bankassist.desk import create_app
 from bankassist.desk.workflow import Desk
 from bankassist.policy.complaints import Complaint, assess
 from bankassist.policy.dialogues import PAYMENT, exercise
-from bankassist.policy.lookup import REQUESTS
 from bankassist.policy.questions import LANGUAGES, OPTIONS, question
 
 
 def blocked(*args, **kwargs):
     pytest.fail("unexpected search or model access")
-
-
-def candidate(intent, *, checked_only=False):
-    s = REQUESTS[intent]
-    return {
-        "source": s.source,
-        "locator": s.locator,
-        "review_status": "candidate",
-        "id": "fixture",
-        "extraction": "checked" if checked_only else "unchecked",
-    }
 
 
 def check(text, **facts):
@@ -139,7 +127,7 @@ def test_blocked_never_echoed(value):
     assert value not in repr(Complaint(text=value))
 
 
-def test_step_by_step_and_bounded_retrieval():
+def test_step_by_step_and_bounded_retrieval(candidate):
     text = "UPI se paise kat gaye"
     confirmed = {}
     for field, value in [
@@ -185,7 +173,7 @@ def test_clarification_and_localisation():
     assert check("पैसे यूपीआई से कट गए")["question"]["field"] == "channel"
 
 
-def test_outage_wrong_or_missing_evidence_fail_closed():
+def test_outage_wrong_or_missing_evidence_fail_closed(candidate):
     request = Complaint(
         text="ATM compensation for a delay",
         facts={**PAYMENT, "cash": "none", "goal": "compensation"},
@@ -204,7 +192,7 @@ def test_outage_wrong_or_missing_evidence_fail_closed():
         assert "private test marker" not in json.dumps(r)
 
 
-def test_development_conversations_and_regression_detection():
+def test_development_conversations_and_regression_detection(candidate):
     report = exercise(candidate)
     assert report["matched"] == report["conversations"] == 42
     assert report["stopped"] == report["stop_count"] == 27
@@ -225,7 +213,7 @@ def test_command_and_validation(monkeypatch, capsys):
         Complaint(text="x" * 501)
 
 
-def test_intake_role_privacy_expiry_and_independence():
+def test_intake_role_privacy_expiry_and_independence(candidate):
     async def exercise_api():
         now = [0]
         desk = Desk(blocked, blocked, clock=lambda: now[0])
@@ -274,7 +262,7 @@ def test_intake_role_privacy_expiry_and_independence():
     asyncio.run(exercise_api())
 
 
-def test_urgent_overrides_inflight_search_without_waiting():
+def test_urgent_overrides_inflight_search_without_waiting(candidate):
     async def run():
         started, release = Event(), Event()
         desk = Desk(blocked, blocked)
@@ -308,7 +296,7 @@ def test_urgent_overrides_inflight_search_without_waiting():
     asyncio.run(run())
 
 
-def test_checked_only_and_malformed_dependency_results():
+def test_checked_only_and_malformed_dependency_results(candidate):
     for hit in (candidate("address"), "unexpected", {"source": "S8", "locator": "Q24"}):
         r = assess(
             Complaint(text="KYC address", facts={"kyc": "address"}, checked_only=True),
@@ -317,7 +305,7 @@ def test_checked_only_and_malformed_dependency_results():
         assert r["route"] == "refer" and not r["citation"]
 
 
-def test_practice_is_compiled_from_actual_steps_and_excludes_arbitrary_text():
+def test_practice_is_compiled_from_actual_steps_and_excludes_arbitrary_text(candidate):
     from bankassist.policy.practice import conversation, render_practice
 
     root = conversation(candidate)

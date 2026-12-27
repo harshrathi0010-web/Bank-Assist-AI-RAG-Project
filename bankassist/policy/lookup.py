@@ -3,11 +3,23 @@
 from contextlib import contextmanager
 from dataclasses import dataclass
 from threading import Lock
+from typing import Literal
 
 from ..catalog import STORE, Topic, read_catalog
-from ..passages import read_corpus
-from .evidence import citation, decisions, eligible, snapshot
+from ..passages import Passage, read_corpus
+from .evidence import decisions, eligible, fingerprint, snapshot
 from .ranking import POOL, rank
+
+
+@dataclass(frozen=True)
+class EvidenceMatch:
+    """Internal lookup result. Never deserialize a match supplied by the browser."""
+
+    passage: Passage
+    snapshot: str
+    revision: str
+    extraction: Literal["checked", "unchecked"]
+    rank: int
 
 
 @dataclass(frozen=True)
@@ -58,7 +70,7 @@ _INDEX = Lock()
 def make_lookup(root, snap, dense):
     """Share the same live eligibility checks across intake and offline evaluation."""
 
-    def search(intent: str, *, checked_only=False):
+    def search(intent: str, *, checked_only=False) -> EvidenceMatch | None:
         spec = REQUESTS[intent]
         states = decisions(root)
         allowed = eligible(
@@ -81,7 +93,10 @@ def make_lookup(root, snap, dense):
                 continue
             if decisions(root) != states:
                 raise ValueError("Review changed during lookup")
-            return {**citation(p, states), "rank": position, "snapshot": snap.revision}
+            revision = fingerprint(p)
+            return EvidenceMatch(
+                p, snap.revision, revision, states.get(revision, "unchecked"), position
+            )
         return None
 
     return search
@@ -107,6 +122,6 @@ def research_session():
         _INDEX.release()
 
 
-def locate(intent: str, *, checked_only: bool = False) -> dict | None:
+def locate(intent: str, *, checked_only: bool = False) -> EvidenceMatch | None:
     with research_session() as search:
         return search(intent, checked_only=checked_only)
