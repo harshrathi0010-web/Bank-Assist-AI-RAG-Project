@@ -43,7 +43,7 @@ The timing line sorts the five recorded `model_ms` values and shows the middle o
 
 ## Next experiments
 
-- Measure cold start, prompt processing and generation separately. Compare the current unload-after-call setting with brief reuse in an isolated run and record peak memory. Preserve the template-only path on small machines.
+- [Phase 5B.2](phase-5b2.md) now compares immediate release with brief model reuse. Measure it in both orders on the target laptop. The report separates first and later calls and shows how much memory remained available. The initial model state is unverified.
 - Investigate the Phase 4E ATM timing versus compensation mistakes and missed urgent expressions. Use fresh multilingual cases and independent reviewers, keeping discovered failures as regression cases.
 - After the evidence checks, try a short model-written acknowledgement on fictional cases. Keep all actions and citations fixed. Reject unsupported promises, amounts, deadlines, requests for private details and changes in meaning. Use the template whenever validation is uncertain.
 - Compare helpfulness, unsupported claims, escalation errors, latency and memory against the baseline before considering a larger trial. A user rating never approves policy or activates customer delivery.

@@ -6,6 +6,10 @@ BankAssist AI is a proposed assistant for retail banking support executives in I
 
 Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). The local research tools include PDF collection, a read-only catalog API, row and FAQ preparation, visual review and BM25 keyword search. A separate [multilingual lab](phase-2b-flow.md) tests hybrid retrieval and [review drafts](phase-3-plan.md) on fictional examples. There is no live bank connection, deployed application or measured pilot result.
 
+## Measure the wait for a draft
+
+[Phase 5B.2](phase-5b2.md) compares five separate retrieval sessions with one shared session. Start with `python -m bankassist lab benchmark-qwen --language hinglish --retrieval-only` in the lab environment. Omit `--retrieval-only` to compare local Qwen loading, prompt processing and generation with two memory settings.
+
 ## Rate the next step
 
 [Phase 5B feedback](phase-5b.md) lets a reviewer rate each fictional reply, flag a concern and export structured feedback locally. Reopen a previous Hinglish run without model inference with `python -m bankassist lab feedback --language hinglish` in the project environment.
