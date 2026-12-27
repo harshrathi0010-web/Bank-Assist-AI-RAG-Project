@@ -4,7 +4,7 @@
 
 [Interactive exercise and Python lesson](learning/11-complaint-intake.md) · [Retrieval benchmark](phase-4.md) · [Test plan](acceptance-tests.md)
 
-**Follow-up** · [Phase 4C](phase-4c.md) tests new multilingual complaints, tracks missed urgent cases and compares raw search with guided intake.
+**Follow-up** · [Phase 4C](phase-4c.md) tests new multilingual complaints, tracks missed urgent cases and compares raw search with guided intake. [Phase 5C](phase-5c.md) adds first-turn safety checks and displays the matching PDF text and shared conditions for internal review.
 
 ## Why we built it
 
