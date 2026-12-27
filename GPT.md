@@ -1,6 +1,6 @@
 # BankAssist AI · Project status and next steps
 
-**Updated 26 December 2026** · [Phase 4E code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/d9ed82ed390a3739b4e1c035e1f4ef39dc3dfe59) · [Phase 4D code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/053719489f788031c36e9876d264b14d6d77a716) · [Phase 4C code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/96523c208d02efa65460e31c115a622d8e49d9c2) · [Phase 4B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/f705c14b2c86d05585ddbca39d5a6948b2d41586) · [Phase 4 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c013d29b076d43887928527da9a5eb7c79d693ae) · [Phase 3C code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/9222d8b90bfa40522f8ad20e46693352c7f2c940) · [Phase 3B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c3ff1d1e37babc7317dbf0451c1cd323f5348214) · [Phase 3A code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/4eeee3d727a502133951b6098d39068aae149b33) · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
+**Updated 27 December 2026** · [Phase 5A code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/baec8808a33234509bf514f10aa67f88c85dd1c4) · [Phase 4E code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/d9ed82ed390a3739b4e1c035e1f4ef39dc3dfe59) · [Phase 4D code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/053719489f788031c36e9876d264b14d6d77a716) · [Phase 4C code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/96523c208d02efa65460e31c115a622d8e49d9c2) · [Phase 4B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/f705c14b2c86d05585ddbca39d5a6948b2d41586) · [Phase 4 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c013d29b076d43887928527da9a5eb7c79d693ae) · [Phase 3C code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/9222d8b90bfa40522f8ad20e46693352c7f2c940) · [Phase 3B code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c3ff1d1e37babc7317dbf0451c1cd323f5348214) · [Phase 3A code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/4eeee3d727a502133951b6098d39068aae149b33) · [Hybrid lab code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/68d3633e2693425ece4d782cf90a17ab4b8cc89e) · [Keyword search code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/c6bebeab2a51282d68a94e8cb1a9e635223fdf64) · [Phase 1 code](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/54e35f033f0c33028e14ee4f0cb195f6f49f5822) · [Phase 2 plan](docs/phase-2-plan.md) · [Line-by-line lessons](docs/learning/)
 
 [Walk through the code](#follow-one-document-from-setup-to-search) · [Find a file](#file-guide) · [Update this record](#keep-this-handoff-current)
 
@@ -26,11 +26,23 @@ We are building a tool for Indian banking support staff. The goal is to locate t
 | Phase 4C | [Multilingual evaluation](docs/phase-4c.md) recorded 665/750 guided decisions on the first run and 750/750 after changes. Urgent matches improved from 70/150 to 150/150 on that same set. Raw hybrid retrieval reached 235/360 first hits and 350/360 in five. Independent human review remains open. |
 | Phase 4D | [CPU ranking](docs/phase-4d.md) is now the default for PDF search and controlled intake lookup. The original hybrid placed 235/360 first and the tuned ranker placed 360/360 first on the same public examples. On 48 additional phrasings it placed 39 first and 47 within five. The optional cross-encoder placed 32 first. No independent approval or real policy replies. |
 | Phase 4E | [Paired audit](docs/phase-4e.md) keeps 4D as the default and evaluates an optional vocabulary trial. First hits went from 39 to 47 on 48 development versions and from 22 to 26 on 36 stress versions. Seven stress versions ranked below first, three stopped. No human assessment is claimed. |
-| Tested | 280 tests passed with lab packages. The core environment passed 272 and skipped eight optional runtime checks. In the separate synthetic lab, hybrid search ranked the expected topic first for 30/30 development prompts and 14/15 challenge prompts. All 12 demonstration stops behaved as expected. These results cover English, Hindi and Hinglish examples only. |
+| Phase 5A | [Local Qwen comparison](docs/phase-5a.md) adds an opt-in CLI for fixed training cases in English, Hindi and Hinglish. Qwen can select a constrained acknowledgement or the action alone. The action and handbook citation remain fixed. The real PDF and desk approval workflows remain separate. |
+| Tested | Linux Python 3.12 passed 327 tests with lab packages, including 47 new checks. The core environment passed 319 with eight optional skips. Actual E5 with simulated Ollama replies exercised 15 draft and 15 bypass versions. Local Qwen performance and human preferences remain unmeasured. |
 | Still open | The billing-cycle question in Hinglish ranked a card decline first. Five PDF layouts remain unsupported. Evidence approval, independent evaluation, production triage, policy-backed replies, live bank integrations and cloud deployment are pending. |
-| Resume here | Read [Lesson 14](docs/learning/14-ranking-trace.md) and review P02 and P09. Validate the ONNX telemetry setting and network isolation on the target build before a new model run. Arrange fresh independent fictional cases and two reviewers. Keep the trial opt-in and live drafting disabled. |
+| Resume here | Run [the Phase 5A exercise](docs/phase-5a.md) with local Ollama. Confirm `qwen_status` is `used`, inspect five blind comparisons and record latency. Keep live use disabled. The Phase 4E stress misses and additional urgent routing failures still need work and fresh independent checks. |
 
 **Quick distinction.** Registered means listed. Pinned means the expected file fingerprint and page count are known. Verified means a specific run matched the file. Policy approval is a separate human decision. A fresh clone contains the catalog and code. Each computer builds its own local collection.
+
+## Try Phase 5A
+
+Use the existing synthetic lab index and local Ollama installation. Follow the [PowerShell guide](docs/phase-5a.md). These commands accept built-in fictional cases only.
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+& $py -m bankassist lab qwen atm-debited --language hinglish
+& $py -m bankassist lab evaluate-qwen --language hinglish
+if ($LASTEXITCODE -eq 0) { Start-Process .\data\local\lab\qwen-hinglish.html }
+```
 
 ## Run Phase 4E
 
@@ -43,7 +55,7 @@ $py = ".\.venv\Scripts\python.exe"
 if ($LASTEXITCODE -eq 0) { Start-Process .\data\local\policy\audit.html }
 ```
 
-The measured model audit used [the initial 4E revision](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/a99d6d02fb1d37e4ce929b5d660b3e4ba36362c8). The subsequent session startup change was unit-tested with a simulated ONNX runtime. Fresh independent evaluation and network verification remain pending.
+The measured model audit used [the initial 4E revision](https://github.com/harshrathi0010-web/Bank-Assist-AI-RAG-Project/tree/a99d6d02fb1d37e4ce929b5d660b3e4ba36362c8). An isolated Linux rerun on 27 December with network access denied to the audit process reproduced the public scores across 444 question versions after the telemetry change. Fresh independent evaluation and verification on the target machine remain pending.
 
 ## Run Phase 4D
 
@@ -276,3 +288,4 @@ At each milestone, update the date, code revision, measured results, unresolved 
 | 24 Dec 2026 | Completed the [Phase 4C regression harness](docs/phase-4c.md), real PDF run, multilingual incident handling, private review workflow and [evaluation lesson](docs/learning/12-evaluation.md). An independent pilot decision is still pending. |
 | 24 Dec 2026 | Shipped [Phase 4D](docs/phase-4d.md) ranking, the paired dashboard, separate phrasing diagnostics and [Lesson 13](docs/learning/13-ranking.md). Replayed the PDF benchmark, controlled intake and browser checks. |
 | 26 Dec 2026 | Added [Phase 4E](docs/phase-4e.md), optional score traces, a separate vocabulary trial, protected review workflow, public stress questions, report, ONNX telemetry opt-out and [Lesson 14](docs/learning/14-ranking-trace.md). |
+| 27 Dec 2026 | Added [Phase 5A](docs/phase-5a.md) with the loopback-only Ollama client, a locked action, fallback behavior, three-language comparison and simulated transport checks. |

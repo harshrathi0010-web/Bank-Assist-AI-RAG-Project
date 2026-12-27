@@ -1,10 +1,18 @@
 # BankAssist AI
 
-**Business requirements and design · Research build · 26 December 2026**
+**Business requirements and design · Research build · 27 December 2026**
 
 BankAssist AI is a proposed assistant for retail banking support executives in India. It helps them handle UPI, ATM and card transaction complaints, fraud reporting and KYC guidance. The executive keeps control of the response.
 
 Start with the [business requirements](BRD.md) or open the [printable BRD](BRD.pdf). The local research tools include PDF collection, a read-only catalog API, row and FAQ preparation, visual review and BM25 keyword search. A separate [multilingual lab](phase-2b-flow.md) tests hybrid retrieval and [review drafts](phase-3-plan.md) on fictional examples. There is no live bank connection, deployed application or measured pilot result.
+
+## Compare training drafts with Qwen
+
+[Phase 5A](phase-5a.md) compares the original reply against a local Qwen wording choice on five fictional cases. The handbook action stays fixed. Five control cases must bypass the model. Use the existing lab environment and Ollama installation.
+
+```powershell
+.\.venv\Scripts\python.exe -m bankassist lab qwen atm-debited --language hinglish
+```
 
 ## Audit Phase 4E
 
