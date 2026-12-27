@@ -27,6 +27,8 @@ def register(commands) -> None:
     qwen.add_argument("--baseline", action="store_true", help="Run without contacting Ollama")
     compare = actions.add_parser("evaluate-qwen", help="Compare five drafts and five control cases")
     compare.add_argument("--language", choices=get_args(intake.Language), default="en")
+    feedback = actions.add_parser("feedback", help="Reopen a saved Qwen run for offline feedback")
+    feedback.add_argument("--language", choices=get_args(intake.Language), default="en")
     actions.add_parser("setup", help="Fetch about 271 MB of model assets and index the fixtures")
     actions.add_parser("setup-draft", help="Fetch the optional 139 MB local greeting selector")
     draft = actions.add_parser("draft", help="Prepare a human-review draft for a fictional case")
@@ -83,6 +85,10 @@ def _retrieve(query: str) -> dict:
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.action == "feedback":
+        from .qwen import reopen
+
+        return reopen(args.language, ROOT)
     if args.action in ("qwen", "evaluate-qwen"):
         from . import qwen
 

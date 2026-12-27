@@ -11,6 +11,7 @@ body{margin:0;font:16px/1.55 system-ui,sans-serif;background:#f1f5f4;color:#1638
 header{background:#123c3b;color:white;padding:22px 0}
 main,header div{margin:auto;width:min(92%,940px)}
 header div,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+[hidden]{display:none!important}
 header b{font-size:20px}
 header span,small{font-size:13px;letter-spacing:.05em}
 main{padding:32px 0}
@@ -34,13 +35,31 @@ summary{cursor:pointer;font-weight:650}
 #tally{color:#076759;font-size:20px;font-weight:650}
 footer{font-size:13px;overflow-wrap:anywhere;color:#52716d}
 @media(max-width:620px){.grid{grid-template-columns:1fr}.choice,article,details{padding:16px}.choice p{font-size:16px}main{padding:20px 0}.actions button{flex:1 0 40%}}
+.rating{border:0;border-top:1px solid #d3e1dd;padding:14px 0 0;margin:18px 0 0;min-width:0}
+.rating legend{font-size:15px;font-weight:600;padding:0 8px 0 0}
+.rating label{display:block;font-size:14px;margin:12px 0 0}
+.rating select{display:block;width:100%;padding:10px;border:1px solid #96b7af;border-radius:8px;font:inherit;background:white;color:#163837;margin-top:6px}
+.rating button{padding:9px 12px;font-size:14px}
+.rating button[aria-pressed=true],#download{background:#096b5e;color:white;border-color:#096b5e}
+.rating button[aria-pressed=false]:hover{background:#d9efeb;color:#163837}
+#download:disabled{background:#e3ece9;color:#486562;border-color:#cbdad6;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid #bc7407;outline-offset:2px}
+#skip{background:none;border:0;text-decoration:underline;margin:14px 0 0;padding:6px 0}
+#skip:hover,#skip:focus-visible{color:#13514b}
+#latency{color:#486562;font-size:15px}
+#flagged{color:#864114;font-weight:600}
+a{color:#086453;text-underline-offset:3px}
+#feedback-info{border-left:4px solid #096b5e}
+#feedback-info p:last-child{margin-bottom:0}
+#saveStatus{font-size:14px;margin:8px 0 0}
+@media(max-width:620px){.rating .line{gap:6px}.rating button{flex:1;padding:10px 4px}}
 </style>
 </head>
 <body>
-<header><div><b>BankAssist</b><span>PHASE 5A &nbsp; · &nbsp; FICTIONAL CASES ONLY</span></div></header>
+<header><div><b>BankAssist</b><span>PHASE 5B &nbsp; · &nbsp; FICTIONAL CASES ONLY</span></div></header>
 <main>
-<h1>Which reply would you prefer?</h1>
-<p class="muted">Choose the clearer, more considerate reply. Check that the next step is precise and no promise was added. You’ll see the source of each version after all five choices.</p>
+<h1 id="heading">Which reply would you prefer?</h1>
+<p id="intro" class="muted">Choose the clearer, more considerate reply. Check that the next step is precise and no promise was added. You’ll see the source of each version after all five choices.</p>
 <noscript>Enable JavaScript for this offline comparison.</noscript>
 <article id="question" hidden>
 <div class="line"><small id="count"></small><small id="lang"></small></div>
@@ -51,16 +70,28 @@ footer{font-size:13px;overflow-wrap:anywhere;color:#52716d}
 <button data-vote="0">Prefer A</button><button data-vote="1">Prefer B</button>
 <button data-vote="tie">Equal</button><button data-vote="neither">Neither</button>
 </div>
+<button id="skip">Skip the comparison and rate replies</button>
 </article>
 <section id="results" hidden>
-<article><h2>Your choices</h2><p id="tally"></p>
-<p>Model use measures successful formatting. Your votes measure personal preference on five examples. Both versions use the same fictional action. Review any “neither” choices before changing the wording.</p>
-<button id="reset">Start again</button></article>
+<article id="feedback-info">
+<h2 id="review-title" tabindex="-1">Your choices</h2>
+<p id="tally"></p>
+<p id="latency"></p>
+<p>Both replies use the same training action. Rate either reply below or leave it blank. Choose a reason to explain what worked or what needs attention. Tap the same rating again to clear it.</p>
+<a href="#summary">View feedback and download</a>
+</article>
 <div id="breakdown"></div>
+<article id="summary">
+<h2>Your feedback</h2>
+<div aria-live="polite"><p id="ratings"></p><p id="byVersion" class="muted"></p><p id="flagged" hidden></p></div>
+<p class="muted">Your download includes case IDs, language, run time, model timings, choices, ratings and reason codes. It excludes message text and personal details. Nothing is uploaded.</p>
+<div class="line"><button id="download">Download feedback (JSON)</button><button id="reset">Start again</button></div>
+<p id="saveStatus" role="status"></p>
+</article>
 </section>
 <details><summary>Five controls that bypassed Qwen</summary><div id="controls"></div></details>
 <footer id="run"></footer>
-<p class="muted">Selections stay on this page and reset on refresh. No reply is sent.</p>
+<p class="muted">Unsaved choices and ratings reset on refresh or restart. Download a copy to keep them.</p>
 </main>
 <script type="application/json" id="data">/*REPORT*/</script>
 <script>
@@ -71,20 +102,98 @@ const guides=report.rows.filter(row=>row.qwen_status==="used");
 const titles={"atm-debited":"ATM debit without cash","upi-person":"UPI transfer missing at recipient","upi-shop":"UPI payment confirmation missing at shop","card":"Card declined at checkout","kyc":"KYC address update"};
 const languages={en:"English",hi:"Hindi",hinglish:"Hinglish"};
 const votes=[];
+const ratings=new Map();
+const reasons={
+  yes:{clear:"Clear next step",natural:"Natural language",respectful:"Respectful tone",concise:"Short and direct"},
+  partly:{unclear:"Next step unclear",missing:"Missing detail",language:"Awkward language",long:"Too long",unsafe:"Possibly wrong or unsafe"},
+};
+reasons.no=reasons.partly;
 function make(tag,text){const node=document.createElement(tag);node.textContent=text;return node}
+function ratingBox(row,version){
+  const id=row.case+"/"+version;
+  const box=make("fieldset","");box.className="rating";
+  box.append(make("legend","Did this reply help you know what to do next?"));
+  const buttons=make("div","");buttons.className="line";
+  const label=make("label","Main reason (optional)");
+  const select=make("select","");label.append(select);label.hidden=true;
+  for(const [key,text] of Object.entries({yes:"Yes",partly:"Partly",no:"No"})){
+    const button=make("button",text);
+    button.dataset.rating=key;
+    button.setAttribute("aria-pressed","false");
+    button.onclick=()=>{
+      const remove=ratings.get(id)?.helpful===key;
+      for(const option of buttons.children){
+        option.setAttribute("aria-pressed",String(!remove && button===option));
+      }
+      label.hidden=remove;
+      select.replaceChildren(new Option("Choose a reason",""));
+      if(remove) ratings.delete(id);
+      else {
+        ratings.set(id,{helpful:key,reason:null});
+        for(const [code,title] of Object.entries(reasons[key])) select.add(new Option(title,code));
+      }
+      summarize();
+    };
+    buttons.append(button);
+  }
+  select.onchange=()=>{
+    const entry=ratings.get(id);
+    if(entry)entry.reason=select.value||null;
+    summarize();
+  };
+  box.append(buttons,label);
+  return box;
+}
+function feedbackRows(){
+  return guides.map((row,i)=>({
+    case:row.case,model_ms:row.model_ms,
+    preference:votes[i]?.choice??null,
+    template:ratings.get(row.case+"/template")??null,
+    qwen:ratings.get(row.case+"/qwen")??null
+  }));
+}
+function summarize(){
+  const entries=[...ratings.values()];
+  const counts=["yes","partly","no"].map(k=>entries.filter(item=>item.helpful===k).length);
+  el("ratings").textContent=entries.length+" of "+(guides.length*2)+" replies rated   ·   Yes "+counts[0]+"   ·   Partly "+counts[1]+"   ·   No "+counts[2];
+  const items=feedbackRows();
+  el("byVersion").textContent=["template","qwen"].map(key=>{
+    const rated=items.map(item=>item[key]).filter(Boolean);
+    const name=key==="qwen"?"Qwen assisted":"Template";
+    return name+" · "+(rated.length?rated.filter(item=>item.helpful==="yes").length+" yes out of "+rated.length+" rated":"unrated");
+  }).join("  /  ");
+  const concerns=[...ratings].filter(([,value])=>value.reason==="unsafe").map(([id])=>id);
+  el("flagged").hidden=!concerns.length;
+  el("flagged").textContent="Flagged for your review · "+concerns.join(", ")+". No alert has been sent.";
+  el("download").disabled=!entries.length && !votes.length;
+  el("saveStatus").textContent=el("download").disabled?"Rate a reply to enable download.":"";
+}
+el("download").onclick=()=>{
+  const feedback={schema:"bankassist-training-feedback-v1",language:report.language,
+    run_utc:report.completed_utc,model:report.model,items:feedbackRows()};
+  const file=new Blob([JSON.stringify(feedback,null,2)],{type:"application/json"});
+  const a=make("a","");a.href=URL.createObjectURL(file);
+  a.download="bankassist-feedback-"+report.language+".json";
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  el("saveStatus").textContent="Download requested. Check your browser downloads for the file.";
+};
 function pair(row,qwenFirst,reveal){
-  const list=[["Template",row.baseline],["Qwen assisted",row.draft]];
+  const list=[["template","Template",row.baseline],["qwen","Qwen assisted",row.draft]];
   if(qwenFirst) list.reverse();
-  return list.map(([name,text],i)=>{
+  return list.map(([version,name,text],i)=>{
     const box=make("div","");box.className="choice";
     const message=make("p",text);message.lang={hi:"hi",en:"en",hinglish:"hi-Latn"}[report.language];
-    box.append(make("b",(i?"B":"A")+(reveal?" · "+name:"")),message);return box
+    box.append(make("b",(i?"B":"A")+(reveal?" · "+name:"")),message);
+    if(reveal) box.append(ratingBox(row,version));
+    return box
   });
 }
 let qwenFirst;
 function next(){
   const i=votes.length;
   if(i===guides.length){finish();return}
+  el("skip").hidden=i!==0;
   qwenFirst=Math.random()<.5;
   el("count").textContent="Case "+(i+1)+" of "+guides.length;
   el("progress").value=i;
@@ -95,19 +204,28 @@ function next(){
   if(i)el("topic").focus();
 }
 function finish(){
+  el("heading").textContent="Review the replies";
+  el("intro").hidden=true;
   el("question").hidden=true;
   el("results").hidden=false;
   const totals={"Qwen assisted":0,"Template":0,"Equal":0,"Neither":0};
   el("breakdown").replaceChildren();
-  votes.forEach(({qwenFirst,choice},i)=>{
-    const row=guides[i];totals[choice]++;
+  guides.forEach((row,i)=>{
+    const {qwenFirst,choice}=votes[i]??{qwenFirst:false,choice:null};
+    if(choice)totals[choice]++;
     const section=make("article","");
     const grid=make("div","");grid.className="grid";grid.append(...pair(row,qwenFirst,true));
-    section.append(make("h3",titles[row.case]+" · "+choice),grid,
+    section.append(make("h3",titles[row.case]+(choice?" · "+choice:"")),grid,
       make("small",row.source+" · Ollama round trip "+row.model_ms+" ms"));
     el("breakdown").append(section);
   });
   el("tally").textContent=Object.entries(totals).map(([name,num])=>name+" "+num).join("  ·  ");
+  el("review-title").textContent=votes.length?"Your choices":"Optional feedback";
+  el("tally").hidden=!votes.length;
+  const elapsed=guides.map(r=>r.model_ms).sort((a,b)=>a-b);
+  el("latency").textContent="Median Ollama round trip across five replies · "+(elapsed[2]/1000).toFixed(2)+" s";
+  summarize();
+  el("review-title").focus();
   window.scrollTo(0,0);
 }
 for(const btn of document.querySelectorAll("[data-vote]")){
@@ -119,7 +237,15 @@ for(const btn of document.querySelectorAll("[data-vote]")){
     votes.push({qwenFirst,choice});next();
   };
 }
-el("reset").onclick=()=>{votes.length=0;el("results").hidden=true;next()};
+el("skip").onclick=finish;
+el("reset").onclick=()=>{
+  votes.length=0;ratings.clear();
+  el("heading").textContent="Which reply would you prefer?";
+  el("intro").hidden=false;
+  el("results").hidden=true;
+  el("breakdown").replaceChildren();
+  next();el("topic").focus();
+};
 for(const row of report.rows.filter(row=>row.qwen_status==="skipped")){
   el("controls").append(make("p",row.case+" · "+row.route+" · "+row.reason));
 }

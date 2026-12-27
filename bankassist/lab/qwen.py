@@ -59,6 +59,11 @@ CONTEXT = {
 }
 
 
+def _patterns(key: str, language: Language) -> tuple[str, ...]:
+    context = CONTEXT[key][get_args(Language).index(language)]
+    return (f"{context} [STEP]", f"{GREETING[language][1]} [STEP]", "[STEP]")
+
+
 def prepare(
     case: str,
     language: Language,
@@ -96,8 +101,7 @@ def prepare(
         return row
 
     step = locked_step(key, language)
-    context = CONTEXT[key][get_args(Language).index(language)]
-    patterns = (f"{context} [STEP]", f"{GREETING[language][1]} [STEP]", "[STEP]")
+    patterns = _patterns(key, language)
     row["model"] = ollama.MODEL
     start = perf_counter()
     try:
@@ -180,6 +184,89 @@ def evaluate(language: Language, retrieve: Callable, root: Path) -> int:
     write_atomic(stem.with_suffix(".json"), json_bytes(report))
     write_atomic(stem.with_suffix(".html"), comparison(report))
     print(f"5 model drafts, 5 skips. Review wording in data/local/lab/{stem.name}.html")
+    return 0
+
+
+def _validate_saved(report: dict, language: Language) -> None:
+    """Check the local exercise format and wording. This cannot prove that a run took place."""
+    cases = [*_STOPS, *_GUIDES]
+    if (
+        report.keys()
+        != {"completed_utc", "model", "language", "synthetic_only", "quality_reviewed", "rows"}
+        or report["model"] != ollama.MODEL
+        or report["language"] != language
+        or report["synthetic_only"] is not True
+        or report["quality_reviewed"] is not False
+        or datetime.fromisoformat(report["completed_utc"]).tzinfo != UTC
+        or [row["case"] for row in report["rows"]] != cases
+    ):
+        raise ValueError("Unexpected report")
+    for row in report["rows"]:
+        case = row["case"]
+        if case in _STOPS:
+            # Stops must still match the fixed local scripts. Never call the live retriever.
+            if row != prepare(case, language, _no_search):
+                raise ValueError("Changed control")
+            continue
+        key = _GUIDES[case]
+        step = locked_step(key, language)
+        if (
+            row.keys()
+            != {
+                "case",
+                "language",
+                "synthetic_only",
+                "human_review_required",
+                "route",
+                "reason",
+                "baseline",
+                "draft",
+                "source",
+                "qwen_status",
+                "model_ms",
+                "model",
+            }
+            or row["synthetic_only"] is not True
+            or row["human_review_required"] is not True
+            or row["language"] != language
+            or row["model"] != ollama.MODEL
+            or row["reason"] != "matched_demo_rule"
+            or type(row["model_ms"]) is not int
+            or row["model_ms"] < 0
+            or row["baseline"] != f"{GREETING[language][0]} {step}"
+            or row["draft"] not in [p.replace("[STEP]", step) for p in _patterns(key, language)]
+            or not _matches(row)
+        ):
+            raise ValueError("Changed training reply")
+
+
+def _no_search(_query: str) -> dict:
+    raise ValueError("A control unexpectedly requested retrieval")
+
+
+def reopen(language: Language, root: Path) -> int:
+    """Leave the original JSON and HTML intact, including a dashboard open in another tab."""
+    from .qwen_report import comparison
+
+    path = root / f"qwen-{language}.json"
+    if not path.is_file():
+        raise ValueError(
+            f"Missing {path.name}. Run 'lab evaluate-qwen --language {language}' first."
+        )
+    with path.open("rb") as source:
+        raw = source.read(65537)
+    try:
+        if len(raw) > 65536:
+            raise ValueError("Unexpected size")
+        report = json.loads(raw.decode("utf-8"))
+        _validate_saved(report, language)
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        raise ValueError(
+            "Unexpected saved comparison. Check the language and training version."
+        ) from None
+    output = root / f"qwen-feedback-{language}.html"
+    write_atomic(output, comparison(report))
+    print(f"Open data/local/lab/{output.name}. Earlier browser votes are not in the saved run.")
     return 0
 
 

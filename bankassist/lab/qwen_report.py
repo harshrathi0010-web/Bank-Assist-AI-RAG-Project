@@ -1,4 +1,4 @@
-"""Make a standalone preference exercise. No web server, telemetry or saved votes."""
+"""Make a standalone preference exercise. Votes can be downloaded locally by the reviewer."""
 
 import json
 from pathlib import Path
