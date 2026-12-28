@@ -2,7 +2,7 @@ name: Account storage checks
 
 on:
   push:
-    branches: [phase-6b-accounts]
+    branches: [phase-6b-accounts, phase-6c-chat]
   pull_request:
   workflow_dispatch:
 
@@ -37,4 +37,4 @@ jobs:
       - name: Test account isolation and ticket ownership with both backends
         env:
           BANKASSIST_TEST_POSTGRES_URL: "postgresql://bankassist_ci:temporary-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/training"
-        run: python -m pytest -v tests/test_accounts.py tests/test_platform.py
+        run: python -m pytest -v tests/test_accounts.py tests/test_platform.py tests/test_conversation.py

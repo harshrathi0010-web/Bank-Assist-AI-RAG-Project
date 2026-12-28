@@ -1,7 +1,7 @@
 name: Project checks
 on:
   push:
-    branches: [main]
+    branches: [main, phase-6c-chat]
   pull_request:
   workflow_dispatch:
 

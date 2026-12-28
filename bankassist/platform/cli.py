@@ -39,7 +39,13 @@ def run(options):
             if not options.open:
                 return 0
         print("Account storage:", "PostgreSQL" if dsn else "local SQLite")
-        serve(options.port, options.open, qwen=options.qwen, accounts=accounts)
+        serve(
+            options.port,
+            options.open,
+            qwen=options.qwen,
+            accounts=accounts,
+            chat_search=options.chat_search,
+        )
         return 0
     except StorageError as exc:
         message = str(exc)

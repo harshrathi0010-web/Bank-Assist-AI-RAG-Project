@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS members (
 CREATE UNIQUE INDEX IF NOT EXISTS sole_admin ON members(role) WHERE role='admin';
 CREATE TABLE IF NOT EXISTS invites (
     digest TEXT PRIMARY KEY, expires BIGINT NOT NULL, created_by TEXT NOT NULL REFERENCES members(id));
+CREATE TABLE IF NOT EXISTS chat_feedback (id TEXT PRIMARY KEY, helpful INTEGER NOT NULL CHECK(helpful IN (0,1)));
 CREATE TABLE IF NOT EXISTS account_events (
     id INTEGER PRIMARY KEY, stamp TEXT NOT NULL, actor TEXT REFERENCES members(id),
     action TEXT NOT NULL, subject TEXT REFERENCES members(id));
@@ -295,6 +296,11 @@ class Store:
                 data["staff"] = [dict(r) for r in db.execute("SELECT * FROM staff ORDER BY id")]
                 data["documents"] = self.documents(db)
                 if self.accounts:
+                    data["chat_ratings"] = dict(
+                        db.execute(
+                            "SELECT count(*) AS total,coalesce(sum(helpful),0) AS helpful FROM chat_feedback"
+                        ).fetchone()
+                    )
                     data["audit"] = [
                         dict(r)
                         for r in db.execute(

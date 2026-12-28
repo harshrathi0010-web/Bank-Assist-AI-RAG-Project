@@ -3,6 +3,7 @@
 import secrets
 import sqlite3
 import time
+from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 from threading import Lock, Thread
@@ -108,6 +109,7 @@ class Access:
         self.keys = {person: secrets.token_urlsafe(32) for person in PEOPLE}
         self.sessions = {}
         self.proposals = {}
+        self.chats = {}
         self.lock = Lock()
 
     def login(self, key):
@@ -132,12 +134,14 @@ class Access:
         with self.lock:
             self.sessions.pop(key, None)
             self.proposals.pop(key, None)
+            self.chats.pop(key, None)
 
     def expire(self):
         for token, (_, until) in list(self.sessions.items()):
             if until <= time.monotonic():
                 self.sessions.pop(token)
                 self.proposals.pop(token, None)
+                self.chats.pop(token, None)
 
     def user(self, token):
         with self.lock:
@@ -147,17 +151,34 @@ class Access:
             return self.sessions[token][0]
 
 
-def create_app(path=DATABASE, *, access=None, choose=None, accounts=None):
+def create_app(path=DATABASE, *, access=None, choose=None, accounts=None, chat_search="lite"):
     store = accounts.store if accounts else Store(path)
     access = access or Access()
     model = Lock()
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    search = None
+
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            yield
+        finally:
+            if search is not None:
+                search.close()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     token = Depends(session_key if accounts else credential)
     if accounts:
         if not accounts.initialized():
             raise StorageError("Create your first admin with accounts --init-admin USERNAME.")
+        from ..conversation.context_builder import GUIDE
+        from ..conversation.pipeline import Pipeline
+        from ..conversation.retrieval import Search
+        from ..conversation.routes import routes as chat_routes
+
+        search = Search(chat_search)
         routes(app, accounts, access)
+        chat_routes(app, store, access, Pipeline(search, choose, model), Complaint)
     else:
 
         @app.post("/v1/login")
@@ -213,11 +234,13 @@ def create_app(path=DATABASE, *, access=None, choose=None, accounts=None):
         return FileResponse(STATIC / "index.html")
 
     @app.get("/assets/{name}")
-    def asset(name: Literal["app.css", "app.js", "art.svg"]):
+    def asset(name: Literal["app.css", "app.js", "art.svg", "chat.css", "chat.js"]):
         return FileResponse(
             STATIC / name,
             media_type={
                 "app.js": "text/javascript",
+                "chat.js": "text/javascript",
+                "chat.css": "text/css",
                 "app.css": "text/css",
                 "art.svg": "image/svg+xml",
             }[name],
@@ -239,6 +262,8 @@ def create_app(path=DATABASE, *, access=None, choose=None, accounts=None):
                     edition=entry.edition,
                     text=BY_ID[entry.key].section.text,
                 )
+                if accounts and entry.key in GUIDE:
+                    data["documents"][entry.key]["customer_steps"] = GUIDE[entry.key].steps
         return {
             **data,
             "actor": actor.id,
@@ -325,11 +350,16 @@ def create_app(path=DATABASE, *, access=None, choose=None, accounts=None):
     return app
 
 
-def serve(port, open_role, *, qwen=False, accounts=None):
+def serve(port, open_role, *, qwen=False, accounts=None, chat_search="lite"):
     import uvicorn
 
     access = Access()
-    app = create_app(access=access, choose=ollama.compose if qwen else None, accounts=accounts)
+    app = create_app(
+        access=access,
+        choose=ollama.compose if qwen else None,
+        accounts=accounts,
+        chat_search=chat_search,
+    )
     links = {name: f"http://127.0.0.1:{port}/#{key}" for name, key in access.keys.items()}
 
     class LocalServer(uvicorn.Server):

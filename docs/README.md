@@ -4,6 +4,10 @@
 
 BankAssist AI is a local training platform for banking support in India. Customers can raise fictional complaints and track them in **My Complaints**. Executives review evidence and send updates. Admins manage escalations, team availability, handbook entries and analytics.
 
+## Phase 6C · Ask a question before raising a complaint
+
+Sign in as a customer to open **Support chat**. Describe a fictional issue, confirm the details and inspect the cited guidance. If you still need help, review the complaint and submit it to **My Complaints**. See the [PowerShell setup and example](phase-6c.md) and [Python walkthrough](learning/15-customer-chat.md).
+
 ## Phase 6B · Sign in with an account
 
 Use the [account setup and three-role walkthrough](phase-6b-accounts.md). Customers register themselves. The admin invites executives. On a fresh checkout, run `py -3.12 scripts\setup.py` first.

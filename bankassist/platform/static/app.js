@@ -132,7 +132,7 @@ async function api(path, data, auth=token) {
   if(!response.ok){
     if(response.status===409&&proposal){proposal=null;detail();}
     if((response.status===401 || response.status===403)&&!(accounts&&$('credentials')))welcome();
-    throw new Error(result.detail||'Could not complete that request.');
+    throw Object.assign(new Error(result.detail||'Could not complete that request.'),{status:response.status});
   }
   return result;
 }
@@ -143,6 +143,7 @@ function welcome() {
   clearTimeout(timer);$('toast').hidden=true;
   document.title='BankAssist · Support';
   sessionStorage.removeItem('ba-session');
+  forgetChat();
   if(accounts){
     sessionStorage.removeItem('ba-tab');tabId=null;
     modal.replaceChildren();return accountForm();
@@ -169,8 +170,9 @@ const exec=()=>user.role==='executive';
 const createButton=()=>`<button class="primary" data-create="">${icon('plus')}Raise complaint</button>`;
 function shell(content){
   const rail=`<nav aria-label="Main">
+    ${accounts&&cust()?nav('conversation','Support chat','chat'):''}
     ${nav(home,cust()?'My Complaints':admin()?'All complaints':'My queue','inbox')}
-    ${cust()?nav('assistant','Support assistant','chat')+`<button data-create="">${icon('plus')}Raise complaint</button>`:''}
+    ${cust()?(accounts?'':nav('assistant','Support assistant','chat'))+`<button data-create="">${icon('plus')}Raise complaint</button>`:''}
     ${admin()?nav('escalated','Escalations','flag')+nav('team','Executives','team')+nav('documents','Documents','book')+nav('analytics','Analytics','chart')+(accounts?nav('activity','Account activity','time'):''):''}
     ${exec()?nav('resolved','Resolved cases','check'):''}
     </nav>`;
@@ -235,13 +237,13 @@ function rows(){
     <p>${user.tickets.length || !cust()?'Check the filters or refresh this list.':'Your ticket ID, status and updates will appear here.'}</p></div>`;
 }
 function renderList(){
-  const showChat=cust()&&page===home;
+  const showChat=cust()&&!accounts&&page===home;
   const title=page==='escalated'?'Escalations':page==='resolved'?'Resolved cases':titles[user.role];
   const states=['All','Open','In review','Escalated','Resolved','Closed'];
   const data=listView();
   const text=cust()?'Raise an issue and follow its progress.':exec()?'Review assigned complaints and share updates.':'Assign cases and monitor the support queue.';
   const tabs=states.filter(s=>s==='All'||data.some(t=>t.status===s));
-  shell(heading(title,text,cust()?createButton():'')+(showChat?assistant():stats())+
+  shell(heading(title,text,cust()?createButton():'')+(showChat?assistant():cust()?'':stats())+
     `<section class="card list"><div class="listhead"><h2>${cust()?'Complaint history':'Tickets'} <span class="count">${data.length}</span></h2>
     <div class="actions"><label class="search">${icon('search')}<input id="search" type="search" placeholder="Search tickets" aria-label="Search tickets" value="${escapeText(search)}"></label>
     <button data-do="refresh" aria-label="Refresh" title="Refresh">${icon('reload')}</button></div></div>
@@ -273,15 +275,15 @@ function adminView(){
     }).join('');
     shell(heading('Analytics','Based on all '+total+' local training complaints.',reload())+stats()+`<div class="columns"><section class="card padded"><h2>Complaints by category</h2>${bars}</section>
        <section class="card padded"><h2>Customer feedback</h2><h1>${avg}</h1><p>${rated.length} rated complaints out of ${total}</p><hr>
-       <h3>Urgent cases</h3><h1>${user.tickets.filter(t=>t.urgent).length}</h1></section></div>`);
+       ${user.chat_ratings?`<h3>Chat feedback</h3><p>${user.chat_ratings.helpful} of ${user.chat_ratings.total} responses rated helpful</p><hr>`:''}<h3>Urgent cases</h3><h1>${user.tickets.filter(t=>t.urgent).length}</h1></section></div>`);
     return;
   }
   const entries=staff?user.staff:Object.values(user.documents);
   const invite=staff&&accounts?`<button class="primary" data-do="invite">${icon('plus')}Invite executive</button>`:'';
-  shell(heading(staff?'Executives':'Documents',staff?'Manage availability for local assignments.':'Control the five fictional handbook entries used for suggestions.',invite+reload())+
+  shell(heading(staff?'Executives':'Documents',staff?'Manage availability for local assignments.':(accounts?'Manage fictional sources for executive suggestions and customer chat.':'Control the five fictional handbook entries used for suggestions.'),invite+reload())+
     `<div class="card">${entries.length?'':'<div class="empty"><h3>No executives yet</h3><p>Invite a teammate to begin assigning complaints.</p></div>'}${entries.map(v=>`<div class="manage"><div class="tile">${icon(staff?'team':'book')}</div><div class="summary"><strong>${staff?escapeText(user.agents[v.id]):v.id+' · '+escapeText(v.title)}</strong>
       <small>${staff?user.tickets.filter(t=>t.assignee===v.id&&['Open','In review'].includes(t.status)).length+' active cases':v.edition+' · Revision '+v.version} · ${v.active?'Active':staff?'Paused':'Withdrawn'}</small>
-      ${staff?'':`<details><summary>View entry</summary><p>${escapeText(v.text)}</p></details>`}</div>
+      ${staff?'':`<details><summary>View entry</summary><p>${escapeText(v.text)}</p>${v.customer_steps?'<strong>Customer guide</strong>'+v.customer_steps.map(t=>`<p>${escapeText(t)}</p>`).join(''):''}</details>`}</div>
       <button data-manage="${v.id}">${v.active?(staff?'Pause':'Withdraw'):(staff?'Resume':'Restore')}</button></div>`).join('')}</div>`);
 }
 function openDialog(title,body) {
@@ -293,7 +295,7 @@ function manage(key){
   const staff=page==='team';
   const item=staff?user.staff.find(v=>v.id===key):user.documents[key];
   const action=item.active?(staff?'Pause':'Withdraw'):(staff?'Resume':'Restore');
-  openDialog(action+' '+(staff?escapeText(user.agents[key]):key)+'?',`<p>${staff?(item.active?'Active cases will move to the escalation queue for reassignment.':'This executive can receive assigned cases again.'):'The change applies to new suggestions and invalidates any waiting for approval.'}</p>
+  openDialog(action+' '+(staff?escapeText(user.agents[key]):key)+'?',`<p>${staff?(item.active?'Active cases will move to the escalation queue for reassignment.':'This executive can receive assigned cases again.'):(item.customer_steps?'This affects both customer chat and executive suggestions. Pending suggestions and previous chat citations will expire.':'The change applies to new suggestions and invalidates any waiting for approval.')}</p>
     <button id="confirm" class="primary wide">${action}</button>`);
   $('confirm').onclick=()=>run(async()=>{
     await api('admin/'+page+'/'+key,{version:item.version,active:!item.active});
@@ -431,6 +433,7 @@ function detail(){
 }
 async function load(next,ref){
   const info=await api('workspace');
+  if(accounts&&info.role==='customer'&&!user&&next===home)next='conversation';
   if(next==='detail'&&!info.tickets.some(t=>t.ref===ref)){
     next=home;
     toast('This ticket is no longer in your queue.');
@@ -439,6 +442,7 @@ async function load(next,ref){
   user=info;page=next;ticket=current;proposal=null;
   document.title=(ticket?ticket.ref:names[user.role])+' · BankAssist';
   if(ticket)detail();
+  else if(page==='conversation')await openConversation();
   else if(page==='assistant')shell(heading('Support assistant','Choose a category before submitting a complaint.',createButton())+assistant());
   else if(['team','documents','analytics','activity'].includes(page))adminView();
   else {
@@ -475,11 +479,13 @@ async function run(job){
 }
 document.addEventListener('click',e=>{
   const btn=e.target.closest('button');
-  if(!btn||activeRequest||btn.form||btn.id==='confirm')return;
+  if(!btn||btn.form||btn.id==='confirm')return;
+  if(activeRequest&&btn.dataset.do!=='urgent'&&btn.dataset.do!=='cancel')return;
   const d=btn.dataset;
   if(d.do==='menu')return $('sidebar').classList.toggle('show');
   if(d.do==='cancel')return modal.close();
   $('sidebar')?.classList.remove('show');
+  if(d.chat)return handleConversation(btn);
   if(d.auth)return accountForm(d.auth);
   if(d.do==='password')return passwordDialog();
   if(d.do==='invite')return inviteDialog();
@@ -521,6 +527,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{
   e.preventDefault();
   const f=e.target;
+  if(f.id==='conversationForm')return run(()=>submitMessage(f.elements.message.value));
   if(f.id==='credentials')return run(()=>submitAccount(f));
   if(f.id==='passwordForm')return run(async()=>{
     const {current,replacement,confirm}=Object.fromEntries(new FormData(f));
@@ -537,6 +544,7 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='lang')language=e.target.value;});
 document.addEventListener('visibilitychange',()=>{
+  if(page==='conversation'&&$('messageBox')?.value)return;
   if(document.hidden||!user||modal.open||activeRequest||proposal||$('note')||$('agent')||$('rating')||$('answer')?.children.length||$('chat')?.elements.text.value)return;
   run(()=>load(page,ticket?.ref));
 });

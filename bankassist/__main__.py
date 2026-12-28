@@ -50,6 +50,12 @@ def main(argv: list[str] | None = None) -> int:
     accounts = commands.add_parser(
         "accounts", help="Run the local platform with registered accounts"
     )
+    accounts.add_argument(
+        "--chat-search",
+        choices=("lite", "e5", "rerank"),
+        default="lite",
+        help="Select text search, local E5 hybrid or E5 plus cross-encoder",
+    )
     accounts.add_argument("--port", type=int, default=8030)
     accounts.add_argument("--open", action="store_true", help="Open the account sign-in page")
     accounts.add_argument("--qwen", action="store_true", help="Enable local Ollama wording")
