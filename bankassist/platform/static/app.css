@@ -181,3 +181,29 @@ dialog p{margin:10px 0}
   .draft{overflow-wrap:anywhere}
   .manage{gap:8px}
 }
+
+/* Registered workspace and staff activation */
+.signin{padding:0;margin:6vh auto;width:min(960px,94%);display:grid;grid-template-columns:1fr 1.08fr;min-height:630px;overflow:hidden;border-radius:23px;background:white;border:1px solid var(--line);box-shadow:0 18px 62px #0e3f5010}
+.intro{background:linear-gradient(155deg,#0c2a40 15%,#115053);color:white;display:flex;flex-direction:column;justify-content:space-between;padding:44px}
+.intro .brand{margin:0}
+.intro .eyebrow{color:#8de5cf;margin-bottom:16px}
+.intro h1{font-size:clamp(30px,3vw,38px);letter-spacing:-1.3px}
+.intro p{color:#cce3e7;margin:15px 0 0;font-size:16px}
+.intro img{align-self:center;width:83%}
+.signin-form{padding:42px 12%;align-self:center;min-width:0}
+.signin-form .tile{margin-bottom:19px}
+.signin-form h2{font-size:28px}
+.signin-form small{font-size:12px}
+.auth-links{display:flex;flex-direction:column;align-items:center;border-top:1px solid var(--line);margin:20px 0;padding-top:13px;gap:2px}
+.auth-links button{background:none;color:var(--green);border:0;min-height:34px;padding:5px}
+.auth-links button:hover{text-decoration:underline}
+.invite-actions{margin-top:18px}
+#inviteCode{font:13px monospace}
+.identity,.manage,.rowtime,.summary,dd,li{overflow-wrap:anywhere}
+.identity{max-width:46%}
+@media(max-width:740px){
+  .signin{display:block;margin:16px auto;min-height:0}
+  .intro{padding:20px 26px}
+  .intro img,.intro>div:not(.brand){display:none}
+  .signin-form{padding:26px}
+}

@@ -37,6 +37,76 @@ const initials = name => name.split(' ').map(p=>p[0]).join('');
 let user, ticket, proposal, language='en', page=home, filter='All', search='', timer;
 let token=sessionStorage.getItem('ba-session');
 let activeRequest=false;
+let accounts=false;
+let tabId=sessionStorage.getItem('ba-tab');
+function accountForm(mode='login'){
+  const login=mode==='login';
+  const join=mode==='join';
+  const title=login?'Welcome back':join?'Join the team':'Create your account';
+  const submit=login?'Sign in':join?'Join as executive':'Create customer account';
+  const help=login?'Sign in to open your workspace.':join?'Enter the invitation from your administrator.':'Track your complaints and review support updates.';
+  $('app').innerHTML=`<main class="signin">
+    <section class="intro">${brand}
+      <div><div class="eyebrow">${icon('shield')}Local training platform</div>
+      <h1>Support you can<br>follow, step by step.</h1>
+      <p>Raise a concern, follow your ticket and see every update in one place.</p></div>
+      <img src="/assets/art.svg" alt="">
+    </section>
+    <section class="signin-form">
+      <div class="tile">${icon(join?'team':login?'bank':'plus')}</div>
+      <h2>${title}</h2><p>${help}</p>
+      <form id="credentials" data-mode="${mode}">
+        <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z][A-Za-z0-9_.\\-]{2,31}" placeholder="e.g. river.sun"></label>
+        ${login?'':'<small>Start with a letter. Use 3–32 letters, numbers, dots, underscores or hyphens. Use a fictional alias.</small>'}
+        <label>Passphrase<input name="password" type="password" required minlength="15" maxlength="128" autocomplete="${login?'current-password':'new-password'}" placeholder="At least 15 characters"></label>
+        ${login?'':'<label>Confirm passphrase<input name="confirm" type="password" required minlength="15" maxlength="128" autocomplete="new-password"></label>'}
+        ${join?'<label>Invitation code<input name="invite" type="password" required autocomplete="off" maxlength="43"></label>':''}
+        <p id="notice" role="alert" hidden></p>
+        <button class="primary wide">${submit} ${icon('next')}</button>
+      </form>
+      <div class="auth-links">${login?
+        '<button data-auth="register">Create customer account</button><button data-auth="join">Join with staff invitation</button>':
+        '<button data-auth="login">Back to sign in</button>'}</div>
+      <small>Training only. Use fictional details and a unique passphrase.</small>
+    </section></main>`;
+}
+async function submitAccount(f){
+  const data=Object.fromEntries(new FormData(f));
+  if(data.confirm!==undefined && data.confirm!==data.password)throw new Error('Passphrases do not match.');
+  delete data.confirm;
+  const mode=f.dataset.mode;
+  tabId=crypto.randomUUID().replaceAll('-','');
+  const button=f.querySelector('button');
+  button.disabled=true;
+  try{
+    await api(mode,data);
+    sessionStorage.setItem('ba-tab',tabId);
+    f.reset();
+    await load(home);
+  }finally{button.disabled=false;}
+}
+function passwordDialog(){
+  openDialog('Change passphrase',`<p>All sessions for your account will end. Sign in again with the new passphrase.</p>
+    <form id="passwordForm">
+      <label>Current passphrase<input name="current" type="password" autocomplete="current-password" required maxlength="128"></label>
+      <label>New passphrase<input name="replacement" type="password" autocomplete="new-password" required minlength="15" maxlength="128" placeholder="At least 15 characters"></label>
+      <label>Repeat new passphrase<input name="confirm" type="password" autocomplete="new-password" required minlength="15" maxlength="128"></label>
+      <button class="primary wide">Save and sign out</button>
+    </form>`);
+}
+function inviteDialog(){
+  openDialog('Invite an executive',`<p>Create a single-use code valid for 15 minutes. A new code replaces any pending code. Share it privately with one teammate.</p>
+  <div class="actions invite-actions"><button class="primary" data-do="generate">Create code</button><button data-do="revoke">Cancel pending code</button></div>`);
+}
+async function generateInvite(){
+  const result=await api('invitations',{});
+  openDialog('One-time invitation',`<p>Open BankAssist in a new tab and choose <b>Join with staff invitation</b>. This code expires in 15 minutes and will be hidden when you close this window.</p>
+    <label>Invitation code<input readonly id="inviteCode" autocomplete="off"></label>
+    <div class="actions invite-actions"><button class="primary" data-do="copyCode">Copy code</button><button data-do="revoke">Revoke</button></div>`);
+  $('inviteCode').value=result.invite;
+  $('inviteCode').select();
+}
+
 const modal=$('dialog');
 function toast(message) {
   clearTimeout(timer);
@@ -55,13 +125,13 @@ function warn(error) {
 async function api(path, data, auth=token) {
   const response=await fetch('/v1/'+path,{
     method:data===undefined?'GET':'POST',
-    headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},
+    headers:{'Content-Type':'application/json',...(accounts?{'X-BankAssist-Tab':tabId}:{Authorization:'Bearer '+auth})},
     body:data===undefined?undefined:JSON.stringify(data),
   });
   const result=await response.json();
   if(!response.ok){
     if(response.status===409&&proposal){proposal=null;detail();}
-    if(response.status===401 || response.status===403) welcome();
+    if((response.status===401 || response.status===403)&&!(accounts&&$('credentials')))welcome();
     throw new Error(result.detail||'Could not complete that request.');
   }
   return result;
@@ -73,6 +143,10 @@ function welcome() {
   clearTimeout(timer);$('toast').hidden=true;
   document.title='BankAssist · Support';
   sessionStorage.removeItem('ba-session');
+  if(accounts){
+    sessionStorage.removeItem('ba-tab');tabId=null;
+    modal.replaceChildren();return accountForm();
+  }
   $('app').innerHTML=`<main class="welcome">${brand}<div class="card padded">
     <div class="tile">${icon('shield')}</div><h1>Open your workspace</h1>
     <p>Use the private link printed in the terminal for your customer, executive or admin account.</p>
@@ -97,16 +171,17 @@ function shell(content){
   const rail=`<nav aria-label="Main">
     ${nav(home,cust()?'My Complaints':admin()?'All complaints':'My queue','inbox')}
     ${cust()?nav('assistant','Support assistant','chat')+`<button data-create="">${icon('plus')}Raise complaint</button>`:''}
-    ${admin()?nav('escalated','Escalations','flag')+nav('team','Executives','team')+nav('documents','Documents','book')+nav('analytics','Analytics','chart'):''}
+    ${admin()?nav('escalated','Escalations','flag')+nav('team','Executives','team')+nav('documents','Documents','book')+nav('analytics','Analytics','chart')+(accounts?nav('activity','Account activity','time'):''):''}
     ${exec()?nav('resolved','Resolved cases','check'):''}
     </nav>`;
   $('app').innerHTML=`<aside id="sidebar">${brand}<div class="railtitle">${names[user.role]}</div>${rail}
      <div class="spacer"></div><div class="training"><span></span>Training workspace</div>
+     ${accounts?`<button data-do="password">${icon('shield')}Change passphrase</button>`:''}
      <button class="logout" data-do="signout">${icon('signout')}Sign out</button></aside>
     <section id="workspace"><header><button class="mobile plain" data-do="menu" aria-label="Navigation">${icon('menu')}</button>
       <div class="header-title">${names[user.role]}</div><div class="spacer"></div>
       ${cust()?`<button class="urgent" data-do="urgent">${icon('shield')}Urgent help</button>`:''}
-      <div class="identity"><span class="avatar">${initials(user.name)}</span><div>${user.name}<small>${user.role}</small></div></div>
+      <div class="identity"><span class="avatar">${escapeText(initials(user.name))}</span><div>${escapeText(user.name)}<small>${user.role}</small></div></div>
     </header><main><div id="notice" role="alert" hidden></div>${content}
       <footer>BankAssist training · Use fictional details only. No complaint is filed with a bank.</footer>
     </main></section>`;
@@ -154,7 +229,7 @@ function rows(){
     const [category,title]=user.issues[t.issue];
     return `<button class="ticket-row" data-ticket="${t.ref}"><span class="tile">${icon(t.urgent?'shield':category==='Cards'?'card':'bank')}</span>
       <span class="summary"><strong>${title}</strong><small>${t.ref} · ${category}${t.urgent?' · Urgent':''}</small></span>
-      <span class="rowtime">${timeLabel(t.updated)}<small>${user.agents[t.assignee]||'Awaiting assignment'}</small></span>
+      <span class="rowtime">${timeLabel(t.updated)}<small>${escapeText(user.agents[t.assignee])||'Awaiting assignment'}</small></span>
       ${tag(t.status)}${icon('next')}</button>`;
   }).join(''):`<div class="empty"><div class="tile">${icon('inbox')}</div><h3>${user.tickets.length || !cust()?'No matching complaints':'No complaints yet'}</h3>
     <p>${user.tickets.length || !cust()?'Check the filters or refresh this list.':'Your ticket ID, status and updates will appear here.'}</p></div>`;
@@ -182,6 +257,11 @@ function stats(){
 }
 function adminView(){
   const staff=page==='team';
+  if(page==='activity'){
+    const lines=user.audit.map(v=>`<li><strong>${escapeText(v.action)}</strong><small>${timeLabel(v.stamp)} · ${escapeText(v.actor)}${v.subject?' → '+escapeText(v.subject):''}</small></li>`).join('');
+    shell(heading('Account activity','The 30 most recent account events.',reload())+`<section class="card padded"><ol>${lines}</ol></section>`);
+    return;
+  }
   if(page==='analytics'){
     const total=user.tickets.length;
     const rated=user.tickets.filter(t=>t.rating);
@@ -197,8 +277,9 @@ function adminView(){
     return;
   }
   const entries=staff?user.staff:Object.values(user.documents);
-  shell(heading(staff?'Executives':'Documents',staff?'Manage availability for local assignments.':'Control the five fictional handbook entries used for suggestions.',reload())+
-    `<div class="card">${entries.map(v=>`<div class="manage"><div class="tile">${icon(staff?'team':'book')}</div><div class="summary"><strong>${staff?user.agents[v.id]:v.id+' · '+escapeText(v.title)}</strong>
+  const invite=staff&&accounts?`<button class="primary" data-do="invite">${icon('plus')}Invite executive</button>`:'';
+  shell(heading(staff?'Executives':'Documents',staff?'Manage availability for local assignments.':'Control the five fictional handbook entries used for suggestions.',invite+reload())+
+    `<div class="card">${entries.length?'':'<div class="empty"><h3>No executives yet</h3><p>Invite a teammate to begin assigning complaints.</p></div>'}${entries.map(v=>`<div class="manage"><div class="tile">${icon(staff?'team':'book')}</div><div class="summary"><strong>${staff?escapeText(user.agents[v.id]):v.id+' · '+escapeText(v.title)}</strong>
       <small>${staff?user.tickets.filter(t=>t.assignee===v.id&&['Open','In review'].includes(t.status)).length+' active cases':v.edition+' · Revision '+v.version} · ${v.active?'Active':staff?'Paused':'Withdrawn'}</small>
       ${staff?'':`<details><summary>View entry</summary><p>${escapeText(v.text)}</p></details>`}</div>
       <button data-manage="${v.id}">${v.active?(staff?'Pause':'Withdraw'):(staff?'Resume':'Restore')}</button></div>`).join('')}</div>`);
@@ -212,7 +293,7 @@ function manage(key){
   const staff=page==='team';
   const item=staff?user.staff.find(v=>v.id===key):user.documents[key];
   const action=item.active?(staff?'Pause':'Withdraw'):(staff?'Resume':'Restore');
-  openDialog(action+' '+(staff?user.agents[key]:key)+'?',`<p>${staff?(item.active?'Active cases will move to the escalation queue for reassignment.':'This executive can receive assigned cases again.'):'The change applies to new suggestions and invalidates any waiting for approval.'}</p>
+  openDialog(action+' '+(staff?escapeText(user.agents[key]):key)+'?',`<p>${staff?(item.active?'Active cases will move to the escalation queue for reassignment.':'This executive can receive assigned cases again.'):'The change applies to new suggestions and invalidates any waiting for approval.'}</p>
     <button id="confirm" class="primary wide">${action}</button>`);
   $('confirm').onclick=()=>run(async()=>{
     await api('admin/'+page+'/'+key,{version:item.version,active:!item.active});
@@ -296,7 +377,7 @@ function controls(t){
     const available=user.staff.filter(v=>v.active&&v.id!==t.assignee);
     if(!active&&t.status!=='Escalated')return '';
     return `<h3>Assignment</h3>${available.length?
-      `<label>Executive<select id="agent">${available.map(v=>`<option value="${v.id}">${user.agents[v.id]}</option>`).join('')}</select></label>`:
+      `<label>Executive<select id="agent">${available.map(v=>`<option value="${v.id}">${escapeText(user.agents[v.id])}</option>`).join('')}</select></label>`:
       '<p>No other executive is available. Check the Executives page.</p>'}
       <div class="actions">${available.length?action('assign',t.assignee?'Reassign':'Assign',true):''}${escalate}</div>`;
   }
@@ -359,7 +440,7 @@ async function load(next,ref){
   document.title=(ticket?ticket.ref:names[user.role])+' · BankAssist';
   if(ticket)detail();
   else if(page==='assistant')shell(heading('Support assistant','Choose a category before submitting a complaint.',createButton())+assistant());
-  else if(['team','documents','analytics'].includes(page))adminView();
+  else if(['team','documents','analytics','activity'].includes(page))adminView();
   else {
     if(!listView().some(t=>t.status===filter))filter='All';
     renderList();
@@ -385,7 +466,7 @@ async function run(job){
   document.body.setAttribute('aria-busy','true');
   try{await job();}
   catch(error){
-    if(!user&&!$('login'))welcome();
+    if(!user&&!$('login')&&!$('credentials'))welcome();
     warn(error);
   }finally{
     activeRequest=false;
@@ -399,6 +480,12 @@ document.addEventListener('click',e=>{
   if(d.do==='menu')return $('sidebar').classList.toggle('show');
   if(d.do==='cancel')return modal.close();
   $('sidebar')?.classList.remove('show');
+  if(d.auth)return accountForm(d.auth);
+  if(d.do==='password')return passwordDialog();
+  if(d.do==='invite')return inviteDialog();
+  if(d.do==='generate')return run(generateInvite);
+  if(d.do==='copyCode')return run(async()=>{await navigator.clipboard.writeText($('inviteCode').value);btn.textContent='Copied';});
+  if(d.do==='revoke')return run(async()=>{await api('invitations/cancel',{});modal.close();toast('Invitation cancelled');});
   if(d.do==='urgent'){
     openDialog('Urgent help',`<p class="warning">${escapeText(user.urgent[language])}</p>
       <p>Do not wait for a training ticket. This app cannot notify your bank.</p>
@@ -434,6 +521,12 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{
   e.preventDefault();
   const f=e.target;
+  if(f.id==='credentials')return run(()=>submitAccount(f));
+  if(f.id==='passwordForm')return run(async()=>{
+    const {current,replacement,confirm}=Object.fromEntries(new FormData(f));
+    if(confirm!==replacement)throw new Error('Passphrases do not match.');
+    await api('password',{current,replacement});welcome();toast('Passphrase changed. Sign in again.');
+  });
   if(f.id==='login')run(()=>login(f.elements.key.value));
   if(f.id==='chat')run(async()=>{
     language=$('lang').value;
@@ -456,5 +549,19 @@ function init(){
   }else if(token)run(()=>load(home));
   else welcome();
 }
-window.addEventListener('hashchange',init);
-init();
+modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren();});
+async function boot(){
+  try{
+    accounts=(await (await fetch('/health/live')).json()).accounts;
+    if(accounts){
+      if(location.hash)history.replaceState(null,'','/');
+      if(tabId)await run(()=>load(home));
+      else welcome();
+    }else{
+      window.addEventListener('hashchange',init);init();
+    }
+  }catch{
+    $('app').textContent='Could not open the workspace. Check the local server and reload this page.';
+  }
+}
+boot();

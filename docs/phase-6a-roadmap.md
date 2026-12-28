@@ -9,7 +9,8 @@
 - [x] Admin controls for two training executives and five fixed documents, escalation handling and basic analytics.
 - [x] Local SQLite history, session isolation, retry safeguards and checks for obsolete updates.
 - [ ] Connect the Phase 5C research workflow to an internal role after validating the contracts below. Keep candidate PDFs separate from customer wording.
-- [ ] Design account provisioning, approved document workflows and protected persistent storage before any network-accessible pilot.
+- [x] Added [Phase 6B local accounts](phase-6b-accounts.md) and invitation-based executive access.
+- [ ] Design verified identity, approved document workflows and protected persistent storage before any network-accessible pilot.
 
 ## Original desk integration plan
 

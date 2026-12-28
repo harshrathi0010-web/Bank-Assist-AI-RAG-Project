@@ -1,10 +1,20 @@
 # BankAssist AI
 
-**Business requirements and design · Research build · 27 December 2026**
+**Business requirements and design · Local training build · 28 December 2026**
 
 BankAssist AI is a local training platform for banking support in India. Customers can raise fictional complaints and track them in **My Complaints**. Executives review evidence and send updates. Admins manage escalations, team availability, handbook entries and analytics.
 
-## Open the three workspaces
+## Phase 6B · Sign in with an account
+
+Use the [account setup and three-role walkthrough](phase-6b-accounts.md). Customers register themselves. The admin invites executives. On a fresh checkout, run `py -3.12 scripts\setup.py` first.
+
+```powershell
+.\.venv\Scripts\python.exe -m bankassist accounts --init-admin localadmin --open
+```
+
+Create the admin once. Use `accounts --open` on later runs. The new sign-in page runs on port 8030. Local SQLite is the default. PostgreSQL is optional. Use invented data only.
+
+## Phase 6A · Open the three demo workspaces
 
 After the one-time setup with `py -3.12 scripts\setup.py`, run the following command in PowerShell.
 

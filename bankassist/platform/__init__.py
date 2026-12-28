@@ -21,8 +21,11 @@ from ..lab import ollama
 from ..lab.evidence import HANDBOOK, SNAPSHOT
 from ..lab.fixtures import BY_ID
 from ..lab.intake import Answer, Language
+from .account_routes import routes, session_key
 from .assistance import ISSUES, assist, suggestion
-from .store import NOTES, PEOPLE, Store, fail, require
+from .database import StorageError
+from .identity import digest
+from .store import NOTES, PEOPLE, Actor, Store, fail, require
 
 STATIC = Path(__file__).parent / "static"
 DATABASE = STORE / "platform" / "training.sqlite3"
@@ -80,7 +83,7 @@ class Setting(Version):
 
 class Action(Version):
     action: Literal["start", "assign", "update", "resolve", "escalate", "close", "reopen", "rate"]
-    assignee: Literal["executive", "executive2"] | None = None
+    assignee: str | None = Field(default=None, pattern=r"^(executive2?|u_[0-9a-f]{32})$")
     rating: int | None = Field(default=None, ge=1, le=5)
     note: Literal["reviewing", "specialist", "complete", "suggestion"] | None = None
     proposal: str | None = Field(default=None, max_length=64)
@@ -113,13 +116,22 @@ class Access:
         )
         if not actor:
             fail("Use a private link from this run.", 401)
+        return self.issue(Actor(actor, *PEOPLE[actor]))
+
+    def issue(self, actor, cookie=None):
         with self.lock:
             self.expire()
             if len(self.sessions) >= 200:
                 fail("Too many training sessions.", 429)
             token = secrets.token_urlsafe(32)
-            self.sessions[token] = (actor, time.monotonic() + 3600)
+            key = digest(cookie + ":" + token) if cookie else token
+            self.sessions[key] = (actor, time.monotonic() + 3600)
             return token
+
+    def revoke(self, key):
+        with self.lock:
+            self.sessions.pop(key, None)
+            self.proposals.pop(key, None)
 
     def expire(self):
         for token, (_, until) in list(self.sessions.items()):
@@ -131,17 +143,31 @@ class Access:
         with self.lock:
             self.expire()
             if token not in self.sessions:
-                fail("Open your current private role link.", 401)
+                fail("Session ended. Please sign in again.", 401)
             return self.sessions[token][0]
 
 
-def create_app(path=DATABASE, *, access=None, choose=None):
-    store = Store(path)
+def create_app(path=DATABASE, *, access=None, choose=None, accounts=None):
+    store = accounts.store if accounts else Store(path)
     access = access or Access()
     model = Lock()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
-    token = Depends(credential)
+    token = Depends(session_key if accounts else credential)
+    if accounts:
+        if not accounts.initialized():
+            raise StorageError("Create your first admin with accounts --init-admin USERNAME.")
+        routes(app, accounts, access)
+    else:
+
+        @app.post("/v1/login")
+        def login(key: str = token):
+            return {"token": access.login(key)}
+
+        @app.post("/v1/logout")
+        def logout(key: str = token):
+            access.revoke(key)
+            return {"signed_out": True}
 
     @app.middleware("http")
     async def local(request: Request, call_next):
@@ -167,9 +193,15 @@ def create_app(path=DATABASE, *, access=None, choose=None):
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
         return JSONResponse(
-            {"detail": "Check your selections and the fictional incident date."}, status_code=422
+            {
+                "detail": "Check your username and passphrase. Use a valid invitation when joining staff."
+                if request.url.path in {"/v1/register", "/v1/join", "/v1/login", "/v1/password"}
+                else "Check your selections and the fictional incident date."
+            },
+            status_code=422,
         )
 
+    @app.exception_handler(StorageError)
     @app.exception_handler(sqlite3.Error)
     async def unavailable(request, exc):
         return JSONResponse(
@@ -193,23 +225,12 @@ def create_app(path=DATABASE, *, access=None, choose=None):
 
     @app.get("/health/live")
     def health():
-        return {"status": "ok", "training": True}
-
-    @app.post("/v1/login")
-    def login(key: str = token):
-        return {"token": access.login(key)}
-
-    @app.post("/v1/logout")
-    def logout(key: str = token):
-        with access.lock:
-            access.sessions.pop(key, None)
-            access.proposals.pop(key, None)
-        return {"signed_out": True}
+        return {"status": "ok", "training": True, "accounts": bool(accounts)}
 
     @app.get("/v1/workspace")
     def workspace(key: str = token):
         actor = access.user(key)
-        role, name = PEOPLE[actor]
+        role, name = actor.role, actor.name
         data = store.listing(actor)
         if role == "admin":
             for entry in HANDBOOK:
@@ -220,21 +241,22 @@ def create_app(path=DATABASE, *, access=None, choose=None):
                 )
         return {
             **data,
-            "actor": actor,
+            "actor": actor.id,
             "role": role,
             "name": name,
             "last_day": SNAPSHOT.isoformat(),
             "issues": {k: v[:2] for k, v in ISSUES.items()},
             "urgent": URGENT,
-            "agents": {k: v[1] for k, v in PEOPLE.items() if v[0] == "executive"},
             "notes": NOTES if role == "executive" else {},
             "qwen": bool(choose),
         }
 
     @app.post("/v1/assist")
     def chat(form: Chat, key: str = token):
-        require(access.user(key), "customer")
-        return assist(form.text, form.language)
+        actor = access.user(key)
+        require(actor, "customer")
+        with store.connect(actor):
+            return assist(form.text, form.language)
 
     @app.post("/v1/complaints")
     def create(form: Complaint, key: str = token):
@@ -303,17 +325,22 @@ def create_app(path=DATABASE, *, access=None, choose=None):
     return app
 
 
-def serve(port, open_role, *, qwen=False):
+def serve(port, open_role, *, qwen=False, accounts=None):
     import uvicorn
 
     access = Access()
-    app = create_app(access=access, choose=ollama.compose if qwen else None)
+    app = create_app(access=access, choose=ollama.compose if qwen else None, accounts=accounts)
     links = {name: f"http://127.0.0.1:{port}/#{key}" for name, key in access.keys.items()}
 
     class LocalServer(uvicorn.Server):
         async def startup(self, sockets=None):
             await super().startup(sockets=sockets)
-            if self.started:
+            if self.started and accounts:
+                url = f"http://127.0.0.1:{port}/"
+                print("BankAssist local accounts · Fictional cases only.", url, flush=True)
+                if open_role:
+                    Thread(target=_open_tab, args=(url,), daemon=True).start()
+            elif self.started:
                 print(
                     "Local BankAssist training only. Keep these private role links off screenshots."
                 )

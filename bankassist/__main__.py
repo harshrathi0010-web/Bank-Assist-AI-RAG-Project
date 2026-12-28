@@ -47,6 +47,17 @@ def main(argv: list[str] | None = None) -> int:
     platform.add_argument(
         "--qwen", action="store_true", help="Enable optional executive wording via local Ollama"
     )
+    accounts = commands.add_parser(
+        "accounts", help="Run the local platform with registered accounts"
+    )
+    accounts.add_argument("--port", type=int, default=8030)
+    accounts.add_argument("--open", action="store_true", help="Open the account sign-in page")
+    accounts.add_argument("--qwen", action="store_true", help="Enable local Ollama wording")
+    accounts.add_argument(
+        "--init-admin",
+        metavar="USERNAME",
+        help="Create the first admin interactively. Add --open to start the server.",
+    )
     research.register(commands)
     lab.register(commands)
     policy.register(commands)
@@ -63,8 +74,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{args.command} failed: {exc}", file=sys.stderr)
             return 1
 
-    if args.command in ("serve", "desk", "platform") and not 1 <= args.port <= 65535:
+    if args.command in ("serve", "desk", "platform", "accounts") and not 1 <= args.port <= 65535:
         parser.error("Port must be between 1 and 65535")
+
+    if args.command == "accounts":
+        from .platform import cli
+
+        return cli.run(args)
 
     if args.command == "platform":
         from . import platform as portal

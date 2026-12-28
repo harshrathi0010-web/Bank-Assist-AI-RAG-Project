@@ -1,14 +1,15 @@
 """One local training database. Atomic changes and append-only ticket events."""
 
 import secrets
-import sqlite3
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from fastapi import HTTPException
 
 from ..lab.evidence import HANDBOOK
 from .assistance import ISSUES
+from .database import Database, StorageError
 
 PEOPLE = {
     "customer": ("customer", "Aarav Mehta"),
@@ -18,7 +19,26 @@ PEOPLE = {
     "admin": ("admin", "Priya Rao"),
 }
 OPEN = ("Open", "In review")
+
+
+@dataclass(frozen=True)
+class Actor:
+    id: str
+    role: str
+    name: str
+    generation: int = 0
+
+
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS members (
+    id TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('customer','executive','admin')),
+    name TEXT NOT NULL UNIQUE, password_hash TEXT, generation INTEGER NOT NULL DEFAULT 1);
+CREATE UNIQUE INDEX IF NOT EXISTS sole_admin ON members(role) WHERE role='admin';
+CREATE TABLE IF NOT EXISTS invites (
+    digest TEXT PRIMARY KEY, expires BIGINT NOT NULL, created_by TEXT NOT NULL REFERENCES members(id));
+CREATE TABLE IF NOT EXISTS account_events (
+    id INTEGER PRIMARY KEY, stamp TEXT NOT NULL, actor TEXT REFERENCES members(id),
+    action TEXT NOT NULL, subject TEXT REFERENCES members(id));
 CREATE TABLE IF NOT EXISTS staff (
     id TEXT PRIMARY KEY, active INTEGER NOT NULL, version INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS handbook (
@@ -50,41 +70,92 @@ def fail(message="This action no longer applies. Refresh the ticket.", status=40
 
 
 def require(actor, role):
-    if PEOPLE[actor][0] != role:
+    if actor.role != role:
         fail("This role cannot perform that action.", 403)
 
 
 class Store:
-    def __init__(self, path):
-        self.path = path
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with self.connect() as db:
-            db.executescript(SCHEMA)
-            db.executemany(
-                "INSERT OR IGNORE INTO staff(id,active) VALUES(?,1)",
-                [(key,) for key, (role, _) in PEOPLE.items() if role == "executive"],
+    def __init__(self, path, *, accounts=False, dsn=None):
+        self.database = Database(path, dsn)
+        self.accounts = accounts
+        with self.database.transaction(write=True) as db:
+            # A demo key must never open a registered workspace, or vice versa.
+            mode = "accounts-v1" if accounts else "demo-v1"
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS bankassist_mode (id INTEGER PRIMARY KEY, mode TEXT NOT NULL)"
             )
-            db.executemany(
-                "INSERT OR IGNORE INTO handbook(id,active) VALUES(?,1)",
-                [(r.key,) for r in HANDBOOK],
+            existing = db.execute("SELECT mode FROM bankassist_mode WHERE id=1").fetchone()
+            if existing and existing["mode"] != mode:
+                raise StorageError("This database belongs to a different BankAssist mode.")
+            if not existing:
+                if dsn is None:
+                    legacy = db.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name='tickets'"
+                    ).fetchone()
+                else:
+                    legacy = db.execute("SELECT to_regclass('tickets') AS name").fetchone()["name"]
+                if accounts and legacy:
+                    raise StorageError(
+                        "Choose a fresh accounts database. Demo tickets stay separate."
+                    )
+                db.execute("INSERT INTO bankassist_mode VALUES(1,?)", (mode,))
+            ddl = (
+                SCHEMA
+                if dsn is None
+                else SCHEMA.replace(
+                    "id INTEGER PRIMARY KEY", "id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY"
+                )
             )
+            for statement in ddl.split(";"):
+                if statement.strip():
+                    db.execute(statement)
+            if not accounts:
+                for key, (role, name) in PEOPLE.items():
+                    db.execute(
+                        "INSERT INTO members(id,role,name) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING",
+                        (key, role, name),
+                    )
+                    if role == "executive":
+                        db.execute(
+                            "INSERT INTO staff(id,active) VALUES(?,1) ON CONFLICT(id) DO NOTHING",
+                            (key,),
+                        )
+            for record in HANDBOOK:
+                db.execute(
+                    "INSERT INTO handbook(id,active) VALUES(?,1) ON CONFLICT(id) DO NOTHING",
+                    (record.key,),
+                )
 
     @contextmanager
     def connect(self, actor=None, *, write=False):
-        db = sqlite3.connect(self.path, timeout=2)
-        try:
-            db.row_factory = sqlite3.Row
-            db.execute("PRAGMA foreign_keys=ON")
-            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
-            if actor and PEOPLE[actor][0] == "executive":
+        with self.database.transaction(write=write) as db:
+            if actor and self.accounts:
+                member = db.execute(
+                    "SELECT generation, role FROM members WHERE id=?", (actor.id,)
+                ).fetchone()
+                if (
+                    not member
+                    or member["generation"] != actor.generation
+                    or member["role"] != actor.role
+                ):
+                    fail("Session ended. Sign in again.", 401)
+            if actor and actor.role == "executive":
                 if not db.execute(
-                    "SELECT 1 FROM staff WHERE id=? AND active=1", (actor,)
+                    "SELECT 1 FROM staff WHERE id=? AND active=1", (actor.id,)
                 ).fetchone():
                     fail("This executive is paused.", 403)
             yield db
-            db.commit()
-        finally:
-            db.close()
+
+    @staticmethod
+    def name(db, key):
+        return db.execute("SELECT name FROM members WHERE id=?", (key,)).fetchone()["name"]
+
+    @staticmethod
+    def audit(db, actor, action, subject=None):
+        db.execute(
+            "INSERT INTO account_events(stamp,actor,action,subject) VALUES(?,?,?,?)",
+            (now(), actor, action, subject),
+        )
 
     @staticmethod
     def documents(db):
@@ -92,12 +163,12 @@ class Store:
 
     @staticmethod
     def visibility(actor):
-        role = PEOPLE[actor][0]
+        role = actor.role
         if role == "customer":
-            return "owner=?", (actor,)
+            return "owner=?", (actor.id,)
         if role == "executive":
-            return "assignee=?", (actor,)
-        return "1", ()
+            return "assignee=?", (actor.id,)
+        return "1=1", ()
 
     def ticket(self, db, actor, ref, version=None):
         where, params = self.visibility(actor)
@@ -114,7 +185,7 @@ class Store:
     def event(db, ref, actor, title, message=None, source=None):
         db.execute(
             "INSERT INTO events(ref,stamp,actor,title,message,source) VALUES(?,?,?,?,?,?)",
-            (ref, now(), actor, title, message, source),
+            (ref, now(), actor.id if actor else None, title, message, source),
         )
 
     @staticmethod
@@ -137,7 +208,7 @@ class Store:
         )
         with self.connect(actor, write=True) as db:
             duplicate = db.execute(
-                "SELECT * FROM tickets WHERE owner=? AND submission=?", (actor, form.submission)
+                "SELECT * FROM tickets WHERE owner=? AND submission=?", (actor.id, form.submission)
             ).fetchone()
             if duplicate:
                 if (
@@ -164,7 +235,7 @@ class Store:
             authorised,debit,urgent,status,assignee,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     ref,
-                    actor,
+                    actor.id,
                     form.submission,
                     *incoming,
                     int(urgent),
@@ -178,7 +249,7 @@ class Store:
             if urgent:
                 self.event(db, ref, None, "Priority review requested")
             elif agent:
-                self.event(db, ref, None, "Assigned to " + PEOPLE[agent][1])
+                self.event(db, ref, None, "Assigned to " + self.name(db, agent))
             return ref
 
     def detail(self, actor, ref):
@@ -186,14 +257,17 @@ class Store:
             row = self.ticket(db, actor, ref)
             row.pop("submission")
             row.pop("owner")
-            events = db.execute("SELECT * FROM events WHERE ref=? ORDER BY id", (ref,))
+            events = db.execute(
+                "SELECT e.*, m.name AS author FROM events e LEFT JOIN members m ON e.actor=m.id WHERE ref=? ORDER BY e.id",
+                (ref,),
+            )
             row["events"] = [
                 {
                     "time": r["stamp"],
                     "title": r["title"],
-                    "by": PEOPLE[r["actor"]][1] if r["actor"] else "BankAssist",
+                    "by": r["author"] or "BankAssist",
                     "message": r["message"],
-                    "source": r["source"] if PEOPLE[actor][0] != "customer" else None,
+                    "source": r["source"] if actor.role != "customer" else None,
                 }
                 for r in events
             ]
@@ -210,10 +284,25 @@ class Store:
                     args,
                 )
             ]
-            data = {"tickets": tickets}
-            if PEOPLE[actor][0] == "admin":
+            visible_staff = {t["assignee"] for t in tickets}
+            agents = {
+                r["id"]: r["name"]
+                for r in db.execute("SELECT id,name FROM members WHERE role='executive'")
+                if actor.role == "admin" or r["id"] in visible_staff
+            }
+            data = {"tickets": tickets, "agents": agents}
+            if actor.role == "admin":
                 data["staff"] = [dict(r) for r in db.execute("SELECT * FROM staff ORDER BY id")]
                 data["documents"] = self.documents(db)
+                if self.accounts:
+                    data["audit"] = [
+                        dict(r)
+                        for r in db.execute(
+                            """SELECT a.stamp, a.action, m.name AS actor, s.name AS subject
+                          FROM account_events a LEFT JOIN members m ON a.actor=m.id
+                          LEFT JOIN members s ON a.subject=s.id ORDER BY a.id DESC LIMIT 30"""
+                        )
+                    ]
             return data
 
     def manage(self, actor, group, key, change):
@@ -222,10 +311,15 @@ class Store:
         with self.connect(actor, write=True) as db:
             changed = db.execute(
                 f"UPDATE {table} SET active=?, version=version+1 WHERE id=? AND version=? AND active!=?",
-                (change.active, key, change.version, change.active),
+                (int(change.active), key, change.version, int(change.active)),
             )
             if changed.rowcount != 1:
                 fail()
+            if group == "team" and self.accounts:
+                db.execute("UPDATE members SET generation=generation+1 WHERE id=?", (key,))
+                self.audit(
+                    db, actor.id, "Executive resumed" if change.active else "Executive paused", key
+                )
             if group == "team" and not change.active:
                 # Move live assignments back into the admin queue in the same transaction.
                 for row in db.execute(
@@ -267,8 +361,8 @@ class Store:
                     form.authorised,
                     form.debit,
                     form.incident,
-                    form.domestic,
-                    urgent,
+                    int(form.domestic),
+                    int(urgent),
                     "Escalated" if urgent else "Open",
                     None if urgent else t["assignee"],
                     now(),
@@ -297,7 +391,7 @@ class Store:
                 if agent == cmd.assignee and status != "Escalated":
                     fail()
                 agent = cmd.assignee
-                status, title = "Open", "Assigned to " + PEOPLE[agent][1]
+                status, title = "Open", "Assigned to " + self.name(db, agent)
             elif action == "escalate":
                 if status not in OPEN:
                     fail()

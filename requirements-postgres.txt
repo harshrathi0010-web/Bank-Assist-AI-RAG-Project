@@ -1,0 +1,2 @@
+# Optional only for Phase 6B PostgreSQL storage.
+psycopg[binary]>=3.2.4,<4
