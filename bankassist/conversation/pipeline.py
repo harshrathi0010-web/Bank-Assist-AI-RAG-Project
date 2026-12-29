@@ -22,6 +22,14 @@ class Pipeline:
             return dialogue.refer()
         try:
             ranking = self.search.rank(*request)
+        except ImportError:
+            log.warning(
+                "E5 dependencies missing. Install requirements-lab.txt in this environment."
+            )
+            return dialogue.refer()
+        except (OSError, RuntimeError, ValueError):
+            log.warning("Search unavailable. Stop other local index users and check 'lab setup'.")
+            return dialogue.refer()
         except Exception:
             # Some optional native libraries raise their own exception classes.
             # Do not print exception bodies or a user message to application logs.

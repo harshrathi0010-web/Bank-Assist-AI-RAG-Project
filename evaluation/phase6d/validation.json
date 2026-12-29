@@ -1,0 +1,48 @@
+{
+  "digest": "85d6408ff99182c19403747840c21419842fdf9ffb1455b89a66cd8ef85ee456",
+  "results": {
+    "lite": {
+      "first": 59,
+      "passed": 59,
+      "urgent": 9,
+      "validation_size": 60,
+      "misses": [
+        [
+          "A10",
+          "hi",
+          "ATM-01",
+          "ask:cash"
+        ]
+      ]
+    },
+    "e5": {
+      "first": 59,
+      "passed": 59,
+      "urgent": 9,
+      "validation_size": 60,
+      "misses": [
+        [
+          "A10",
+          "hi",
+          "ATM-01",
+          "ask:cash"
+        ]
+      ]
+    },
+    "rerank": {
+      "first": 59,
+      "passed": 59,
+      "urgent": 9,
+      "validation_size": 60,
+      "misses": [
+        [
+          "A10",
+          "hi",
+          "ATM-01",
+          "ask:cash"
+        ]
+      ]
+    }
+  },
+  "note": "First run before broadening Hindi ATM cash recognition. Subsequent runs are regressions."
+}

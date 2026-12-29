@@ -10,6 +10,11 @@ from .intent import extract, polarity, product
 
 QUESTIONS = {
     **PROMPTS,
+    "authorised": (
+        "Did you initiate or approve this transaction yourself?",
+        "क्या आपने खुद यह लेनदेन किया या इसकी अनुमति दी थी?",
+        "Kya ye transaction aapne khud kiya ya approve kiya tha?",
+    ),
     "card_issue": (
         "What happened with the card?",
         "कार्ड में क्या समस्या हुई?",
@@ -21,6 +26,15 @@ QUESTIONS = {
         "यह कब हुआ? अभ्यास की तारीख चुनें।",
         "Ye kab hua? Training calendar se date chunein.",
     ),
+}
+ATM_PERMISSION = (
+    "Did you try to withdraw the money yourself? Choose Yes even if the ATM gave you no cash.",
+    "क्या आपने खुद पैसे निकालने की कोशिश की थी? अगर आपने कोशिश की थी और नकद नहीं मिला, तो भी हाँ चुनें।",
+    "Kya aapne khud ATM se paise nikalne ki koshish ki thi? Agar haan, cash na milne par bhi Haan chunein.",
+)
+PERMISSION = {
+    "yes": ("Yes, I did", "हाँ, मैंने किया", "Haan, maine kiya"),
+    "no": ("No, it wasn't me", "नहीं, मैंने नहीं किया", "Nahi, maine nahi kiya"),
 }
 BUTTONS = {
     **OPTIONS,
@@ -89,11 +103,13 @@ class Dialogue:
         choices = BUTTONS[key]
         if key not in ("incident", "confirm"):
             choices = (*choices, "unsure")
+        prompt = ATM_PERMISSION if key == "authorised" and self.issue == "atm" else QUESTIONS[key]
+        labels = WORDS | PERMISSION if key == "authorised" else WORDS
         return {
             "route": "confirm" if key == "confirm" else "clarify",
             "field": key,
-            "message": self.say(QUESTIONS[key]),
-            "choices": [{"value": v, "label": self.say(WORDS[v])} for v in choices],
+            "message": self.say(prompt),
+            "choices": [{"value": v, "label": self.say(labels[v])} for v in choices],
         }
 
     def reset(self):
@@ -200,10 +216,22 @@ class Dialogue:
             if group:
                 self.facts["product"] = group
             if re.search(
-                r"balance|refund status|live status|loan|approve my kyc|compensation|refund kab|how long|कितने दिन|कब वापस",
+                r"\b(?:my |current |check |show )balance\b|^balance\b|refund status|live status|loan|approve my kyc|"
+                r"compensation|refund kab|how long|when.{0,40}refund|कितने दिन|कब वापस|कितने पैसे हैं|"
+                r"मुआवजा|ऋण|रिफंड की स्थिति",
                 value,
             ):
                 return self.refer()
+            if (
+                self.waiting == "authorised"
+                and answer is None
+                and re.match(r"^(?:no|nahi|nhi|नहीं)[, .]", value)
+            ):
+                # "No, there was no cash" may be about the result. Ask again
+                # unless the safety screen already identified a denial.
+                if not re.search(r"cash|paise|money|नकद|पैसे", value):
+                    return self.urgent()
+                return self.ask("authorised")
             if self.waiting in ("debit", "domestic", "authorised") and answer in ("yes", "no"):
                 self.facts[self.waiting] = answer
             if group or previous:

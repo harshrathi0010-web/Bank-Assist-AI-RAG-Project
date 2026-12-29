@@ -6,6 +6,7 @@ import sys
 
 from . import lab, policy, research
 from .catalog import read_catalog
+from .quality import cli as quality
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -66,11 +67,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     research.register(commands)
     lab.register(commands)
+    quality.register(commands)
     policy.register(commands)
     args = parser.parse_args(argv)
 
-    if args.command in (*research.COMMANDS, "lab", "policy"):
+    if args.command in (*research.COMMANDS, "lab", "policy", "quality"):
         try:
+            if args.command == "quality":
+                return quality.run(args)
             if args.command == "lab":
                 return lab.run(args)
             if args.command == "policy":

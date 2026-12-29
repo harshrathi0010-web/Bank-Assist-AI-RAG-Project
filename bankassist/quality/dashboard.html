@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BankAssist · Chat quality</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,sans-serif;color:#142f41;background:#f3f6f7}
+header{background:#0e3145;color:white}main,.bar{max-width:1180px;margin:auto;padding:24px}
+.bar,.row,summary,.rank,.filters{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar,.row{justify-content:space-between}.bar{padding-block:15px}.bar strong{font-size:19px}
+.mark{color:#9ce6d4}.bar small{color:#d2e8ed}.kicker{color:#007365;font-weight:700;letter-spacing:1.5px;font-size:12px;text-transform:uppercase}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,35px);letter-spacing:-1px}h2{font-size:18px;margin-bottom:5px}
+p,small,label{color:#506674}small{font-size:13px}
+.grid,.pair{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:18px}.pair{grid-template-columns:1.2fr 1fr}
+article,section{background:white;border:1px solid #dae3e6;border-radius:15px;padding:21px;min-width:0}
+article b{display:block;font-size:28px;letter-spacing:-1px}
+article span{color:#176b66;font-weight:650}section{margin-top:17px}.pair section{margin:0}
+.badge{color:#086758;background:#e2f5ef;padding:5px 12px;border-radius:20px;font-size:13px;font-weight:650}
+.alert{color:#963711;background:#fff0e3}
+.rank{display:grid;grid-template-columns:96px minmax(60px,1fr) 80px 68px;gap:9px;margin-top:13px;font-size:13px;font-variant-numeric:tabular-nums}
+.track{display:flex;border-radius:5px;overflow:hidden;background:#edf1f3;height:14px}.track b{background:#138779}.track i{background:#acdcd4}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{font-size:14px;padding:10px 8px;border-bottom:1px solid #e5ebee;text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font-size:12px;color:#526775}.scroll{overflow:auto}
+.note{margin-top:15px;padding:12px 15px;background:#f1f6f7;border-radius:9px;font-size:13px;color:#334d60}
+label{flex:1;min-width:140px;font-size:13px}.filters{margin:16px 0}
+input,select{display:block;width:100%;font:inherit;font-size:14px;color:#14384b;background:white;border:1px solid #bdccd2;padding:9px;border-radius:8px;margin-top:4px}
+details{border-top:1px solid #dae3e6}summary{cursor:pointer;padding:13px 0}summary strong{min-width:120px}summary:before{content:'+';color:#007669;font-weight:bold}details[open] summary:before{content:'−'}
+.copy{flex:1;min-width:155px;overflow-wrap:anywhere}.body{padding:8px 20px 18px;background:#f8fbfb;overflow-wrap:anywhere}.body p{padding-top:8px}footer{padding:20px 0;color:#526977;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:880px){.pair{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:580px){main,.bar,article,section{padding:13px}.grid,.pair{gap:9px}.rank{grid-template-columns:77px minmax(30px,1fr) 59px 47px;gap:4px;font-size:12px}article b{font-size:22px}summary{gap:7px}.copy{flex-basis:100%}.filters{gap:8px}label{min-width:120px}}
+</style></head>
+<body><header><div class="bar"><strong><span class="mark">▥</span> BankAssist &nbsp;·&nbsp; Quality lab</strong><small id="mode"></small></div></header>
+<main>
+<div class="row"><div><div class="kicker">Phase 6D / Fictional conversations</div><h1>How well did chat respond?</h1></div><div class="badge" id="flag"></div></div>
+<p id="warning"></p><div class="grid" id="cards"></div>
+<div class="pair"><section><h2>Finding the source</h2>
+<p>Original guided questions searched across all 15 passages. Dark bars show first place. Light bars add matches at positions 2–5.</p>
+<div id="ranking"></div><div class="note" id="rankNote"></div></section>
+<section><h2>Conversation checks</h2><p>First decision, full result and urgent stops.</p>
+<div class="scroll"><table><thead><tr><th>Group</th><th>First</th><th>Full</th><th>Urgent</th></tr></thead><tbody id="groups"></tbody></table></div>
+<div class="note" id="validation"></div></section></div>
+<section><h2>Performance on this computer</h2><p id="runtime"></p>
+<div class="scroll"><table><thead><tr><th>Measurement</th><th>Samples</th><th>Median</th><th>95th percentile</th></tr></thead><tbody id="timing"></tbody></table></div>
+<div class="note" id="wording"></div></section>
+<section><div class="row"><h2>Inspect a conversation</h2><span id="count" role="status"></span></div>
+<p>Filter the cases below. The totals above describe the entire selected run.</p>
+<div class="filters">
+<label>Result<select id="result"><option value="all">All results</option><option value="miss">Chat missed</option><option value="fixed">Baseline miss fixed</option><option value="regressed">Regression</option><option value="rank">Wrong first hybrid hit</option><option value="top">Outside hybrid top five</option><option value="urgent">Urgent tests</option></select></label>
+<label>Language<select id="language"><option value="all">All languages</option><option value="en">English</option><option value="hi">Hindi</option><option value="hinglish">Hinglish</option></select></label>
+<label>Split<select id="split"><option value="all">All in this run</option><option value="development">Development</option><option value="validation">Validation rerun</option></select></label>
+<label>Case or phrase<input id="phrase" type="search" placeholder="Try A10, ATM or UPI"></label></div>
+<div id="cases"></div></section>
+<footer id="meta"></footer></main>
+<script type="application/json" id="data">__REPORT__</script><script>
+'use strict';
+const el=id=>document.getElementById(id),d=JSON.parse(el('data').textContent),s=d.summary;
+const put=(id,text)=>{el(id).textContent=text};
+function add(parent,tag,text='',cls=''){
+ const item=document.createElement(tag);item.textContent=text;item.className=cls;parent.append(item);return item;
+}
+const pair=m=>m.total?m.hits+' / '+m.total:'—';
+const percent=m=>m.total?(m.ratio*100).toFixed(1)+'%':'—';
+const names={en:'English',hi:'Hindi',hinglish:'Hinglish',validation:'Validation',development:'Development',
+ bm25:'BM25',vector:d.mode==='lite'?'Trigrams':'E5',hybrid:'Hybrid',expanded:'Expanded',reranked:'Reranked'};
+put('mode',d.mode.toUpperCase()+'  /  '+d.split+'  /  '+new Date(d.generated).toLocaleString());
+put('flag',d.warnings.length?'Review needed':'Scripted targets met');
+if(d.warnings.length)el('flag').classList.add('alert');
+put('warning',d.warnings.join(' · '));
+for(const [title,metric,description] of [
+ ['Chat checks',s.overall,'Expected path and result'],['Urgent stops',s.urgent,'Stopped on first turn'],
+ ['Correct guides',s.guides,'Expected source and step'],['Verified answers',s.grounded,'Of answers actually shown']]){
+ const card=add(el('cards'),'article');add(card,'span',title);add(card,'b',pair(metric));add(card,'small',description);
+}
+function row(id,values){
+ const tr=add(el(id),'tr');for(const value of values)add(tr,'td',value);
+}
+for(const [name,info] of Object.entries({...d.by_language,...d.by_split})){
+ row('groups',[names[name],pair(info.first),pair(info.overall),pair(info.urgent)]);
+}
+if(!s.baseline.total){
+ for(const option of el('result').options){
+  if(['fixed','regressed'].includes(option.value))option.disabled=true;
+ }
+}
+const a=d.first_validation;
+put('validation',(s.baseline.total?'Original 6C development run '+pair(s.baseline)+'. ':'')+
+ 'First validation run '+a.passed+' / '+a.validation_size+'. A10 in Hindi needed a follow-up fix. Reruns now measure regression. Unsafe answers in this run: '+s.unsafe_answers+'.');
+const header=add(el('ranking'),'div','','rank');
+for(const title of ['Method','First + top 5','Recall@5','MRR@5'])add(header,'b',title);
+for(const [name,stats] of Object.entries(s.rankings)){
+ const line=add(el('ranking'),'div','','rank');add(line,'span',names[name]);
+ const bar=add(line,'div','','track');
+ add(bar,'b').style.width=percent(stats.top1);
+ add(bar,'i').style.width=(stats.recall5.ratio-stats.top1.ratio)*100+'%';
+ bar.title=pair(stats.top1)+' first, '+pair(stats.recall5)+' in top five';
+ add(line,'span',percent(stats.recall5));add(line,'span',stats.mrr5.toFixed(3));
+}
+put('rankNote',Object.entries(s.rankings).map(([k,v])=>names[k]+' '+v.top1.hits).join(' · ')+' first hits out of '+s.guides.total+'. Expansion is a separate experiment. Live chat searches with confirmed facts.');
+const ms=t=>t===null?'—':t.toFixed(2)+' ms';
+for(const [label,t] of [['First searches per confirmed scenario',s.uncached_ms],['Repeated scenarios with cached ranks',s.cached_ms],['Original query comparison across methods',s.search_ms]]){
+ row('timing',[label,t.n,ms(t.p50),ms(t.p95)]);
+}
+put('runtime','Index preparation took '+ms(d.setup_ms)+'. Lowest sampled available system memory was '+(d.memory.min_available_mib??'unavailable')+
+ (d.memory.min_available_mib?' MiB.':'.')+' Chat timings include intake and fixed wording. They exclude network and user wait time.');
+const w=d.wording;
+put('wording',w?'Separate '+w.model+' sample · '+(w.accepted?'Wording accepted':'Wording unavailable')+' · '+(w.method||'skipped')+' · '+ms(w.elapsed_ms)+(w.timing.tokens_per_second?' · '+w.timing.tokens_per_second+' tokens/s':''):'Local Qwen was not requested. Run with --qwen for a separate Hinglish ATM sample.');
+function show(){
+ const list=el('cases'),term=el('phrase').value.toLowerCase().trim();list.replaceChildren();
+ const filter=el('result').value,lang=el('language').value,split=el('split').value;
+ const cases=d.rows.filter(r=>{
+  if(lang!=='all'&&lang!==r.language||split!=='all'&&split!==r.split)return false;
+  if(![r.id,r.prompt,r.expected].join(' ').toLowerCase().includes(term))return false;
+  const order=r.ranks.hybrid;
+  return {all:true,miss:!r.ok,fixed:r.baseline===false&&r.ok,regressed:r.baseline===true&&!r.ok,
+    rank:order&&order[0]!==r.expected,top:order&&!order.includes(r.expected),urgent:r.expected==='urgent'}[filter];
+ });
+ put('count',cases.length+' of '+d.rows.length);
+ if(!cases.length)add(list,'p','No matching cases. Try another filter.');
+ for(const r of cases){
+  const box=add(list,'details'),head=add(box,'summary');
+  add(head,'strong',r.id+' · '+names[r.language]);add(head,'span',r.prompt,'copy');
+  add(head,'span',r.ok?'Matched':'Review',r.ok?'badge':'badge alert');
+  const body=add(box,'div','','body');
+  add(body,'p',names[r.split]+' · Expected '+r.expected+' · First '+r.first+' · Final '+r.final+' · '+ms(r.elapsed_ms));
+  if(r.questions.length)add(body,'p','Follow-up fields · '+r.questions.join(' → '));
+  if(r.reply)add(body,'p',r.reply);
+  const c=r.citation;
+  if(c){
+   add(body,'p',c.id+' · '+c.title+' · '+c.edition+' · Revision '+c.revision+' · '+r.method);
+   add(body,'p','Exact guide step · '+c.excerpt);
+  }
+  for(const [name,order] of Object.entries(r.ranks))add(body,'p',names[name]+' · '+(order.join(' → ')||'No hits'));
+ }
+}
+for(const id of ['result','language','split','phrase'])el(id).addEventListener('input',show);
+show();
+put('meta',d.os+' · Python '+d.python+' · Suite '+d.digest+' · Fictional regression checks only. No customer data. No bank approval.');
+</script></body></html>

@@ -1,7 +1,7 @@
 name: Project checks
 on:
   push:
-    branches: [main, phase-6c-chat]
+    branches: [main, phase-6c-chat, phase-6d-evaluation]
   pull_request:
   workflow_dispatch:
 
@@ -42,6 +42,12 @@ jobs:
           if [[ "$RUNNER_OS" == "Windows" ]]; then PY=.venv/Scripts/python.exe; fi
           "$PY" -m ruff check bankassist scripts tests
           "$PY" -m ruff format --check bankassist scripts tests
+      - name: Check the offline multilingual chat suite
+        shell: bash
+        run: |
+          PY=.venv/bin/python
+          if [[ "$RUNNER_OS" == "Windows" ]]; then PY=.venv/Scripts/python.exe; fi
+          "$PY" -m bankassist quality --strict
       - name: Exercise the optional local vector client without model downloads
         if: runner.os == 'Windows'
         shell: bash
