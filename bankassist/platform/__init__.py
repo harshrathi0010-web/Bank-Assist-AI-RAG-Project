@@ -183,7 +183,7 @@ def create_app(path=DATABASE, *, access=None, choose=None, accounts=None, chat_s
         routes(app, accounts, access)
         library = Library()
         source_routes(app, store, access, library)
-        evidence_routes(app, store, access, library, search, Version)
+        evidence_routes(app, store, access, library, search, Version, choose, model)
         chat_routes(app, store, access, Pipeline(search, choose, model), Complaint)
     else:
 

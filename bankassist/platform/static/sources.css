@@ -58,3 +58,12 @@
 #pdfPreview .sr-quote p{margin:6px 0 16px}
 #pdfPreview details{margin:18px 0}
 #pdfPreview code{font-size:12px;color:var(--muted)}
+dialog:has(#pdfPreview){width:min(96vw,740px)}
+#pdfPreview .sr-quote{margin-top:20px}
+#reviewDraft{border:1px solid #a3cec6;border-radius:12px;padding:16px;background:#f7fcfb}
+#reviewDraft .sr-line{flex-wrap:wrap;gap:6px 12px}
+#reviewDraft .sr-line span{font-size:13px}
+#reviewDraft p[lang]{line-height:1.65;border-bottom:1px solid var(--line);padding-bottom:12px}
+#reviewDraft .sr-check{font-size:14px;margin:5px 0}
+#reviewDraft:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#pdfPreview mark{background:#fff0b6;color:var(--ink)}

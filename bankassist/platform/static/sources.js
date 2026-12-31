@@ -178,7 +178,7 @@ async function openSources(selected) {
     }else if(btn.hasAttribute('data-pdf')){
       const hash=current.evidence.pdf;
       run(async()=>{
-        const url=URL.createObjectURL(await api('source-reviews/pdf/'+hash,undefined,token,true));
+        const url=URL.createObjectURL(await api('source-reviews/pdf/'+hash,undefined,token,{download:true}));
         const a=document.createElement('a');
         a.href=url;a.download='source-'+hash.slice(0,12)+'.pdf';a.click();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -204,27 +204,44 @@ async function openSources(selected) {
   render();
 }
 
-// A separate read-only dialog. No proposal token or ticket action can send this text.
+// This read-only panel never creates an approval token or a timeline entry.
+function reviewDraft(draft) {
+  const esc=escapeText;
+  const method={
+    used:'Qwen selected the wording',
+    disabled:'Template · Qwen off',
+    busy:'Template · Qwen busy',
+    invalid:'Template · Wording rejected',
+    unavailable:'Template · Qwen unavailable'
+  };
+  return `<div id="reviewDraft" tabindex="-1">
+    <div class="sr-line"><strong>Review draft · ${esc(languages[draft.language])}</strong>
+      <span>${esc(method[draft.qwen_status])}</span></div>
+    <p lang="${draft.language==='hinglish'?'hi-Latn':esc(draft.language)}">${esc(draft.text)}</p>
+    <strong>Check against the PDF</strong>
+    <p class="sr-check">[1] Reported issue · “${esc(draft.finding)}”</p>
+    <p class="sr-check">[2] Domestic scope · “${esc(draft.scope)}”</p>
+    <small>Read the full conditions below. The draft asks about the current outcome.
+    It cannot confirm a reversal or compensation.</small>
+  </div>`;
+}
+
 async function previewEvidence(current) {
-  openDialog('PDF evidence','<section id="pdfPreview" aria-live="polite">Checking current approvals and local files…</section>');
+  openDialog('PDF evidence','<section id="pdfPreview" aria-live="polite"></section>');
   const box=$('pdfPreview');
-  const discard=()=>{
+  const controller=new AbortController();
+  const path='complaints/'+current.ref+'/evidence';
+  const visible=()=>modal.open&&box.isConnected&&ticket===current&&!document.hidden;
+  let timerId;
+  const close=()=>{if(box.isConnected)modal.close();};
+  const hide=()=>{if(document.hidden)close();};
+  modal.addEventListener('close',()=>{
+    controller.abort();
     clearTimeout(timerId);
     document.removeEventListener('visibilitychange',hide);
     box.replaceChildren();
-  };
-  const hide=()=>{if(document.hidden&&box.isConnected)modal.close();};
-  const timerId=setTimeout(()=>{if(box.isConnected)modal.close();},60000);
-  modal.addEventListener('close',discard,{once:true});
+  },{once:true});
   document.addEventListener('visibilitychange',hide);
-  let data;
-  try{
-    data=await api('complaints/'+current.ref+'/evidence',{version:current.version});
-  }catch(error){
-    box.replaceChildren();
-    throw error;
-  }
-  if(!modal.open||!box.isConnected||ticket!==current||document.hidden)return;
   const esc=escapeText;
   const reasons={
     no_confirmed_scope:'This complaint has no eligible, confirmed training bank and payment details.',
@@ -236,27 +253,68 @@ async function previewEvidence(current) {
     retired:'The previous approval was retired.',
     unavailable:'The verified passage is unavailable. Check the source collection.',
     no_match:'Search did not confirm a matching passage.',
+    unsupported_context:'The passage or its conditions do not support a review draft.',
     search_unavailable:'Search is unavailable. Check the local search setup.'
   };
-  if(data.status!=='preview'){
-    box.innerHTML=`<h3>Evidence withheld</h3><p class="warning">${esc(reasons[data.reason]||
+  function withhold(reason){
+    box.innerHTML=`<h3>Evidence withheld</h3><p class="warning">${esc(reasons[reason]||
       'No active approval covers this case. Check Source review.')}</p>
-      <p>Continue with manual review. No PDF text has been shared.</p>`;
-    return;
+      <p>Continue with manual review. No PDF text has been shared with the customer.</p>`;
   }
-  const {evidence:e,approval:a,ranking:r}=data;
-  box.innerHTML=`<div class="sr-boundary">${icon('shield')}Staff training only · No customer release</div>
-    <h3>${esc(e.source)} · ${esc(e.locator)} · ${esc(e.heading)}</h3>
-    <p>${esc(e.publisher)} · ${esc(e.title)} · ${esc(e.edition)}</p>
-    <div class="sr-terms"><strong>${esc(trainingBanks[data.bank])} · ${esc(data.incident)}</strong>
-      <small>Approved version ${a.version} · Incidents from ${a.valid_from} through ${a.valid_to}</small>
-      <small>Review valid through ${a.review_until} UTC</small></div>
-    <div class="sr-quote"><strong>Passage · Page ${e.pages.join(', ')}</strong><p>${esc(e.text)}</p>
-      ${e.conditions?`<strong>Shared conditions · Page ${e.context_pages.join(', ')}</strong><p>${esc(e.conditions)}</p>`:''}</div>
-    <details><summary>How this matched</summary>
-      <p>${esc(r.method)} · ${r.eligible} eligible · Keyword rank ${r.keyword_rank} · Vector rank ${r.vector_rank} · Hybrid rank ${r.hybrid_rank}</p>
-      <small>Decision sequence ${a.seq} · Passage fingerprint</small><code>${esc(e.revision)}</code>
-      <small>PDF SHA-256</small><code>${esc(e.pdf)}</code>
-    </details>
-    <small>This snapshot closes after one minute or when you leave this tab. Open it again for a fresh check.</small>`;
+  async function request(preview){
+    clearTimeout(timerId);
+    box.textContent=preview?'Rechecking the PDF and preparing a review draft…':'Checking current approvals and local files…';
+    const form={version:current.version};
+    if(preview){
+      form.seq=preview.approval.seq;
+      form.revision=preview.evidence.revision;
+    }
+    let result;
+    try{
+      result=await api(path+(preview?'/draft':''),form,token,{signal:controller.signal});
+    }catch(error){
+      if(controller.signal.aborted||!visible())return;
+      box.replaceChildren();
+      throw error;
+    }
+    if(!visible())return;
+    timerId=setTimeout(close,60000);
+    if(result.status==='withheld')return withhold(result.reason);
+    if(result.customer_ready!==false)return withhold('changed');
+    if(preview){
+      if(result.status!=='draft'||result.version!==form.version||result.seq!==form.seq||
+          result.revision!==form.revision||!result.draft||
+          !preview.evidence.text.startsWith(result.draft.finding)||
+          !preview.evidence.conditions.includes(result.draft.scope))return withhold('changed');
+      render(preview,result.draft);
+    }else if(result.status==='preview')render(result);
+    else withhold('changed');
+  }
+  function highlight(text,quote){
+    if(!quote)return esc(text);
+    const start=text.indexOf(quote);
+    if(start<0)return esc(text);
+    return esc(text.slice(0,start))+'<mark>'+esc(quote)+'</mark>'+esc(text.slice(start+quote.length));
+  }
+  function render(data,draft){
+    const {evidence:e,approval:a,ranking:r}=data;
+    box.innerHTML=`<div class="sr-boundary">${icon('shield')}Staff training only · No customer release</div>
+      <h3>${esc(e.source)} · ${esc(e.locator)} · ${esc(e.heading)}</h3>
+      <p>${esc(e.publisher)} · ${esc(e.title)} · ${esc(e.edition)}</p>
+      <div class="sr-terms"><strong>${esc(trainingBanks[data.bank])} · ${esc(data.incident)}</strong>
+        <small>Approved version ${a.version} · Incidents from ${a.valid_from} through ${a.valid_to}</small>
+        <small>Review valid through ${a.review_until} UTC</small></div>
+      ${draft?reviewDraft(draft):'<button type="button" class="primary" id="prepareReview">Prepare review draft</button>'}
+      <div class="sr-quote"><strong>[1] Passage · Page ${e.pages.join(', ')}</strong><p>${highlight(e.text,draft?.finding)}</p>
+        ${e.conditions?`<strong>[2] Shared conditions · Page ${e.context_pages.join(', ')}</strong><p>${highlight(e.conditions,draft?.scope)}</p>`:''}</div>
+      <details><summary>How this matched</summary>
+        <p>${esc(r.method)} · ${r.eligible} eligible · Keyword rank ${r.keyword_rank} · Vector rank ${r.vector_rank} · Hybrid rank ${r.hybrid_rank}</p>
+        <small>Decision sequence ${a.seq} · Passage fingerprint</small><code>${esc(e.revision)}</code>
+        <small>PDF SHA-256</small><code>${esc(e.pdf)}</code>
+      </details>
+      <small>This snapshot closes after one minute or when you leave this tab. Open it again for a fresh check.</small>`;
+    if(draft)$('reviewDraft').focus();
+    else $('prepareReview').onclick=()=>run(()=>request(data));
+  }
+  await request();
 }

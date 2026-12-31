@@ -122,8 +122,9 @@ function warn(error) {
     target.scrollIntoView({block:'nearest'});
   } else toast(error.message);
 }
-async function api(path, data, auth=token, download=false) {
+async function api(path, data, auth=token, {download=false,signal}={}) {
   const response=await fetch('/v1/'+path,{
+    signal,
     method:data===undefined?'GET':'POST',
     headers:{'Content-Type':'application/json',...(accounts?{'X-BankAssist-Tab':tabId}:{Authorization:'Bearer '+auth})},
     body:data===undefined?undefined:JSON.stringify(data),

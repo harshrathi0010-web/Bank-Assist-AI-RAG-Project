@@ -6,12 +6,15 @@ from dataclasses import dataclass
 from datetime import date
 
 from fastapi import Depends
+from pydantic import ConfigDict, Field
 
 from ..conversation.escalation import PDF_INTENTS
 from ..lab.evidence import SNAPSHOT
-from ..policy.evidence import channel_of, split
+from ..lab.intake import Language
+from ..policy.evidence import Fingerprint, channel_of, split
 from ..policy.lookup import REQUESTS, Request
 from ..policy.ranking import rank
+from . import evidence_draft
 from .account_routes import session_key
 from .assistance import grams
 from .source_registry import Evidence, eligibility, latest
@@ -25,6 +28,7 @@ class Scope:
     spec: Request
     bank: TrainingBank
     incident: str
+    language: Language
 
 
 @dataclass(frozen=True)
@@ -135,8 +139,14 @@ def withheld(reason):
     return {"status": "withheld", "reason": reason, "customer_ready": False}
 
 
-def routes(app, store, access, library, search, version_type):
+def routes(app, store, access, library, search, version_type, choose, model):
     token = Depends(session_key)
+
+    class DraftRequest(version_type):
+        # Pin the displayed evidence. These values grant no rights to the caller.
+        model_config = ConfigDict(str_strip_whitespace=False)
+        seq: int = Field(ge=1, le=2**31 - 1)
+        revision: Fingerprint
 
     def current(key, ref, version, items=None):
         actor = access.user(key)
@@ -154,22 +164,24 @@ def routes(app, store, access, library, search, version_type):
             pool, reason = (
                 eligible_pool(db, items, spec, bank, incident) if items is not None else ({}, None)
             )
-            return Scope(spec, bank, incident), pool, reason
+            return Scope(spec, bank, incident, ticket["language"]), pool, reason
 
-    @app.post("/v1/complaints/{ref}/evidence")
-    def evidence(ref: str, form: version_type, key: str = token):
-        scope, _, reason = current(key, ref, form.version)
+    def review(key, ref, version, pin: DraftRequest | None = None):
+        scope, _, reason = current(key, ref, version)
         if scope is None:
             return withheld(reason)
         # No chat/session or database transaction spans PDF parsing or inference.
         items, _ = library.scan()
-        before = current(key, ref, form.version, items)
+        before = current(key, ref, version, items)
         checked_scope, pool, reason = before
         if checked_scope != scope:
             return withheld("changed")
         spec = scope.spec
         if reason != "eligible":
             return withheld(reason)
+        entry = pool[f"{spec.source}:{spec.locator}"]
+        if pin and (pin.seq != entry.seq or pin.revision != entry.evidence.revision):
+            return withheld("changed")
         try:
             ranks = retrieve(search, spec, pool)
         except (ImportError, OSError, RuntimeError, ValueError):
@@ -177,12 +189,31 @@ def routes(app, store, access, library, search, version_type):
             return withheld("search_unavailable")
         if not ranks:
             return withheld("no_match")
+
         # Check both file bytes and database decisions again. A retirement and
         # reapproval of the same bytes has a new sequence and must invalidate this result.
-        fresh, _ = library.scan()
-        if current(key, ref, form.version, fresh) != before:
+        def unchanged():
+            fresh, _ = library.scan()
+            return current(key, ref, version, fresh) == before
+
+        if not unchanged():
             return withheld("changed")
-        entry = pool[f"{spec.source}:{spec.locator}"]
+        if pin:
+            context = evidence_draft.build(spec, scope.language, entry.evidence)
+            if context is None:
+                return withheld("unsupported_context")
+            draft = evidence_draft.compose(context, choose, model)
+            # A slow CPU model call is another opportunity for revocation.
+            if not unchanged():
+                return withheld("changed")
+            return {
+                "status": "draft",
+                "customer_ready": False,
+                "version": version,
+                "seq": entry.seq,
+                "revision": entry.evidence.revision,
+                "draft": draft,
+            }
         return {
             "status": "preview",
             "customer_ready": False,
@@ -198,3 +229,11 @@ def routes(app, store, access, library, search, version_type):
             "ranking": ranks,
             "evidence": entry.evidence.describe(),
         }
+
+    @app.post("/v1/complaints/{ref}/evidence")
+    def evidence(ref: str, form: version_type, key: str = token):
+        return review(key, ref, form.version)
+
+    @app.post("/v1/complaints/{ref}/evidence/draft")
+    def draft(ref: str, form: DraftRequest, key: str = token):
+        return review(key, ref, form.version, form)

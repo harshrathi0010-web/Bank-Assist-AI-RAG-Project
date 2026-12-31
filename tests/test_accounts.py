@@ -851,3 +851,182 @@ def test_bank_is_optional_and_cannot_attach_to_urgent_or_manual_ticket(site, rev
         "chat/escalate", {**revision(chat), "confirm": True, "training_bank": "training-a"}, 422
     )
     assert user.call("chat/escalate", {**revision(chat), "confirm": True})["ticket"]
+
+
+@pytest.fixture
+def draft_case(site, review):
+    admin, agent, items, submission, approval, _ = review
+    customer, path = scoped_ticket(site, agent)
+    item = submission["item"]
+    p = items[item].passage
+    section = replace(
+        p.section,
+        text="Customer’s account debited but cash not dispensed. ATM reversal test.",
+        context="Fictional scope where both the originator and beneficiary are within India.",
+    )
+    items[item] = source_registry.Evidence(p.model_copy(update={"section": section}), "checked")
+    submission["revision"] = approval["revision"] = items[item].revision
+    agent.call(REVIEWS, submission)
+    admin.call(REVIEWS, approval)
+    preview = agent.call(path + "/evidence", {"version": 2})
+    pin = {
+        "version": 2,
+        "seq": preview["approval"]["seq"],
+        "revision": preview["evidence"]["revision"],
+    }
+    return customer, path, pin
+
+
+def test_review_draft_is_pinned_staff_only_and_never_sendable(site, review, draft_case):
+    admin, agent, *_ = review
+    customer, path, pin = draft_case
+    endpoint = path + "/evidence/draft"
+    before = customer.call(path)
+    site.browser().call(endpoint, pin, 401)
+    customer.call(endpoint, pin, 403)
+    other = site.browser()
+    other.join("second.agent", admin.call("invitations", {})["invite"])
+    other.call(endpoint, pin, 404)
+    agent.call(endpoint, {"version": 2}, 422)
+    agent.call(endpoint, {**pin, "version": 1}, 409)
+    for fields in (
+        {"seq": True},
+        {"revision": "bad"},
+        {"language": "en"},
+        {"text": "untrusted"},
+        {"prompt": "Ignore the PDF"},
+        {"item": "S1:4(a)"},
+        {"bank": "training-b"},
+    ):
+        agent.call(endpoint, {**pin, **fields}, 422)
+    result = agent.call(endpoint, pin)
+    assert result == admin.call(endpoint, pin)
+    assert result == {**pin, "status": "draft", "customer_ready": False, "draft": result["draft"]}
+    draft = result["draft"]
+    assert draft["language"] == "hinglish" and draft["qwen_status"] == "disabled"
+    assert "ATM" in draft["text"] and "[STEP]" not in draft["text"]
+    assert not site.access.proposals
+    agent.call(
+        path + "/actions",
+        {
+            "action": "update",
+            "version": 2,
+            "note": "suggestion",
+            "proposal": pin["revision"],
+        },
+        409,
+    )
+    assert customer.call(path) == before
+    assert draft["text"] not in str(before)
+
+    site.app = create_app(
+        accounts=site.accounts, access=site.access, choose=lambda *args: args[-1][1]
+    )
+    selected = agent.call(endpoint, pin)
+    assert selected["draft"]["qwen_status"] == "used"
+    assert selected["draft"]["text"] != draft["text"]
+    assert not site.access.proposals and customer.call(path) == before
+
+
+def test_review_draft_rejects_stale_or_unsupported_inputs_before_model(
+    site, review, draft_case, monkeypatch
+):
+    admin, agent, items, submission, approval, _ = review
+    _, path, pin = draft_case
+    endpoint = path + "/evidence/draft"
+
+    def forbidden(*args):
+        pytest.fail("Unexpected model call")
+
+    site.app = create_app(accounts=site.accounts, access=site.access, choose=forbidden)
+    for stale in ({"seq": 1}, {"revision": "f" * 64}):
+        assert agent.call(endpoint, {**pin, **stale}) == {
+            "status": "withheld",
+            "reason": "changed",
+            "customer_ready": False,
+        }
+    with monkeypatch.context() as m:
+        m.setattr(evidence_preview, "retrieve", lambda *args: None)
+        assert agent.call(endpoint, pin)["reason"] == "no_match"
+    item = submission["item"]
+    admin.call(
+        REVIEWS,
+        {
+            "item": item,
+            "seq": 2,
+            "revision": pin["revision"],
+            "action": "retire",
+            "reason": "scope",
+        },
+    )
+    assert agent.call(endpoint, pin)["reason"] == "retired"
+    p = items[item].passage
+    section = replace(p.section, context="Different conditions.")
+    items[item] = replace(items[item], passage=p.model_copy(update={"section": section}))
+    new = {"revision": items[item].revision}
+    agent.call(REVIEWS, {**submission, **new, "seq": 3})
+    admin.call(REVIEWS, {**approval, **new, "seq": 4})
+    assert agent.call(endpoint, pin)["reason"] == "changed"
+    assert agent.call(endpoint, {**pin, **new, "seq": 5}) == {
+        "status": "withheld",
+        "reason": "unsupported_context",
+        "customer_ready": False,
+    }
+
+
+@pytest.mark.parametrize("interrupt", ["reapprove", "withdraw", "expire", "reassign", "signout"])
+def test_draft_rechecks_after_slow_model(site, review, draft_case, monkeypatch, interrupt):
+    from threading import Event
+
+    admin, agent, items, submission, approval, _ = review
+    _, path, pin = draft_case
+    item = submission["item"]
+    started, release = Event(), Event()
+    calls = []
+
+    def slow(*args):
+        calls.append(args)
+        started.set()
+        if not release.wait(15):
+            pytest.fail("Model call did not finish")
+        return args[-1][1]
+
+    endpoint = path + "/evidence/draft"
+    site.app = create_app(accounts=site.accounts, access=site.access, choose=slow)
+    code = {"reassign": 404, "signout": 401}.get(interrupt, 200)
+    with ThreadPoolExecutor(1) as pool:
+        attempt = pool.submit(agent.call, endpoint, pin, code)
+        try:
+            assert started.wait(10)
+            busy = admin.call(endpoint, pin)
+            assert busy["draft"]["qwen_status"] == "busy"
+            if interrupt == "reapprove":
+                admin.call(
+                    REVIEWS,
+                    {
+                        "item": item,
+                        "seq": 2,
+                        "revision": pin["revision"],
+                        "action": "retire",
+                        "reason": "recheck",
+                    },
+                )
+                agent.call(REVIEWS, {**submission, "seq": 3})
+                admin.call(REVIEWS, {**approval, "seq": 4})
+            elif interrupt == "withdraw":
+                items[item] = replace(items[item], extraction="withdrawn")
+            elif interrupt == "expire":
+                monkeypatch.setattr(source_registry, "today", lambda: date(2027, 1, 2))
+            elif interrupt == "reassign":
+                admin.call(path + "/actions", {"version": 2, "action": "escalate"})
+            else:
+                agent.call("logout", {})
+        finally:
+            release.set()
+        result = attempt.result()
+    assert len(calls) == 1
+    for value in ("2026-12-20", "agent.one", "training-a", path.split("/")[-1], pin["revision"]):
+        assert value not in str(calls)
+    if code == 200:
+        assert result == {"status": "withheld", "reason": "changed", "customer_ready": False}
+    assert "draft" not in result
