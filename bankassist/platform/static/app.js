@@ -419,6 +419,7 @@ function detail(){
   if(transaction(t.issue)){
     facts.Authorised=t.authorised;facts.Debited=t.debit;facts.Domestic=t.domestic?'Yes':'Unconfirmed';
   }
+  if(t.training_bank)facts['Fictional bank']=trainingBanks[t.training_bank];
   if(t.rating)facts.Rating=t.rating+' / 5';
   const timeline=t.events.slice().reverse().map((v,i)=>`<li class="${i===0?'latest':''}"><strong>${escapeText(v.title)}</strong>
     <small>${timeLabel(v.time)} · ${escapeText(v.by)}</small>
@@ -430,6 +431,9 @@ function detail(){
     `<div class="columns"><section class="card padded"><h2>Complaint timeline</h2><ol>${timeline}</ol></section>
      <section class="card padded"><h2>Ticket details</h2>
        <dl>${Object.entries(facts).map(([k,v])=>`<dt>${k}</dt><dd>${escapeText(v)}</dd>`).join('')}</dl>
+       ${accounts&&!cust()&&t.training_bank&&!t.urgent&&t.status==='In review'?
+         `<div class="pdf-check"><button class="wide" data-do="evidence">${icon('book')}Preview PDF evidence</button>
+          <small>Staff only. This check cannot send an update.</small></div>`:''}
        ${buttons?'<hr>'+buttons:''}</section></div>`);
   if($('note'))$('note').onchange=e=>$('noteText').textContent=user.notes[e.target.value];
 }
@@ -492,6 +496,7 @@ document.addEventListener('click',e=>{
   if(d.auth)return accountForm(d.auth);
   if(d.do==='password')return passwordDialog();
   if(d.do==='invite')return inviteDialog();
+  if(d.do==='evidence')return run(()=>previewEvidence(ticket));
   if(d.do==='generate')return run(generateInvite);
   if(d.do==='copyCode')return run(async()=>{await navigator.clipboard.writeText($('inviteCode').value);btn.textContent='Copied';});
   if(d.do==='revoke')return run(async()=>{await api('invitations/cancel',{});modal.close();toast('Invitation cancelled');});

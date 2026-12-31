@@ -87,7 +87,7 @@ def _experiment(*, rerank: bool):
             vector = encoder.embed([query], query=True)[0]
             return index.nearest(db, vector, topic)
 
-        yield Experiment(dense, reranker)
+        yield Experiment(dense, reranker, encoder=encoder)
 
 
 def _retrieve(query: str) -> dict:

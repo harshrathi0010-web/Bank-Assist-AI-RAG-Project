@@ -14,7 +14,7 @@ import pytest
 from fastapi import HTTPException
 
 from bankassist.__main__ import main
-from bankassist.platform import Access, cli, create_app, source_registry
+from bankassist.platform import Access, cli, create_app, evidence_preview, source_registry
 from bankassist.platform.database import StorageError
 from bankassist.platform.identity import Accounts, Credentials
 from bankassist.platform.store import Store
@@ -475,6 +475,13 @@ REVIEWS = "source-reviews"
 @pytest.fixture
 def review(site, candidate, monkeypatch):
     p = candidate("failure").passage
+    p = p.model_copy(
+        update={
+            "section": replace(
+                p.section, text="Fictional ATM withdrawal, cash not dispensed after debit"
+            )
+        }
+    )
     item = f"{p.source_id}:{p.section.locator}"
     items = {item: source_registry.Evidence(p, "unchecked")}
     monkeypatch.setattr(source_registry.Library, "scan", lambda self: (items, {}))
@@ -658,3 +665,189 @@ def test_two_staff_tabs_cannot_record_competing_decisions(site, review):
         ]
         assert sorted(res.result().status_code for res in calls) == [200, 409]
     assert len(admin.call(REVIEWS)["items"][0]["history"]) == 2
+
+
+def scoped_ticket(site, agent, *, bank="training-a"):
+    customer, chat = start_chat(site, "hinglish")
+    text = "ATM se paise nahi nikle lekin paise kat gaye"
+    chat = message(customer, chat, text=text)
+    for answer in ("yesterday", "yes", "yes", "confirm"):
+        chat = message(customer, chat, choice=answer)
+    assert chat["can_select_bank"]
+    form = {**revision(chat), "confirm": True, "training_bank": bank}
+    customer.call("chat/escalate", {**form, "training_bank": "unknown"}, 422)
+    saved = customer.call("chat/escalate", form)
+    assert customer.call("chat/escalate", form)["ticket"] == saved["ticket"]
+    path = "complaints/" + saved["ticket"]
+    assert customer.call(path).get("training_bank") == bank
+    agent.call(path + "/evidence", {"version": 1}, 409)
+    agent.call(path + "/actions", {"action": "start", "version": 1})
+    return customer, path
+
+
+def test_ticket_preview_access_and_separation(site, review):
+    admin, agent, _, submission, approval, _ = review
+    user, path = scoped_ticket(site, agent)
+    preview = path + "/evidence"
+    version = {"version": 2}
+    user.call(preview, version, 403)
+    site.browser().call(preview, version, 401)
+    other = site.browser()
+    other.join("agent.two", admin.call("invitations", {})["invite"])
+    other.call(preview, version, 404)
+    for params in (
+        {"bank": "training-b"},
+        {"item": "S9:Q20"},
+        {"text": "refund"},
+        {"version": True},
+    ):
+        agent.call(preview, {**version, **params}, 422)
+    agent.call(preview, {"version": 1}, 409)
+    agent.call(REVIEWS, submission)
+    assert agent.call(preview, version)["reason"] == "pending"
+    admin.call(REVIEWS, approval)
+    before = user.call(path)
+    result = agent.call(preview, version)
+    assert result["status"] == "preview" and result["customer_ready"] is False
+    assert result["evidence"]["conditions"] == "Shared conditions"
+    assert result["evidence"]["revision"] == submission["revision"]
+    assert result["approval"]["seq"] == 2 and result["ranking"]["hybrid_rank"] == 1
+    assert admin.call(preview, version) == result
+    assert user.call(path) == before and "Shared conditions" not in str(before)
+    assert not {"proposal", "message", "draft"} & result.keys()
+    agent.call(
+        path + "/actions",
+        {**version, "action": "update", "note": "suggestion", "proposal": submission["revision"]},
+        409,
+    )
+    agent.call(path + "/actions", {**version, "action": "start"}, 409)
+    site.reset()
+    assert site.admin().call(preview, version) == result
+
+
+def test_ineligible_evidence_never_ranked(site, review, monkeypatch):
+    admin, agent, items, submission, approval, _ = review
+    _, path = scoped_ticket(site, agent)
+
+    def forbidden(*args):
+        pytest.fail("An excluded passage reached ranking")
+
+    monkeypatch.setattr(evidence_preview, "retrieve", forbidden)
+
+    def expect(reason):
+        assert agent.call(path + "/evidence", {"version": 2}) == {
+            "reason": reason,
+            "status": "withheld",
+            "customer_ready": False,
+        }
+
+    expect("candidate")
+    item = submission["item"]
+    for seq, fields, reason in [
+        (0, {"bank": "training-b"}, "different_bank"),
+        (3, {"valid_to": "2026-12-19"}, "outside_window"),
+        (6, {}, "withdrawn"),
+    ]:
+        agent.call(REVIEWS, {**submission, **fields, "seq": seq})
+        admin.call(REVIEWS, {**approval, "seq": seq + 1})
+        if reason == "withdrawn":
+            old = items[item]
+            monkeypatch.setattr(source_registry, "today", lambda: date(2027, 1, 2))
+            expect("expired")
+            monkeypatch.setattr(source_registry, "today", lambda: date(2026, 12, 31))
+            items[item] = replace(old, extraction="withdrawn")
+        expect(reason)
+        admin.call(
+            REVIEWS,
+            {
+                "item": item,
+                "seq": seq + 2,
+                "revision": submission["revision"],
+                "action": "retire",
+                "reason": "scope",
+            },
+        )
+        if reason == "withdrawn":
+            items[item] = old
+        expect("retired")
+    items.clear()
+    expect("unavailable")
+
+
+def test_preview_rechecks_changes_during_ranking(site, review, monkeypatch):
+    admin, agent, items, submission, approval, _ = review
+    _, path = scoped_ticket(site, agent)
+    agent.call(REVIEWS, submission)
+    admin.call(REVIEWS, approval)
+    real = evidence_preview.retrieve
+
+    def preview():
+        return agent.call(path + "/evidence", {"version": 2})
+
+    def unavailable(*args):
+        raise RuntimeError("private native library detail")
+
+    monkeypatch.setattr(evidence_preview, "retrieve", unavailable)
+    assert preview() == {
+        "reason": "search_unavailable",
+        "status": "withheld",
+        "customer_ready": False,
+    }
+    item = submission["item"]
+    old = items[item]
+
+    def change_file(*args):
+        items[item] = replace(old, extraction="withdrawn")
+        return real(*args)
+
+    monkeypatch.setattr(evidence_preview, "retrieve", change_file)
+    assert preview()["reason"] == "changed"
+    items[item] = old
+
+    def replace_approval(*args):
+        admin.call(
+            REVIEWS,
+            {
+                "item": item,
+                "seq": 2,
+                "revision": submission["revision"],
+                "action": "retire",
+                "reason": "recheck",
+            },
+        )
+        agent.call(REVIEWS, {**submission, "seq": 3})
+        admin.call(REVIEWS, {**approval, "seq": 4})
+        return real(*args)
+
+    monkeypatch.setattr(evidence_preview, "retrieve", replace_approval)
+    assert preview() == {"reason": "changed", "status": "withheld", "customer_ready": False}
+
+    def reassign(*args):
+        admin.call(path + "/actions", {"version": 2, "action": "escalate"})
+        return real(*args)
+
+    monkeypatch.setattr(evidence_preview, "retrieve", reassign)
+    agent.call(path + "/evidence", {"version": 2}, 404)
+
+
+def test_bank_is_optional_and_cannot_attach_to_urgent_or_manual_ticket(site, review, monkeypatch):
+    _, agent, *_ = review
+
+    def forbidden(*args):
+        pytest.fail("Unscoped tickets must not cause PDF work")
+
+    monkeypatch.setattr(source_registry.Library, "scan", forbidden)
+    user, path = scoped_ticket(site, agent, bank=None)
+    assert agent.call(path + "/evidence", {"version": 2})["reason"] == "no_confirmed_scope"
+    user.call(
+        "complaints",
+        {"submission": str(uuid4()), "issue": "atm", "training_bank": "training-a"},
+        422,
+    )
+    chat = user.call("chat/sessions", {})
+    chat = message(user, chat, text="I did not authorise this payment")
+    assert not chat["can_select_bank"]
+    user.call(
+        "chat/escalate", {**revision(chat), "confirm": True, "training_bank": "training-a"}, 422
+    )
+    assert user.call("chat/escalate", {**revision(chat), "confirm": True})["ticket"]

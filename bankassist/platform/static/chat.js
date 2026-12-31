@@ -136,6 +136,10 @@ function reviewComplaint(){
     <h3 class="handoff-title">${escapeText(title)}</h3>
     <dl><dt>Incident</dt><dd>${values.incident||'Unknown'}</dd><dt>Language</dt><dd>${languages[values.language]}</dd>
       ${transaction(values.issue)?`<dt>Authorised</dt><dd>${values.authorised}</dd><dt>Debited</dt><dd>${values.debit}</dd><dt>Domestic</dt><dd>${values.domestic?'Yes':'Unconfirmed'}</dd>`:''}</dl>
+    ${conversation.can_select_bank? `<label>Fictional bank (optional)
+      <select id="trainingBank"><option value="">Skip staff PDF review</option>
+        <option value="training-a">Training bank A</option><option value="training-b">Training bank B</option>
+      </select></label><small>Choose a bank to let staff check PDF evidence against these details. You can submit without it.</small>`:''}
     <p>${values.issue==='fraud'?'Training only. No fraud report is filed with a bank.':'You can follow this ticket under My Complaints.'}</p>
     <div class="actions invite-actions">${chatButton('submit','Submit complaint',true)}<button data-do="cancel">Cancel</button></div>`);
 }
@@ -157,7 +161,8 @@ function handleConversation(btn){
       drawConversation();
     }
     if(action==='submit'){
-      conversation=await api('chat/escalate',{...reference(),confirm:true});
+      const bank=$('trainingBank')?.value;
+      conversation=await api('chat/escalate',{...reference(),confirm:true,...(bank?{training_bank:bank}:{})});
       modal.close();filter='All';search='';
       await load('detail',conversation.ticket);
       toast('Complaint submitted · '+conversation.ticket);

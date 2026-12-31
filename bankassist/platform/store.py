@@ -4,12 +4,15 @@ import secrets
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Literal
 
 from fastapi import HTTPException
 
 from ..lab.evidence import HANDBOOK
 from .assistance import ISSUES
 from .database import Database, StorageError
+
+TrainingBank = Literal["training-a", "training-b"]
 
 PEOPLE = {
     "customer": ("customer", "Aarav Mehta"),
@@ -52,6 +55,9 @@ CREATE TABLE IF NOT EXISTS tickets (
     assignee TEXT REFERENCES staff(id), created TEXT NOT NULL, updated TEXT NOT NULL,
     version INTEGER NOT NULL DEFAULT 1, rating INTEGER,
     UNIQUE(owner,submission));
+CREATE TABLE IF NOT EXISTS chat_evidence_scope (
+    ref TEXT PRIMARY KEY REFERENCES tickets(ref),
+    bank TEXT NOT NULL CHECK(bank IN ('training-a','training-b')));
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY, ref TEXT NOT NULL REFERENCES tickets(ref),
     stamp TEXT NOT NULL, actor TEXT, title TEXT NOT NULL,
@@ -196,7 +202,12 @@ class Store:
                        WHERE s.active=1 GROUP BY s.id ORDER BY count(t.ref),s.id LIMIT 1""").fetchone()
         return row["id"] if row else None
 
-    def create(self, actor, form):
+    @staticmethod
+    def training_bank(db, ref):
+        row = db.execute("SELECT bank FROM chat_evidence_scope WHERE ref=?", (ref,)).fetchone()
+        return row["bank"] if row else None
+
+    def create(self, actor, form, *, training_bank: TrainingBank | None = None):
         require(actor, "customer")
         urgent = form.issue == "fraud" or form.authorised == "no"
         incoming = (
@@ -225,6 +236,7 @@ class Store:
                         )
                     )
                     != incoming
+                    or self.training_bank(db, duplicate["ref"]) != training_bank
                 ):
                     fail("Submission already used. Start a new complaint.")
                 return duplicate["ref"]
@@ -246,6 +258,14 @@ class Store:
                     stamp,
                 ),
             )
+            if training_bank is not None:
+                # Only the confirmed chat handoff can supply this field. Save it
+                # atomically with the ticket and never persist the transcript.
+                if not self.accounts or urgent:
+                    fail("This ticket cannot request an evidence preview.", 422)
+                db.execute(
+                    "INSERT INTO chat_evidence_scope(ref,bank) VALUES(?,?)", (ref, training_bank)
+                )
             self.event(db, ref, actor, "Complaint submitted")
             if urgent:
                 self.event(db, ref, None, "Priority review requested")
@@ -258,6 +278,8 @@ class Store:
             row = self.ticket(db, actor, ref)
             row.pop("submission")
             row.pop("owner")
+            if self.accounts and (bank := self.training_bank(db, ref)):
+                row["training_bank"] = bank
             events = db.execute(
                 "SELECT e.*, m.name AS author FROM events e LEFT JOIN members m ON e.actor=m.id WHERE ref=? ORDER BY e.id",
                 (ref,),

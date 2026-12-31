@@ -12,7 +12,7 @@ from fastapi import Depends
 from ..platform.account_routes import session_key
 from ..platform.store import fail, require
 from .dialogue import REFER, Dialogue
-from .escalation import preview
+from .escalation import allow_scope, preview
 from .schemas import Escalate, Feedback, Message, Start
 
 TTL = 20 * 60
@@ -54,6 +54,7 @@ class Conversation:
             "turns": turns,
             "facts": self.dialogue.summary(),
             "ticket": self.ticket,
+            "can_select_bank": not self.ticket and allow_scope(self.dialogue),
             "helpful": self.helpful,
             "preview": preview(self.dialogue)
             if self.last.get("route") in ("guide", "refer", "urgent")
@@ -182,7 +183,9 @@ def routes(app, store, access, pipeline, complaint):
             if chat.last.get("route") not in {"guide", "refer", "urgent"}:
                 fail("Finish the current question before opening a complaint.")
             data = complaint(submission=chat.submission, **preview(chat.dialogue))
-            chat.ticket = store.create(actor, data)
+            if form.training_bank is not None and not allow_scope(chat.dialogue):
+                fail("This conversation cannot request an evidence preview.", 422)
+            chat.ticket = store.create(actor, data, training_bank=form.training_bank)
             chat.updated = time.monotonic()
             chat.version += 1
             return chat.view(docs)

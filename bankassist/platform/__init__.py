@@ -175,11 +175,15 @@ def create_app(path=DATABASE, *, access=None, choose=None, accounts=None, chat_s
         from ..conversation.pipeline import Pipeline
         from ..conversation.retrieval import Search
         from ..conversation.routes import routes as chat_routes
+        from .evidence_preview import routes as evidence_routes
+        from .source_registry import Library
         from .source_routes import routes as source_routes
 
         search = Search(chat_search)
         routes(app, accounts, access)
-        source_routes(app, store, access)
+        library = Library()
+        source_routes(app, store, access, library)
+        evidence_routes(app, store, access, library, search, Version)
         chat_routes(app, store, access, Pipeline(search, choose, model), Complaint)
     else:
 

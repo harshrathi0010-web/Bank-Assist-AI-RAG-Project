@@ -67,6 +67,20 @@ class Search:
         with self.lock:
             self._load()
 
+    def review_vectors(self, query, passages):
+        """Reuse the CPU encoder, keeping staff evidence out of the chat index and cache."""
+        with self.lock:
+            encoder = self._load().encoder
+            if encoder is None:
+                raise RuntimeError("No local E5 encoder.")
+            try:
+                target = encoder.embed([query], query=True)[0]
+                vectors = [encoder.embed([text], query=False)[0] for text in passages]
+            except Exception as exc:
+                # Native inference failures can use backend-specific exception classes.
+                raise RuntimeError("Staff embedding unavailable.") from exc
+        return target, vectors
+
     def rankings(self, topic, query, *, expand=None):
         """Return the component orders. Unscoped evaluation covers all topics."""
         with self.lock:

@@ -3,6 +3,7 @@
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..lab.intake import Language
+from ..platform.store import TrainingBank
 
 
 class Payload(BaseModel):
@@ -35,6 +36,7 @@ class Feedback(Revision):
 
 class Escalate(Revision):
     confirm: bool
+    training_bank: TrainingBank | None = None
 
     @model_validator(mode="after")
     def require_confirmation(self):

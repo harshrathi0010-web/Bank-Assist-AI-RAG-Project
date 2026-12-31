@@ -1,7 +1,7 @@
 name: Project checks
 on:
   push:
-    branches: [main, phase-6c-chat, phase-6d-evaluation, phase-6e1-source-review]
+    branches: [main, phase-6c-chat, phase-6d-evaluation, phase-6e1-source-review, phase-6e2-evidence-preview]
   pull_request:
   workflow_dispatch:
 

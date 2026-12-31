@@ -1,6 +1,15 @@
 """A ticket can contain only a confirmed category and supported structured fields."""
 
 from ..platform.assistance import ISSUES
+from .query_builder import build
+
+# These confirmed scenarios have both the debit facts and a channel-specific
+# counterpart in the PDF research collection. A decline alone is insufficient.
+PDF_INTENTS = {"atm": "failure", "person": "upi-person", "merchant": "upi-merchant"}
+
+
+def allow_scope(dialogue):
+    return dialogue.issue in PDF_INTENTS and build(dialogue) is not None
 
 
 def preview(dialogue):

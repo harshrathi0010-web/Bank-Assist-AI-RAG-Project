@@ -8,7 +8,7 @@ from time import perf_counter_ns
 from ..catalog import Topic
 from ..search import BM25, review_gate
 from .fixtures import BY_ID, CARDS, document_text
-from .models import CrossEncoder
+from .models import CrossEncoder, Encoder
 
 # These are deliberately small demonstration stops, not a production classifier.
 _URGENT = re.compile(
@@ -61,7 +61,14 @@ def fuse(keyword: list[str], vector: list[str]) -> list[str]:
 
 
 class Experiment:
-    def __init__(self, dense: Callable, reranker: CrossEncoder | None = None):
+    def __init__(
+        self,
+        dense: Callable,
+        reranker: CrossEncoder | None = None,
+        *,
+        encoder: Encoder | None = None,
+    ):
+        self.encoder = encoder
         self.bm25 = BM25(CARDS)
         self.dense = dense
         self.reranker = reranker

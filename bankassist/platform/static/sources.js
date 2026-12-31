@@ -1,4 +1,5 @@
 'use strict';
+const trainingBanks = {'training-a':'Training bank A','training-b':'Training bank B'};
 
 // State belongs to this view. Leaving it (including sign-out) discards the snapshot.
 async function openSources(selected) {
@@ -17,7 +18,7 @@ async function openSources(selected) {
     candidate:'Candidate', pending:'Pending', approved:'Approved', rejected:'Rejected', retired:'Retired',
     expired:'Expired', changed:'Changed', withdrawn:'Withdrawn', unavailable:'Unavailable'
   };
-  const banks = {'training-a':'Training bank A','training-b':'Training bank B'};
+  const banks = trainingBanks;
   const blocked = {
     expired:'The UTC review deadline has passed.',
     changed:'The extraction differs from the recorded version. The preview shows the current source.',
@@ -201,4 +202,61 @@ async function openSources(selected) {
     else if($('srResult'))$('srResult').textContent='';
   });
   render();
+}
+
+// A separate read-only dialog. No proposal token or ticket action can send this text.
+async function previewEvidence(current) {
+  openDialog('PDF evidence','<section id="pdfPreview" aria-live="polite">Checking current approvals and local files…</section>');
+  const box=$('pdfPreview');
+  const discard=()=>{
+    clearTimeout(timerId);
+    document.removeEventListener('visibilitychange',hide);
+    box.replaceChildren();
+  };
+  const hide=()=>{if(document.hidden&&box.isConnected)modal.close();};
+  const timerId=setTimeout(()=>{if(box.isConnected)modal.close();},60000);
+  modal.addEventListener('close',discard,{once:true});
+  document.addEventListener('visibilitychange',hide);
+  let data;
+  try{
+    data=await api('complaints/'+current.ref+'/evidence',{version:current.version});
+  }catch(error){
+    box.replaceChildren();
+    throw error;
+  }
+  if(!modal.open||!box.isConnected||ticket!==current||document.hidden)return;
+  const esc=escapeText;
+  const reasons={
+    no_confirmed_scope:'This complaint has no eligible, confirmed training bank and payment details.',
+    different_bank:'The approved passage covers another training bank.',
+    outside_window:'The incident falls outside the approved dates.',
+    expired:'The review deadline has passed.',
+    withdrawn:'The research extraction was withdrawn.',
+    changed:'The evidence or decision changed. Refresh the complaint and check again.',
+    retired:'The previous approval was retired.',
+    unavailable:'The verified passage is unavailable. Check the source collection.',
+    no_match:'Search did not confirm a matching passage.',
+    search_unavailable:'Search is unavailable. Check the local search setup.'
+  };
+  if(data.status!=='preview'){
+    box.innerHTML=`<h3>Evidence withheld</h3><p class="warning">${esc(reasons[data.reason]||
+      'No active approval covers this case. Check Source review.')}</p>
+      <p>Continue with manual review. No PDF text has been shared.</p>`;
+    return;
+  }
+  const {evidence:e,approval:a,ranking:r}=data;
+  box.innerHTML=`<div class="sr-boundary">${icon('shield')}Staff training only · No customer release</div>
+    <h3>${esc(e.source)} · ${esc(e.locator)} · ${esc(e.heading)}</h3>
+    <p>${esc(e.publisher)} · ${esc(e.title)} · ${esc(e.edition)}</p>
+    <div class="sr-terms"><strong>${esc(trainingBanks[data.bank])} · ${esc(data.incident)}</strong>
+      <small>Approved version ${a.version} · Incidents from ${a.valid_from} through ${a.valid_to}</small>
+      <small>Review valid through ${a.review_until} UTC</small></div>
+    <div class="sr-quote"><strong>Passage · Page ${e.pages.join(', ')}</strong><p>${esc(e.text)}</p>
+      ${e.conditions?`<strong>Shared conditions · Page ${e.context_pages.join(', ')}</strong><p>${esc(e.conditions)}</p>`:''}</div>
+    <details><summary>How this matched</summary>
+      <p>${esc(r.method)} · ${r.eligible} eligible · Keyword rank ${r.keyword_rank} · Vector rank ${r.vector_rank} · Hybrid rank ${r.hybrid_rank}</p>
+      <small>Decision sequence ${a.seq} · Passage fingerprint</small><code>${esc(e.revision)}</code>
+      <small>PDF SHA-256</small><code>${esc(e.pdf)}</code>
+    </details>
+    <small>This snapshot closes after one minute or when you leave this tab. Open it again for a fresh check.</small>`;
 }

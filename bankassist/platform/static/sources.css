@@ -52,3 +52,9 @@
   .sr-panel h2{font-size:19px}
   .sr-panel{padding:16px}
 }
+
+.pdf-check button{color:var(--green);border-color:#a3cec6}
+#pdfPreview{overflow-wrap:anywhere}
+#pdfPreview .sr-quote p{margin:6px 0 16px}
+#pdfPreview details{margin:18px 0}
+#pdfPreview code{font-size:12px;color:var(--muted)}

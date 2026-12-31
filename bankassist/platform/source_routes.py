@@ -9,7 +9,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 from ..policy.evidence import Fingerprint
 from . import source_registry as registry
 from .account_routes import session_key
-from .store import fail, require
+from .store import TrainingBank, fail, require
 
 
 def iso_day(value: str):
@@ -19,7 +19,6 @@ def iso_day(value: str):
 
 
 Day = Annotated[str, Field(min_length=10, max_length=10), AfterValidator(iso_day)]
-Bank = Literal["training-a", "training-b"]
 
 
 class Selection(BaseModel):
@@ -41,7 +40,7 @@ class Verified(Selection):
 
 class Submission(Verified):
     action: Literal["submit"]
-    bank: Bank
+    bank: TrainingBank
     valid_from: Day
     valid_to: Day
     review_until: Day
@@ -63,15 +62,14 @@ class Closure(Selection):
 
 
 class Check(Selection):
-    bank: Bank
+    bank: TrainingBank
     incident: Day
 
 
 Command = Annotated[Submission | Approval | Closure, Field(discriminator="action")]
 
 
-def routes(app, store, access):
-    library = registry.Library()
+def routes(app, store, access, library):
     with store.connect(write=True) as db:
         db.execute(registry.SCHEMA)
 

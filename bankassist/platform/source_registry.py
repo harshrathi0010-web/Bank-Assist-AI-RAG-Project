@@ -247,11 +247,16 @@ def match(db, evidence, check):
     last = latest(db, check.item)
     if not last or last["seq"] != check.seq or last["revision"] != check.revision:
         return "stale"
+    return eligibility(evidence, last, check.bank, check.incident)
+
+
+def eligibility(evidence, last, bank, incident):
+    """Shared by the staff exercise and the server-side ticket lookup."""
     current = status(evidence, last, today())
     if current != "approved":
         return current
-    if last["bank"] != check.bank:
+    if last["bank"] != bank:
         return "different_bank"
-    if not last["valid_from"] <= check.incident <= last["valid_to"]:
+    if not last["valid_from"] <= incident <= last["valid_to"]:
         return "outside_window"
     return "eligible"

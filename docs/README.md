@@ -4,6 +4,10 @@
 
 BankAssist AI is a local training platform for banking support in India. Customers can raise fictional complaints and track them in **My Complaints**. Executives review evidence and send updates. Admins manage escalations, team availability, handbook entries and analytics.
 
+## Phase 6E.2 · Preview approved PDFs from a chat complaint
+
+Customers can select a fictional bank when submitting a supported ATM or UPI chat complaint. Staff can inspect the matching PDF and shared conditions during review. Follow the [three-role walkthrough](phase-6e2.md).
+
 ## Phase 6E.1 · Review PDF sources
 
 In account mode, executives propose a passage for a fictional bank and incident window. Admins independently approve, reject or retire that version for staff training. Follow the [two-account walkthrough and eligibility checks](phase-6e1.md). Customer replies remain on the fictional guides.

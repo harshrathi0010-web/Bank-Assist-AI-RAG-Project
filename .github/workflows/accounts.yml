@@ -2,7 +2,7 @@ name: Account storage checks
 
 on:
   push:
-    branches: [phase-6b-accounts, phase-6c-chat, phase-6d-evaluation, phase-6e1-source-review]
+    branches: [phase-6b-accounts, phase-6c-chat, phase-6d-evaluation, phase-6e1-source-review, phase-6e2-evidence-preview]
   pull_request:
   workflow_dispatch:
 
