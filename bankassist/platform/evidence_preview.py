@@ -58,6 +58,10 @@ def request_for(ticket):
 
 
 def eligible_pool(db, items, spec, bank, incident):
+    return select_pool(items, spec, bank, incident, lambda item: latest(db, item))
+
+
+def select_pool(items, spec, bank, incident, decision_for):
     """Apply the review and scope gates *before* computing any retrieval scores."""
     allowed = {}
     target = f"{spec.source}:{spec.locator}"
@@ -71,7 +75,7 @@ def eligible_pool(db, items, spec, bank, incident):
             or item != f"{p.source_id}:{p.section.locator}"
         ):
             continue
-        event = latest(db, item)
+        event = decision_for(item)
         state = eligibility(evidence, event, bank, incident)
         if item == target:
             reason = state

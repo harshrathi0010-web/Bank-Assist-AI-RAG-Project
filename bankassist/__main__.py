@@ -7,6 +7,7 @@ import sys
 from . import lab, policy, research
 from .catalog import read_catalog
 from .quality import cli as quality
+from .quality import draft_cli
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -68,8 +69,12 @@ def main(argv: list[str] | None = None) -> int:
     research.register(commands)
     lab.register(commands)
     quality.register(commands)
+    draft_cli.register(commands)
     policy.register(commands)
     args = parser.parse_args(argv)
+
+    if args.command == "draft-quality":
+        return draft_cli.run(args)
 
     if args.command in (*research.COMMANDS, "lab", "policy", "quality"):
         try:

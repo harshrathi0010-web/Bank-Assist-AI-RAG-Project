@@ -4,6 +4,10 @@
 
 BankAssist AI is a local training platform for banking support in India. Customers can raise fictional complaints and track them in **My Complaints**. Executives review evidence and send updates. Admins manage escalations, team availability, handbook entries and analytics.
 
+## Phase 6E.4 · Compare draft quality and latency
+
+Run `python -m bankassist draft-quality --strict --open` to compare nine wording pairs and inspect twenty withholding controls. The [PowerShell guide](phase-6e4.md) covers verified PDFs, optional Qwen trials, reviewer ratings and how to read the timing data.
+
 ## Phase 6E.3 · Prepare an evidence-based follow-up
 
 After previewing an approved PDF, staff can draft a question in English, Hindi or Hinglish. Two highlights connect the draft to the reported issue and the domestic scope. The [review walkthrough](phase-6e3.md) covers local Qwen, the template fallback and stale approvals.

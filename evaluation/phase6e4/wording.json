@@ -1,0 +1,38 @@
+{
+  "atm/en": [
+    "I’m sorry for the trouble. You reported that the ATM gave you no cash even though your account was debited. Has that debit been reversed, or is it still showing on your account?",
+    "Thank you for explaining what happened. You reported that the ATM gave you no cash even though your account was debited. Is the withdrawal amount back in your account?"
+  ],
+  "atm/hi": [
+    "आपको हुई परेशानी के लिए खेद है। आपने बताया कि खाते से पैसे कटे लेकिन एटीएम से नकदी नहीं मिली। क्या कटी हुई राशि खाते में वापस आ गई है या अभी भी कटी हुई दिख रही है?",
+    "जानकारी देने के लिए धन्यवाद। आपने बताया कि खाते से पैसे कटे लेकिन एटीएम से नकदी नहीं मिली। क्या निकासी की राशि वापस मिल गई है?"
+  ],
+  "atm/hinglish": [
+    "Is pareshani ke liye humein afsos hai. Aapne bataya ki account se paise kat gaye, lekin ATM se cash nahi mila. Kya paise account mein wapas aa gaye hain ya abhi bhi debit dikh raha hai?",
+    "Details batane ke liye shukriya. Aapne bataya ki account se paise kat gaye, lekin ATM se cash nahi mila. Kya withdrawal ke paise wapas aa gaye hain?"
+  ],
+  "person/en": [
+    "I’m sorry for the trouble. You reported that your UPI transfer was debited but the recipient did not receive it. Has the recipient since received the payment, or has the debit been reversed?",
+    "Thank you for explaining what happened. You reported that your UPI transfer was debited but the recipient did not receive it. Has the recipient received the transfer yet?"
+  ],
+  "person/hi": [
+    "आपको हुई परेशानी के लिए खेद है। आपने बताया कि यूपीआई से पैसे कटे लेकिन प्राप्तकर्ता को नहीं मिले। क्या अब प्राप्तकर्ता को पैसे मिल गए हैं या राशि आपके खाते में वापस आ गई है?",
+    "जानकारी देने के लिए धन्यवाद। आपने बताया कि यूपीआई से पैसे कटे लेकिन प्राप्तकर्ता को नहीं मिले। क्या अब प्राप्तकर्ता को पैसे मिल गए हैं?"
+  ],
+  "person/hinglish": [
+    "Is pareshani ke liye humein afsos hai. Aapne bataya ki UPI transfer ke paise kat gaye, par recipient ko nahi mile. Kya ab recipient ko paise mil gaye hain ya aapke account mein wapas aa gaye hain?",
+    "Details batane ke liye shukriya. Aapne bataya ki UPI transfer ke paise kat gaye, par recipient ko nahi mile. Kya ab recipient ko paise mil gaye hain?"
+  ],
+  "merchant/en": [
+    "I’m sorry for the trouble. You reported a UPI debit without payment confirmation at the shop. Has the merchant since received confirmation, or has the debit been reversed?",
+    "Thank you for explaining what happened. You reported a UPI debit without payment confirmation at the shop. Has the merchant received confirmation yet?"
+  ],
+  "merchant/hi": [
+    "आपको हुई परेशानी के लिए खेद है। आपने बताया कि यूपीआई से पैसे कटे लेकिन दुकानदार को भुगतान की पुष्टि नहीं मिली। क्या अब दुकानदार को पुष्टि मिल गई है या राशि आपके खाते में वापस आ गई है?",
+    "जानकारी देने के लिए धन्यवाद। आपने बताया कि यूपीआई से पैसे कटे लेकिन दुकानदार को भुगतान की पुष्टि नहीं मिली। क्या अब दुकानदार को पुष्टि मिली है?"
+  ],
+  "merchant/hinglish": [
+    "Is pareshani ke liye humein afsos hai. Aapne bataya ki UPI se paise kat gaye, par merchant ko confirmation nahi mila. Kya ab merchant ko confirmation mila hai ya paise aapke account mein wapas aa gaye hain?",
+    "Details batane ke liye shukriya. Aapne bataya ki UPI se paise kat gaye, par merchant ko confirmation nahi mila. Kya merchant ko ab confirmation mila hai?"
+  ]
+}
