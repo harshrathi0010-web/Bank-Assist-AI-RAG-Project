@@ -1,8 +1,12 @@
 # BankAssist AI
 
-**Business requirements and design · Local training build · 29 December 2026**
+**Business requirements and design · Local training build · 31 December 2026**
 
 BankAssist AI is a local training platform for banking support in India. Customers can raise fictional complaints and track them in **My Complaints**. Executives review evidence and send updates. Admins manage escalations, team availability, handbook entries and analytics.
+
+## Phase 6E.1 · Review PDF sources
+
+In account mode, executives propose a passage for a fictional bank and incident window. Admins independently approve, reject or retire that version for staff training. Follow the [two-account walkthrough and eligibility checks](phase-6e1.md). Customer replies remain on the fictional guides.
 
 ## Phase 6D · Evaluate multilingual chat
 

@@ -1,0 +1,204 @@
+'use strict';
+
+// State belongs to this view. Leaving it (including sign-out) discards the snapshot.
+async function openSources(selected) {
+  selected ??= $('reviewDesk')?.dataset.item;
+  const top = heading('Source review', 'Compare a passage with the original PDF before approving it for staff training.', reload());
+  shell(top+'<p role="status">Checking local PDFs and shared conditions…</p>');
+  let report;
+  try {
+    report = await api('source-reviews');
+  } catch(error) {
+    if (user) shell(top+'<p>Could not load source review. Try Refresh.</p>');
+    throw error;
+  }
+  const esc = escapeText;
+  const states = {
+    candidate:'Candidate', pending:'Pending', approved:'Approved', rejected:'Rejected', retired:'Retired',
+    expired:'Expired', changed:'Changed', withdrawn:'Withdrawn', unavailable:'Unavailable'
+  };
+  const banks = {'training-a':'Training bank A','training-b':'Training bank B'};
+  const blocked = {
+    expired:'The UTC review deadline has passed.',
+    changed:'The extraction differs from the recorded version. The preview shows the current source.',
+    withdrawn:'This extraction has been withdrawn from the research collection.',
+    unavailable:'The verified copy is missing or cannot be read.'
+  };
+  const items = report.items;
+  const active = state => items.filter(r=>r.status===state).length;
+  const issueList = Object.entries(report.issues).map(([key,message])=>`<p><strong>${esc(key)}</strong> · ${esc(message)}</p>`).join('');
+  const counts = `<div class="sr-metrics">
+    <div><small>Verified passages</small><strong>${items.filter(r=>r.evidence).length}</strong></div>
+    <div><small>Pending review</small><strong>${active('pending')}</strong></div>
+    <div><small>Approved for training</small><strong>${active('approved')}</strong></div>
+    <div><small>Blocked or expired</small><strong>${items.filter(r=>blocked[r.status]).length}</strong></div>
+  </div>`;
+  const issues = issueList ? `<details class="sr-issues"><summary>Unavailable sources (${Object.keys(report.issues).length})</summary>${issueList}</details>` : '';
+  const empty = `<div class="card padded"><h2>No verified passages yet</h2>
+    <p>Run <code>python -m bankassist collect</code> in the project environment to collect the registered PDFs. Refresh after collection.</p></div>`;
+  shell(top+`<div id="reviewDesk">${counts}
+    <div class="sr-boundary">${icon('shield')} Internal review only. Customer chat continues to use the fictional guides.</div>
+    ${items.length ? `<div class="sr-grid">
+      <section class="card sr-queue" aria-label="Passage queue">
+        <div class="sr-controls"><h2>Passages</h2>
+          <input type="search" id="srSearch" placeholder="Search title, ID or topic" aria-label="Search passages">
+          <select id="srFilter" aria-label="Filter by review status">${options({all:'All statuses',...states},'all')}</select>
+        </div><div id="srRows"></div>
+      </section>
+      <section class="card sr-panel" id="srDetail" aria-label="Selected passage"></section>
+    </div>` : empty}
+    ${issues}</div>`);
+  if(!items.length)return;
+  const root = $('reviewDesk');
+  let current = items.find(row=>row.item===selected) ||
+    items.find(row=>row.status===(admin()?'pending':'candidate')) || items[0];
+  const badge = row => `<span class="tag sr-${row.status}">${states[row.status]}</span>`;
+  const bankField = `<label>Fictional bank<select name="bank" required>
+    <option value="">Choose a bank</option>${options(banks,'')}</select></label>`;
+  const attestation = `<label class="sr-agree"><input required type="checkbox" name="compared">
+    I checked the text, shared conditions and proposed scope against the pinned PDF for this exercise.</label>`;
+
+  function form(row,last) {
+    if(blocked[row.status])return `<p class="warning">${blocked[row.status]} This version is excluded from training checks.</p>`;
+    if(row.status==='approved') return `<form data-sr="check">
+      <h3>Check a fictional case</h3>
+      <div class="sr-dates">${bankField}<label>Incident date<input required type="date" name="incident"></label></div>
+      <button>Check eligibility</button><p role="status" id="srResult"></p></form>`;
+    if(row.status==='pending'){
+      return admin() ? `<form data-sr="approve">${attestation}
+        <button class="primary">Approve for training</button></form>` :
+        '<p>An administrator must review this proposal independently.</p>';
+    }
+    if(admin())return '<p>An active executive can propose the next version from their workspace.</p>';
+    return `<form data-sr="submit"><h3>Propose version ${(last?.version||0)+1}</h3>
+      <p>Choose the incident window for this exercise. The review deadline is separate.</p>
+      <div class="sr-dates">${bankField}
+        <label>Review valid through (UTC)<input required type="date" min="${report.today}" name="review_until"></label>
+        <label>Incidents from<input required type="date" name="valid_from"></label>
+        <label>Incidents through<input required type="date" name="valid_to"></label>
+      </div>${attestation}<button class="primary">Submit for review</button></form>`;
+  }
+
+  function preview(e) {
+    if(!e)return '<h2 id="srTitle" tabindex="-1">Past review</h2>';
+    return `<h2 id="srTitle" tabindex="-1">${esc(e.heading)}</h2>
+      <p>${esc(e.publisher)} · ${esc(e.title)} · ${esc(e.edition)}</p>
+      <button data-pdf type="button">${icon('book')} Download verified PDF</button>
+      <div class="sr-quote"><strong>Passage · Page ${e.pages.join(', ')}</strong><p>${esc(e.text)}</p>
+      ${e.conditions ? `<strong>Shared conditions · Page ${e.context_pages.join(', ')}</strong><p>${esc(e.conditions)}</p>` : ''}</div>
+      <details><summary>Scope and file details</summary>
+        <p>${esc(e.scope_note)}</p><small>Research extraction · ${esc(e.extraction)}</small>
+        <small>PDF SHA-256</small><code>${esc(e.pdf)}</code>
+        <small>Passage fingerprint</small><code>${esc(e.revision)}</code>
+      </details>`;
+  }
+
+  function history(events) {
+    if(!events.length)return '';
+    const entries = events.map((h,i)=>`<li class="${i===0?'latest':''}">
+      <strong>Version ${h.version} · ${states[h.state]}</strong>
+      <small>${esc(h.reviewer)} · ${timeLabel(h.stamp)}</small>
+      <small>${banks[h.bank]} · ${h.valid_from} to ${h.valid_to} · Review through ${h.review_until} UTC</small>
+      ${h.reason ? `<p>${esc(report.reasons[h.reason])}</p>` : ''}
+      <details><summary>Revision · ${esc(h.edition)}</summary><small>Passage fingerprint</small>
+        <code>${esc(h.revision)}</code><small>PDF SHA-256</small><code>${esc(h.pdf)}</code></details>
+      </li>`).join('');
+    return `<hr><h3>Review history</h3><ol>${entries}</ol>`;
+  }
+
+  function detail(row) {
+    if(!row)return '<p>No matching passages. Try another filter.</p>';
+    const last = row.history[0];
+    const open = ['approved','pending'].includes(last?.state);
+    const close = last?.state==='pending'?'Reject proposal':'Retire approval';
+    const terms = open ? `<div class="sr-terms"><strong>Version ${last.version} · ${banks[last.bank]}</strong>
+      <p>Incidents from ${last.valid_from} through ${last.valid_to}</p>
+      <small>Review valid through ${last.review_until} UTC · ${states[last.state]} by ${esc(last.reviewer)}</small></div>` : '';
+    return `<div class="sr-line"><strong>${esc(row.item)}</strong>${badge(row)}</div>
+      ${preview(row.evidence)}<hr>${terms}${form(row,last)}
+      ${admin()&&open?`<button data-close-review class="sr-close">${close}</button>`:''}
+      ${history(row.history)}`;
+  }
+
+  function render() {
+    const term = $('srSearch').value.toLowerCase().trim(), state = $('srFilter').value;
+    const visible = items.filter(({item,evidence:e,status})=>
+      (state==='all'||state===status)&&[item,e?.heading,e?.title,e?.topics].join(' ').toLowerCase().includes(term));
+    if(!visible.includes(current))current=visible[0];
+    $('srRows').innerHTML = visible.map(row=>`<button data-row="${items.indexOf(row)}" aria-pressed="${row===current}">
+      <span class="sr-line"><strong>${esc(row.item)}</strong>${badge(row)}</span>
+      <span class="sr-caption">${esc(row.evidence?.heading || 'Archived source')}</span>
+    </button>`).join('');
+    if(root.dataset.item!==current?.item || !$('srDetail').hasChildNodes()){
+      root.dataset.item=current?.item||'';
+      $('srDetail').innerHTML=detail(current);
+    }
+    $('srRows').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+  }
+
+  async function act(action,values,row) {
+    const last = row.history[0];
+    const payload = {item:row.item, seq:last?.seq||0,
+      revision:action==='submit'?row.evidence.revision:last.revision,...values};
+    if(action==='check'){
+      $('srResult').textContent='';
+      const result=await api('source-reviews/check',payload);
+      const form=root.querySelector('[data-sr=check]');
+      if(row!==current||!form||form.elements.bank.value!==values.bank||form.elements.incident.value!==values.incident)return;
+      const message={outside_window:'Incident outside the agreed dates.',different_bank:'Different training bank.'};
+      $('srResult').textContent=result.eligible?'Eligible for internal training only.':
+        message[result.reason]||'No longer eligible. Refresh to see the latest review.';
+      return;
+    }
+    const result=await api('source-reviews',{...payload,action});
+    modal.close();
+    toast('Version '+result.version+' · '+states[result.state]);
+    await openSources(row.item);
+  }
+
+  root.addEventListener('submit',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    const values=Object.fromEntries(new FormData(event.target));
+    if(values.compared)values.compared=true;
+    if(values.valid_from>values.valid_to)return warn(new Error('Choose an end date on or after the start date.'));
+    $('notice').hidden=true;
+    run(()=>act(event.target.dataset.sr,values,current));
+  });
+  root.addEventListener('click',event=>{
+    const btn=event.target.closest('button');
+    if(!btn||btn.form)return;
+    event.stopPropagation();
+    if(activeRequest)return;
+    if(btn.dataset.row!==undefined){
+      current=items[Number(btn.dataset.row)];
+      render();
+      $('srTitle').focus();
+    }else if(btn.hasAttribute('data-pdf')){
+      const hash=current.evidence.pdf;
+      run(async()=>{
+        const url=URL.createObjectURL(await api('source-reviews/pdf/'+hash,undefined,token,true));
+        const a=document.createElement('a');
+        a.href=url;a.download='source-'+hash.slice(0,12)+'.pdf';a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+      });
+    }else if(btn.hasAttribute('data-close-review')){
+      const row=current;
+      const reject=row.history[0].state==='pending';
+      openDialog(btn.textContent+'?',`<p>${esc(row.item)} · Version ${row.history[0].version}. A new proposal will require a fresh review.</p>
+        <form id="srClose"><label>Reason<select name="reason" required><option value="">Select a reason</option>
+        ${options(report.reasons,'')}</select></label><button class="primary wide">${esc(btn.textContent)}</button></form>`);
+      $('srClose').onsubmit=e=>{
+        e.preventDefault();e.stopPropagation();
+        const values=Object.fromEntries(new FormData(e.target));
+        run(()=>act(reject?'reject':'retire',values,row));
+      };
+    }
+  });
+  root.addEventListener('input',e=>{
+    if(activeRequest)return;
+    if(e.target.id==='srSearch'||e.target.id==='srFilter')render();
+    else if($('srResult'))$('srResult').textContent='';
+  });
+  render();
+}

@@ -122,12 +122,13 @@ function warn(error) {
     target.scrollIntoView({block:'nearest'});
   } else toast(error.message);
 }
-async function api(path, data, auth=token) {
+async function api(path, data, auth=token, download=false) {
   const response=await fetch('/v1/'+path,{
     method:data===undefined?'GET':'POST',
     headers:{'Content-Type':'application/json',...(accounts?{'X-BankAssist-Tab':tabId}:{Authorization:'Bearer '+auth})},
     body:data===undefined?undefined:JSON.stringify(data),
   });
+  if(download&&response.ok)return response.blob();
   const result=await response.json();
   if(!response.ok){
     if(response.status===409&&proposal){proposal=null;detail();}
@@ -175,6 +176,7 @@ function shell(content){
     ${cust()?(accounts?'':nav('assistant','Support assistant','chat'))+`<button data-create="">${icon('plus')}Raise complaint</button>`:''}
     ${admin()?nav('escalated','Escalations','flag')+nav('team','Executives','team')+nav('documents','Documents','book')+nav('analytics','Analytics','chart')+(accounts?nav('activity','Account activity','time'):''):''}
     ${exec()?nav('resolved','Resolved cases','check'):''}
+    ${accounts&&!cust()?nav('sources','Source review','shield'):''}
     </nav>`;
   $('app').innerHTML=`<aside id="sidebar">${brand}<div class="railtitle">${names[user.role]}</div>${rail}
      <div class="spacer"></div><div class="training"><span></span>Training workspace</div>
@@ -443,6 +445,7 @@ async function load(next,ref){
   document.title=(ticket?ticket.ref:names[user.role])+' · BankAssist';
   if(ticket)detail();
   else if(page==='conversation')await openConversation();
+  else if(page==='sources')await openSources();
   else if(page==='assistant')shell(heading('Support assistant','Choose a category before submitting a complaint.',createButton())+assistant());
   else if(['team','documents','analytics','activity'].includes(page))adminView();
   else {
@@ -544,6 +547,8 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='lang')language=e.target.value;});
 document.addEventListener('visibilitychange',()=>{
+  // Comparing a PDF in a second window must not erase a review in progress.
+  if(page==='sources'&&$('reviewDesk'))return;
   if(page==='conversation'&&$('messageBox')?.value)return;
   if(document.hidden||!user||modal.open||activeRequest||proposal||$('note')||$('agent')||$('rating')||$('answer')?.children.length||$('chat')?.elements.text.value)return;
   run(()=>load(page,ticket?.ref));

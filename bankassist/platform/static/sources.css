@@ -1,0 +1,54 @@
+/* Staff source review, scoped to the portal's review pane. */
+#reviewDesk{overflow-wrap:anywhere}
+.sr-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sr-metrics div{padding:15px 18px;border:1px solid var(--line);border-radius:14px;background:white}
+.sr-metrics small{margin:0;font-size:13px}
+.sr-metrics strong{display:block;margin-top:4px;font-size:25px}
+.sr-boundary,.sr-line{display:flex;align-items:center;gap:10px}
+.sr-boundary{margin:18px 0;color:#126458;font-weight:500;font-size:14px}
+.sr-line{justify-content:space-between;color:var(--green)}
+.sr-grid{display:grid;grid-template-columns:minmax(245px,31%) minmax(0,1fr);gap:18px;align-items:start}
+.sr-queue{overflow:hidden;position:sticky;top:12px}
+.sr-controls{padding:18px}
+.sr-controls h2{margin-bottom:8px}
+.sr-controls input,.sr-controls select{font-size:14px;padding:9px}
+#srRows{max-height:min(66vh,690px);overflow:auto;scrollbar-width:thin}
+#srRows button{display:block;width:100%;text-align:left;padding:15px 17px;border-radius:0;border:0;border-top:1px solid var(--line);background:transparent}
+#srRows button:hover,#srRows [aria-pressed=true]{background:#eff9f6}
+#srRows button:focus-visible{outline-offset:-3px}
+#srRows [aria-pressed=true]{box-shadow:inset 4px 0 var(--green)}
+.sr-caption{display:-webkit-box;margin-top:6px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-weight:500}
+.sr-panel{padding:24px}
+.sr-panel h2{margin-top:10px;font-size:21px}
+.sr-panel button{margin-top:14px}
+.sr-panel details{margin:15px 0}
+.sr-panel code{font-size:12px;color:var(--muted)}
+.sr-panel .sr-quote{border-left:3px solid #50a39a;padding:2px 0 2px 15px;margin-top:22px}
+.sr-quote strong{color:var(--green);font-size:13px}
+.sr-quote p{white-space:pre-line;color:var(--ink);line-height:1.65}
+.sr-quote p+strong{display:block;margin-top:16px}
+.sr-terms,.sr-issues{padding:15px 17px;background:var(--faint);border-radius:10px;margin:18px 0}
+.sr-issues{background:#fff;border:1px solid var(--line);font-weight:600}
+.sr-issues p{font-weight:400}
+.sr-dates{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.sr-dates label{min-width:0}
+.sr-agree{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+.sr-agree input{flex:none;margin-top:2px}
+.sr-approved{background:#d9f3e9;color:#046659}
+.sr-pending{background:#e4efff;color:#245b98}
+.sr-expired,.sr-changed,.sr-withdrawn,.sr-unavailable{background:#fff1dd;color:#934f13}
+.sr-close{color:#913d35}
+#srResult{color:#075a52;font-weight:600}
+@media(max-width:1080px){
+  .sr-panel{padding:18px}
+  .sr-dates{grid-template-columns:1fr}
+  .sr-metrics{grid-template-columns:1fr 1fr}
+}
+@media(max-width:720px){
+  .sr-grid{grid-template-columns:1fr}
+  .sr-queue{position:static}
+  #srRows{max-height:220px}
+  .sr-metrics div{padding:10px 13px}
+  .sr-panel h2{font-size:19px}
+  .sr-panel{padding:16px}
+}

@@ -5,6 +5,8 @@ import os
 import secrets
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from datetime import date
 from uuid import uuid4
 
 import httpx
@@ -12,7 +14,7 @@ import pytest
 from fastapi import HTTPException
 
 from bankassist.__main__ import main
-from bankassist.platform import Access, cli, create_app
+from bankassist.platform import Access, cli, create_app, source_registry
 from bankassist.platform.database import StorageError
 from bankassist.platform.identity import Accounts, Credentials
 from bankassist.platform.store import Store
@@ -465,3 +467,194 @@ def test_inflight_model_does_not_lock_out_urgent_requests_or_return_obsolete_tex
     assert "citation" not in str(result)
     if interrupt == "withdraw":
         assert result["turns"][-1]["reply"]["route"] == "refer"
+
+
+REVIEWS = "source-reviews"
+
+
+@pytest.fixture
+def review(site, candidate, monkeypatch):
+    p = candidate("failure").passage
+    item = f"{p.source_id}:{p.section.locator}"
+    items = {item: source_registry.Evidence(p, "unchecked")}
+    monkeypatch.setattr(source_registry.Library, "scan", lambda self: (items, {}))
+    monkeypatch.setattr(source_registry, "today", lambda: date(2026, 12, 31))
+    admin, agent = site.admin(), site.browser()
+    agent.join("agent.one", admin.call("invitations", {})["invite"])
+    select = {"item": item, "revision": items[item].revision}
+    proposal = {
+        **select,
+        "seq": 0,
+        "action": "submit",
+        "compared": True,
+        "bank": "training-a",
+        "valid_from": "2026-01-01",
+        "valid_to": "2026-12-21",
+        "review_until": "2027-01-01",
+    }
+    approval = {**select, "seq": 1, "action": "approve", "compared": True}
+    check = {**select, "seq": 2, "bank": "training-a", "incident": "2026-12-21"}
+    return admin, agent, items, proposal, approval, check
+
+
+def test_source_role_separation_and_isolation(site, review):
+    admin, agent, items, proposal, approval, check = review
+    person = site.browser()
+    person.call(REVIEWS, code=401)
+    person.register("outsider")
+    for path, data in [
+        (REVIEWS, None),
+        (REVIEWS, proposal),
+        (REVIEWS + "/check", check),
+        (REVIEWS + "/pdf/" + "a" * 64, None),
+    ]:
+        person.call(path, data, 403)
+    admin.call(REVIEWS, proposal, 403)
+    agent.call(REVIEWS, approval, 403)
+    item = agent.call(REVIEWS)["items"][0]
+    assert item["status"] == "candidate" and not item["history"]
+    assert item["evidence"]["conditions"] == "Shared conditions"
+    for fields in (
+        {"compared": False},
+        {"compared": 1},
+        {"bank": "unknown"},
+        {"valid_to": "2026-02-30"},
+        {"valid_from": "2026-12-22"},
+        {"review_until": "2026-12-30"},
+        {"seq": True},
+        {"reviewer": "manager"},
+        {"customer_ready": True},
+        {"text": "invented"},
+    ):
+        agent.call(REVIEWS, {**proposal, **fields}, 422)
+    agent.call(REVIEWS, {**proposal, "revision": "b" * 64}, 409)
+    assert not agent.call(REVIEWS)["items"][0]["history"]
+    record = admin.call()["staff"][0]
+    admin.call("admin/team/" + record["id"], {"version": record["version"], "active": False})
+    # Pausing a staff member increments their session generation.
+    agent.call(REVIEWS, code=401)
+    agent.call(REVIEWS, proposal, 401)
+    assert "Shared conditions" not in str(person.call())
+
+
+def test_source_version_lifecycle_and_restart(site, review):
+    admin, agent, items, proposal, approval, check = review
+    path = REVIEWS + "/check"
+    handbook = admin.call()["documents"]
+    assert agent.call(REVIEWS, proposal) == {"state": "pending", "version": 1, "seq": 1}
+    assert not admin.call(path, {**check, "seq": 1})["eligible"]
+    admin.call(REVIEWS, {**approval, "bank": "training-b"}, 422)
+    admin.call(REVIEWS, {**approval, "compared": False}, 422)
+    agent.call(REVIEWS, {**proposal, "seq": 1}, 409)
+    assert admin.call(REVIEWS, approval)["state"] == "approved"
+    agent.call(REVIEWS, {**proposal, "seq": 2}, 409)
+    assert admin.call()["documents"] == handbook
+    site.reset()
+    admin = site.admin()
+    for day in ("2026-01-01", "2026-12-21"):
+        assert admin.call(path, {**check, "incident": day}) == {
+            "eligible": True,
+            "reason": "eligible",
+            "customer_ready": False,
+        }
+    for fields, expected in [
+        ({"incident": "2025-12-31"}, "outside_window"),
+        ({"incident": "2026-12-22"}, "outside_window"),
+        ({"bank": "training-b"}, "different_bank"),
+        ({"revision": "b" * 64}, "stale"),
+    ]:
+        result = admin.call(path, {**check, **fields})
+        assert not result["eligible"] and result["reason"] == expected
+    retire = {k: check[k] for k in ("item", "revision", "seq")}
+    admin.call(REVIEWS, {**retire, "action": "retire", "reason": "replaced"})
+    assert not admin.call(path, check)["eligible"]
+    agent.call("login", {"username": "agent.one", "password": SECRET})
+    assert agent.call(REVIEWS, {**proposal, "seq": 3})["version"] == 2
+    admin.call(REVIEWS, approval, 409)
+    admin.call(REVIEWS, {**approval, "seq": 4})
+    assert not admin.call(path, check)["eligible"]
+    assert admin.call(path, {**check, "seq": 5})["eligible"]
+    history = admin.call(REVIEWS)["items"][0]["history"]
+    assert [(e["state"], e["version"]) for e in history] == [
+        ("approved", 2),
+        ("pending", 2),
+        ("retired", 1),
+        ("approved", 1),
+        ("pending", 1),
+    ]
+    assert [e["reviewer"] for e in history[:2]] == ["manager", "agent.one"]
+    assert history[2]["reason"] == "replaced"
+
+
+def test_source_changed_after_submission_or_approval(review, monkeypatch):
+    admin, agent, items, proposal, approval, check = review
+    key = proposal["item"]
+    original = items[key]
+    p = original.passage
+    changed = p.model_copy(update={"section": replace(p.section, context="New condition")})
+    agent.call(REVIEWS, proposal)
+    items[key] = source_registry.Evidence(changed, "checked")
+    assert admin.call(REVIEWS)["items"][0]["status"] == "changed"
+    admin.call(REVIEWS, approval, 409)
+    admin.call(REVIEWS, {**approval, "revision": items[key].revision}, 409)
+    admin.call(
+        REVIEWS,
+        {
+            "action": "reject",
+            "item": key,
+            "revision": proposal["revision"],
+            "seq": 1,
+            "reason": "transcription",
+        },
+    )
+    assert admin.call(REVIEWS)["items"][0]["status"] == "rejected"
+    items[key] = original
+    agent.call(REVIEWS, {**proposal, "seq": 2})
+    admin.call(REVIEWS, {**approval, "seq": 3})
+    check = {**check, "seq": 4}
+    for value, status in [
+        (replace(original, extraction="withdrawn"), "withdrawn"),
+        (source_registry.Evidence(changed, "checked"), "changed"),
+    ]:
+        items[key] = value
+        assert agent.call(REVIEWS + "/check", check)["reason"] == status
+    items[key] = original
+    monkeypatch.setattr(source_registry, "today", lambda: date(2027, 1, 1))
+    assert agent.call(REVIEWS + "/check", check)["eligible"]
+    monkeypatch.setattr(source_registry, "today", lambda: date(2027, 1, 2))
+    assert agent.call(REVIEWS + "/check", check)["reason"] == "expired"
+    items.clear()
+    assert agent.call(REVIEWS + "/check", check)["reason"] == "unavailable"
+    assert admin.call(REVIEWS)["items"][0]["evidence"] is None
+    admin.call(
+        REVIEWS,
+        {
+            "action": "retire",
+            "item": key,
+            "revision": proposal["revision"],
+            "seq": 4,
+            "reason": "withdrawn",
+        },
+    )
+    items[key] = original
+    assert admin.call(REVIEWS)["items"][0]["status"] == "retired"
+
+
+def test_two_staff_tabs_cannot_record_competing_decisions(site, review):
+    admin, agent, _, proposal, approval, _ = review
+    other = site.admin()
+    agent.call(REVIEWS, proposal)
+    reject = {
+        "action": "reject",
+        "item": proposal["item"],
+        "revision": proposal["revision"],
+        "seq": 1,
+        "reason": "scope",
+    }
+    with ThreadPoolExecutor(2) as pool:
+        calls = [
+            pool.submit(tab.request, REVIEWS, body, (200, 409))
+            for tab, body in [(admin, approval), (other, reject)]
+        ]
+        assert sorted(res.result().status_code for res in calls) == [200, 409]
+    assert len(admin.call(REVIEWS)["items"][0]["history"]) == 2

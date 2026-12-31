@@ -175,9 +175,11 @@ def create_app(path=DATABASE, *, access=None, choose=None, accounts=None, chat_s
         from ..conversation.pipeline import Pipeline
         from ..conversation.retrieval import Search
         from ..conversation.routes import routes as chat_routes
+        from .source_routes import routes as source_routes
 
         search = Search(chat_search)
         routes(app, accounts, access)
+        source_routes(app, store, access)
         chat_routes(app, store, access, Pipeline(search, choose, model), Complaint)
     else:
 
@@ -213,6 +215,10 @@ def create_app(path=DATABASE, *, access=None, choose=None, accounts=None, chat_s
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
+        if request.url.path.startswith("/v1/source-reviews"):
+            return JSONResponse(
+                {"detail": "Check the review fields, confirmation and date range."}, status_code=422
+            )
         return JSONResponse(
             {
                 "detail": "Check your username and passphrase. Use a valid invitation when joining staff."
@@ -234,12 +240,18 @@ def create_app(path=DATABASE, *, access=None, choose=None, accounts=None, chat_s
         return FileResponse(STATIC / "index.html")
 
     @app.get("/assets/{name}")
-    def asset(name: Literal["app.css", "app.js", "art.svg", "chat.css", "chat.js"]):
+    def asset(
+        name: Literal[
+            "app.css", "app.js", "art.svg", "chat.css", "chat.js", "sources.js", "sources.css"
+        ],
+    ):
         return FileResponse(
             STATIC / name,
             media_type={
                 "app.js": "text/javascript",
                 "chat.js": "text/javascript",
+                "sources.js": "text/javascript",
+                "sources.css": "text/css",
                 "chat.css": "text/css",
                 "app.css": "text/css",
                 "art.svg": "image/svg+xml",
