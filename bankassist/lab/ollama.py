@@ -85,26 +85,37 @@ def compose(
     patterns: tuple[str, ...],
     *,
     reuse: bool = False,
+    compact: bool = False,
     timings: dict | None = None,
 ) -> str:
     """Constrain decoding and validate independently. Only the caller's strings can return."""
+    if compact:
+        # Let the CPU decode a single label. Only local code expands it to wording.
+        if not 2 <= len(patterns) <= 3 or any(p.count("[STEP]") != 1 for p in patterns):
+            raise ValueError("Expected two or three fixed wording options.")
+        options = dict(zip("ABC"[: len(patterns)], patterns, strict=True))
+        prompt = (
+            "Choose the clearest support reply in the requested language. "
+            "Each [STEP] stands for the same fixed text. Prefer a natural, specific "
+            "follow-up without repeating facts. Return only JSON with the chosen label."
+        )
+    else:
+        options = {p: p for p in patterns}
+        prompt = (
+            "Write a concise, considerate reply for a fictional support exercise. "
+            "Choose the most helpful allowed wording for the topic. Avoid repeating "
+            "the action. Keep [STEP] exactly once. Return only JSON matching the schema."
+        )
     schema = {
         "type": "object",
-        "properties": {"reply": {"type": "string", "enum": list(patterns)}},
+        "properties": {"reply": {"type": "string", "enum": list(options)}},
         "required": ["reply"],
         "additionalProperties": False,
     }
     payload = {
         "model": MODEL,
         "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "Write a concise, considerate reply for a fictional support exercise. "
-                    "Choose the most helpful allowed wording for the topic. Avoid repeating "
-                    "the action. Keep [STEP] exactly once. Return only JSON matching the schema."
-                ),
-            },
+            {"role": "system", "content": prompt},
             {
                 "role": "user",
                 "content": json.dumps(
@@ -112,7 +123,7 @@ def compose(
                         "language": language,
                         "topic": topic,
                         "action_for_STEP": step,
-                        "schema": schema,
+                        **({"options": options} if compact else {"schema": schema}),
                     },
                     ensure_ascii=False,
                 ),
@@ -121,7 +132,12 @@ def compose(
         "format": schema,
         "stream": False,
         "keep_alive": REUSE_WINDOW if reuse else 0,
-        "options": {"temperature": 0, "num_ctx": 1024, "num_predict": 96, "num_thread": 2},
+        "options": {
+            "temperature": 0,
+            "num_ctx": 1024,
+            "num_predict": 16 if compact else 96,
+            "num_thread": 2,
+        },
     }
     try:
         result = _object(_post(payload).decode("utf-8"))
@@ -138,8 +154,8 @@ def compose(
         ):
             raise Unavailable("invalid_response")
         plan = _object(message["content"])
-        for pattern in patterns:
-            if plan == {"reply": pattern}:
+        for label, pattern in options.items():
+            if plan == {"reply": label}:
                 if timings is not None:
                     timings.update(_timings(result))
                 return pattern

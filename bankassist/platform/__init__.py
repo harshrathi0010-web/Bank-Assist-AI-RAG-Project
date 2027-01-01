@@ -18,10 +18,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from ..catalog import STORE
 from ..desk import _open_tab, credential
 from ..desk.templates import URGENT
-from ..lab import ollama
 from ..lab.evidence import HANDBOOK, SNAPSHOT
 from ..lab.fixtures import BY_ID
 from ..lab.intake import Answer, Language
+from ..lab.selection import Selector
 from .account_routes import routes, session_key
 from .assistance import ISSUES, assist, suggestion
 from .database import StorageError
@@ -372,7 +372,7 @@ def serve(port, open_role, *, qwen=False, accounts=None, chat_search="lite"):
     access = Access()
     app = create_app(
         access=access,
-        choose=ollama.compose if qwen else None,
+        choose=Selector() if qwen else None,
         accounts=accounts,
         chat_search=chat_search,
     )

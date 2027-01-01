@@ -209,15 +209,24 @@ function reviewDraft(draft) {
   const esc=escapeText;
   const method={
     used:'Qwen selected the wording',
+    cached:'Reused Qwen selection',
+    manual:'Template · Selected by reviewer',
+    cooldown:'Template · Qwen retry paused',
+    low_memory:'Template · Low available memory',
     disabled:'Template · Qwen off',
     busy:'Template · Qwen busy',
     invalid:'Template · Wording rejected',
     unavailable:'Template · Qwen unavailable'
   };
+  const lang=draft.language==='hinglish'?'hi-Latn':esc(draft.language);
   return `<div id="reviewDraft" tabindex="-1">
     <div class="sr-line"><strong>Review draft · ${esc(languages[draft.language])}</strong>
       <span>${esc(method[draft.qwen_status])}</span></div>
-    <p lang="${draft.language==='hinglish'?'hi-Latn':esc(draft.language)}">${esc(draft.text)}</p>
+    <p lang="${lang}">${esc(draft.text)}</p>
+    <details class="sr-alternative"><summary>Compare other wording</summary>
+      <p lang="${lang}">${esc(draft.alternative)}</p>
+      <small>Both options use the same verified evidence. Neither is sent.</small>
+    </details>
     <strong>Check against the PDF</strong>
     <p class="sr-check">[1] Reported issue · “${esc(draft.finding)}”</p>
     <p class="sr-check">[2] Domestic scope · “${esc(draft.scope)}”</p>
@@ -261,11 +270,12 @@ async function previewEvidence(current) {
       'No active approval covers this case. Check Source review.')}</p>
       <p>Continue with manual review. No PDF text has been shared with the customer.</p>`;
   }
-  async function request(preview){
+  async function request(preview,templateOnly=false){
     clearTimeout(timerId);
     box.textContent=preview?'Rechecking the PDF and preparing a review draft…':'Checking current approvals and local files…';
     const form={version:current.version};
     if(preview){
+      if(templateOnly)form.template_only=true;
       form.seq=preview.approval.seq;
       form.revision=preview.evidence.revision;
     }
@@ -298,13 +308,16 @@ async function previewEvidence(current) {
   }
   function render(data,draft){
     const {evidence:e,approval:a,ranking:r}=data;
+    const actions=user.qwen?
+      '<div class="actions"><button type="button" class="primary" id="templateReview">Use template</button><button type="button" id="prepareReview">Ask Qwen</button></div>':
+      '<button type="button" class="primary" id="prepareReview">Prepare review draft</button>';
     box.innerHTML=`<div class="sr-boundary">${icon('shield')}Staff training only · No customer release</div>
       <h3>${esc(e.source)} · ${esc(e.locator)} · ${esc(e.heading)}</h3>
       <p>${esc(e.publisher)} · ${esc(e.title)} · ${esc(e.edition)}</p>
       <div class="sr-terms"><strong>${esc(trainingBanks[data.bank])} · ${esc(data.incident)}</strong>
         <small>Approved version ${a.version} · Incidents from ${a.valid_from} through ${a.valid_to}</small>
         <small>Review valid through ${a.review_until} UTC</small></div>
-      ${draft?reviewDraft(draft):'<button type="button" class="primary" id="prepareReview">Prepare review draft</button>'}
+      ${draft?reviewDraft(draft):actions}
       <div class="sr-quote"><strong>[1] Passage · Page ${e.pages.join(', ')}</strong><p>${highlight(e.text,draft?.finding)}</p>
         ${e.conditions?`<strong>[2] Shared conditions · Page ${e.context_pages.join(', ')}</strong><p>${highlight(e.conditions,draft?.scope)}</p>`:''}</div>
       <details><summary>How this matched</summary>
@@ -314,7 +327,10 @@ async function previewEvidence(current) {
       </details>
       <small>This snapshot closes after one minute or when you leave this tab. Open it again for a fresh check.</small>`;
     if(draft)$('reviewDraft').focus();
-    else $('prepareReview').onclick=()=>run(()=>request(data));
+    else{
+      $('prepareReview').onclick=()=>run(()=>request(data));
+      if($('templateReview'))$('templateReview').onclick=()=>run(()=>request(data,true));
+    }
   }
   await request();
 }

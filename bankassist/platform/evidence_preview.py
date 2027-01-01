@@ -151,6 +151,7 @@ def routes(app, store, access, library, search, version_type, choose, model):
         model_config = ConfigDict(str_strip_whitespace=False)
         seq: int = Field(ge=1, le=2**31 - 1)
         revision: Fingerprint
+        template_only: bool = False
 
     def current(key, ref, version, items=None):
         actor = access.user(key)
@@ -206,7 +207,14 @@ def routes(app, store, access, library, search, version_type, choose, model):
             context = evidence_draft.build(spec, scope.language, entry.evidence)
             if context is None:
                 return withheld("unsupported_context")
-            draft = evidence_draft.compose(context, choose, model)
+            draft = evidence_draft.compose(
+                context,
+                None if pin.template_only else choose,
+                model,
+                scope=("staff-pdf", entry.evidence.revision, entry.seq, scope.bank),
+            )
+            if pin.template_only:
+                draft["qwen_status"] = "manual"
             # A slow CPU model call is another opportunity for revocation.
             if not unchanged():
                 return withheld("changed")

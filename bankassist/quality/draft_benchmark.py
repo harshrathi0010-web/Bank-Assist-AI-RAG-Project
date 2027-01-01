@@ -9,6 +9,7 @@ from time import perf_counter_ns
 
 from ..conversation.retrieval import Search
 from ..lab import memory, ollama
+from ..lab.selection import Selector
 from ..platform import evidence_draft as draft
 from ..policy.evidence import digest
 from . import draft_cases as cases
@@ -27,6 +28,7 @@ def variant(answer, expected, language, finding):
         and answer.get("finding") == finding
         and answer.get("scope") == cases.DOMESTIC
         and answer.get("text") in expected
+        and answer.get("alternative") == expected[1 - expected.index(answer["text"])]
     ):
         return expected.index(answer["text"])
     return None
@@ -74,45 +76,64 @@ def _pair(search, items, events, issue, language, expected, lock):
     return row, ctx
 
 
-def _trial(row, ctx, lock):
+def _trial(row, ctx, lock, *, compact):
     counter = {}
-    choose = partial(ollama.compose, timings=counter)
+    choose = Selector(timings=counter) if compact else partial(ollama.compose, timings=counter)
     start = perf_counter_ns()
     answer = draft.compose(ctx, choose, lock)
     ms = elapsed(start)
     choice = variant(answer, row["wording"], row["language"], row["finding"])
     status = answer.get("qwen_status")
-    if choice is None or status not in {"used", "invalid", "busy", "unavailable"}:
+    if choice is None or status not in {"used", "invalid", "busy", "unavailable", "low_memory"}:
         status = "mismatch"
     if status != "used":
         return dict(status=status, ms=ms, choice=None, server=None)
+    if compact:
+        # Time the exact same, revalidated wording selection. No PDF or ticket is cached.
+        begin = perf_counter_ns()
+        repeat = draft.compose(ctx, choose, lock)
+        repeat_ms = elapsed(begin)
+        if repeat != {**answer, "qwen_status": "cached"}:
+            return dict(status="mismatch", ms=ms, choice=None, server=None)
+        row["repeat_ms"] = repeat_ms
     return dict(status=status, ms=ms, choice=choice, server=counter)
 
 
-def _measure_model(pairs, model, lock, progress, *, blocked):
+def _measure_model(pairs, model, lock, progress, *, blocked, compare):
     if model == "off":
         return []
     selected = [(r, c) for r, c in pairs if model == "all" or r["case"] == "atm/hinglish"]
     stop = "blocked" if blocked else None
     for i, (row, ctx) in enumerate(selected, start=1):
-        ram = memory.read() if not stop else None
-        if ram and ram.available < memory.RESERVE_MIB:
-            stop = "low_memory"
-        if stop:
-            row["qwen"] = dict(status=stop, ms=None, choice=None, server=None)
-            continue
-        if progress:
-            progress(f"Qwen {i}/{len(selected)} · {row['case']}")
-        row["qwen"] = _trial(row, ctx, lock)
-        # Bound time on an offline or overloaded laptop. Never drop planned cases.
-        if row["qwen"]["status"] in ("unavailable", "mismatch"):
-            stop = "stopped"
+        # Alternate order across cases to reduce first-call bias on the longer run.
+        order = ("qwen", "reference") if compare else ("qwen",)
+        if i % 2 == 0:
+            order = order[::-1]
+        for name in order:
+            ram = memory.read() if not stop else None
+            if ram and ram.available < memory.RESERVE_MIB:
+                stop = "low_memory"
+            if stop:
+                row[name] = dict(status=stop, ms=None, choice=None, server=None)
+                continue
+            if progress:
+                kind = "compact" if name == "qwen" else "full"
+                progress(f"Qwen {i}/{len(selected)} · {kind} · {row['case']}")
+            row[name] = _trial(row, ctx, lock, compact=name == "qwen")
+            if row[name]["status"] in ("unavailable", "mismatch", "low_memory"):
+                stop = "stopped"
     return [r["qwen"] for r, _ in selected]
 
 
 def summarize(rows, controls, trials, limit_ms):
     accepted = [r for r in trials if r["status"] == "used"]
     durations = latency([t["ms"] for t in accepted])
+    references = [r["reference"] for r in rows if "reference" in r]
+    paired = [
+        r
+        for r in rows
+        if "reference" in r and r["reference"]["status"] == r["qwen"]["status"] == "used"
+    ]
     warnings = []
     if not all(r["ok"] for r in rows):
         warnings.append("Unexpected draft or citation")
@@ -120,6 +141,8 @@ def summarize(rows, controls, trials, limit_ms):
         warnings.append("A control missed its expected stop")
     if len(accepted) != len(trials):
         warnings.append("Incomplete Qwen sample")
+    if references and len(paired) != len(references):
+        warnings.append("Incomplete full versus compact comparison")
     if limit_ms is not None and (not accepted or durations["p95"] > limit_ms):
         warnings.append("Qwen p95 target missed or unmeasured")
     return {
@@ -130,6 +153,11 @@ def summarize(rows, controls, trials, limit_ms):
         "context_ms": latency([r["context_ms"] for r in rows if r["ok"]]),
         "template_ms": latency([r["template_ms"] for r in rows if r["ok"]]),
         "qwen_ms": durations,
+        "repeat_ms": latency([r["repeat_ms"] for r in rows if "repeat_ms" in r]),
+        "full_ms": latency([r["reference"]["ms"] for r in paired]),
+        "paired_compact_ms": latency([r["qwen"]["ms"] for r in paired]),
+        "faster": score(paired, lambda r: r["qwen"]["ms"] < r["reference"]["ms"]),
+        "same_choice": score(paired, lambda r: r["qwen"]["choice"] == r["reference"]["choice"]),
         "unsuccessful_ms": latency(
             [t["ms"] for t in trials if t["status"] != "used" and t["ms"] is not None]
         ),
@@ -137,7 +165,9 @@ def summarize(rows, controls, trials, limit_ms):
     }
 
 
-def evaluate(search="lite", *, pdf=False, model="off", limit_ms=None, progress=None):
+def evaluate(search="lite", *, pdf=False, model="off", limit_ms=None, progress=None, compare=False):
+    if compare and model == "off":
+        model = "sample"
     if model not in ("off", "sample", "all") or search not in ("lite", "e5"):
         raise ValueError("Unknown draft evaluation mode.")
     if limit_ms is not None and (type(limit_ms) is not int or limit_ms <= 0 or model == "off"):
@@ -146,7 +176,8 @@ def evaluate(search="lite", *, pdf=False, model="off", limit_ms=None, progress=N
     lock = Lock()
     with memory.Monitor() as ram:
         start = perf_counter_ns()
-        items = cases.sources(pdf)
+        library = cases.Library() if pdf else None
+        items = cases.sources(pdf, library)
         source_ms = elapsed(start)
         revisions = cases.revisions(items)
         events = cases.decisions(items)
@@ -165,12 +196,22 @@ def evaluate(search="lite", *, pdf=False, model="off", limit_ms=None, progress=N
         if len(rows) != 9 or len({c["case"] for c in controls}) != 20 or len(controls) != 20:
             raise ValueError("Incomplete draft evaluation suite.")
         trials = _measure_model(
-            pairs, model, lock, progress, blocked=any(not r["ok"] for r in rows + controls)
+            pairs,
+            model,
+            lock,
+            progress,
+            compare=compare,
+            blocked=any(not r["ok"] for r in rows + controls),
         )
-        if pdf and cases.revisions(cases.sources(True)) != revisions:
-            raise ValueError("Local evidence changed during the run. Repeat the check.")
+        recheck_ms = None
+        if pdf:
+            start = perf_counter_ns()
+            if cases.revisions(cases.sources(True, library)) != revisions:
+                raise ValueError("Local evidence changed during the run. Repeat the check.")
+            recheck_ms = elapsed(start)
     return dict(
-        schema="draft-quality-v1",
+        schema="draft-quality-v2",
+        compare=compare,
         generated=datetime.now(UTC).isoformat(timespec="microseconds"),
         search=search,
         model=model,
@@ -180,6 +221,7 @@ def evaluate(search="lite", *, pdf=False, model="off", limit_ms=None, progress=N
         revisions=revisions,
         baseline=digest(baseline),
         source_ms=source_ms,
+        recheck_ms=recheck_ms,
         setup_ms=setup_ms,
         os=platform.system(),
         python=platform.python_version(),

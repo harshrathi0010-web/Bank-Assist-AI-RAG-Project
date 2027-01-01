@@ -36,13 +36,14 @@ progress{width:115px;height:8px;accent-color:var(--teal)}
 table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:14px}th{background:#f1f6f7;font-weight:600;color:#335263}
 td,th{padding:11px 14px;border-bottom:1px solid var(--line)}.good{color:var(--teal);font-weight:600}
 details{margin-top:18px}summary{cursor:pointer;color:var(--teal);font-weight:600}code{overflow-wrap:anywhere;font-size:13px}
-#result{font-size:14px}#guide,#sourceNote,#breakdown{font-size:14px}#sourceNote{margin-top:14px}
+#paired{margin:20px 0;padding:16px;border:1px solid var(--line);border-radius:10px;background:#f8fbfa}
+#paired p{margin-top:5px}#result{font-size:14px}#guide,#sourceNote,#breakdown{font-size:14px}#sourceNote{margin-top:14px}
 @media(max-width:820px){.cards{grid-template-columns:1fr 1fr}.wording{grid-template-columns:1fr}.panel{padding:17px}.tabs{gap:14px}article{padding:13px}article b{font-size:21px}.head{gap:6px}.tabs button{font-size:13px}main{padding-top:18px}}
 @media(max-width:430px){.tabs{gap:9px}.cards{gap:9px}.controls select{width:100%}.meter{width:100%}.choices button{flex:1 0 42%}.brand{font-size:18px}.head{font-size:12px}}
 </style>
 </head>
 <body>
-<header><div class="head"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20L12 3 2 9Zm3 2v7m5-7v7m4-7v7m5-7v7M2 21h20"/></svg>BankAssist</div>Staff training &nbsp; / &nbsp; Phase 6E.4</div></header>
+<header><div class="head"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20L12 3 2 9Zm3 2v7m5-7v7m4-7v7m5-7v7M2 21h20"/></svg>BankAssist</div>Staff training &nbsp; / &nbsp; Phase 6E.5</div></header>
 <main>
 <div class="line"><h1>Draft evaluation</h1><span class="badge" id="status"></span></div>
 <p id="subtitle"></p>
@@ -80,8 +81,14 @@ details{margin-top:18px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <p>p50 is the median observation. p95 is the nearest-rank 95th percentile. With fewer than 20 observations, p95 is the slowest one.</p>
 <div class="scroll"><table><thead><tr><th>Stage</th><th>Samples</th><th>p50</th><th>p95</th></tr></thead><tbody id="timings"></tbody></table></div>
 <p id="sourceNote"></p>
+<p>Compact mode asks for a letter. Full mode asks for the complete wording. Repeat timing measures only a cached choice. Every portal request still checks its evidence.</p>
+<div id="paired" hidden>
+  <h3>Matched Qwen calls</h3>
+  <p id="difference"></p>
+  <div class="scroll"><table><thead><tr><th>Case</th><th>Full mode</th><th>Compact mode</th><th>Full tokens</th><th>Compact tokens</th><th>Repeat</th><th>Same choice</th></tr></thead><tbody id="comparisons"></tbody></table></div>
+</div>
 <p>These component times exclude portal requests, login and approval rechecks. Only accepted Qwen choices count toward Qwen latency.</p>
-<div class="scroll"><table><thead><tr><th>Case</th><th>Context</th><th>Template</th><th>Qwen result</th><th>Round trip</th><th>Load</th><th>Tokens/s</th></tr></thead><tbody id="calls"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Case</th><th>Context</th><th>Template</th><th>Qwen result</th><th>Round trip</th><th>Repeat</th><th>Load</th><th>Tokens/s</th></tr></thead><tbody id="calls"></tbody></table></div>
 </section>
 <section id="stops" class="panel" hidden>
 <h2>Withholding controls</h2>
@@ -240,14 +247,26 @@ el('download').onclick=()=>{
 show();
 for(const [label,t] of [
   ['Retrieval and context',s.context_ms],['Template assembly',s.template_ms],
-  ['Qwen selection',s.qwen_ms],['Unsuccessful attempts',s.unsuccessful_ms]
+  ['Compact Qwen selection',s.qwen_ms],['Cached selection',s.repeat_ms],['Unsuccessful compact attempts',s.unsuccessful_ms]
 ])tableRow('timings',[label,t.n,ms(t.p50),ms(t.p95)]);
-put('sourceNote',`One-time source preparation ${ms(data.source_ms)} · Search setup ${ms(data.setup_ms)}`+
+put('sourceNote',`Source preparation ${ms(data.source_ms)}${data.recheck_ms==null?"":" · PDF recheck "+ms(data.recheck_ms)} · Search setup ${ms(data.setup_ms)}`+
   (data.max_p95_ms==null?'':' · Qwen target '+ms(data.max_p95_ms)));
 for(const row of rows){
   const trial=row.qwen;
   tableRow('calls',[title(row),ms(row.context_ms),ms(row.template_ms),trial?.status??'Not requested',
-    ms(trial?.ms),ms(trial?.server?.load_ms),trial?.server?.tokens_per_second??'—']);
+    ms(trial?.ms),ms(row.repeat_ms),ms(trial?.server?.load_ms),trial?.server?.tokens_per_second??'—']);
+  if(row.reference){
+    const full=row.reference, matched=full.status==='used'&&trial.status==='used';
+    const outcome=t=>t.status==='used'?ms(t.ms):t.status;
+    tableRow('comparisons',[title(row),outcome(full),outcome(trial),full.server?.output_tokens??'—',
+      trial.server?.output_tokens??'—',ms(row.repeat_ms),matched?(trial.choice===full.choice?'Yes':'No'):'—']);
+  }
+}
+if(data.compare){
+  el('paired').hidden=false;
+  put('difference',s.faster.total?
+    `Compact was faster in ${count(s.faster)} matched cases. Both modes chose the same wording in ${count(s.same_choice)}. Full p50 ${ms(s.full_ms.p50)} · Compact p50 ${ms(s.paired_compact_ms.p50)}.`:
+    'No pair had two accepted calls. A speed comparison needs both results.');
 }
 for(const item of data.controls){
   const tr=tableRow('checks',[item.case,item.expected,item.actual,item.ok?'Passed':'Check']);

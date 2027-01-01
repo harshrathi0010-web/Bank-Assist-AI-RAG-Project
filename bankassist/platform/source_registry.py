@@ -7,7 +7,7 @@ from threading import Lock
 
 from ..catalog import STORE, read_catalog
 from ..collection import MAX_BYTES, verify
-from ..passages import Passage, read_corpus
+from ..passages import Passage, VerifiedPages, read_corpus
 from ..policy.evidence import decisions, fingerprint
 from .store import fail, now, require
 
@@ -97,13 +97,14 @@ class Library:
     def __init__(self, root: Path = STORE):
         self.root = root
         self.lock = Lock()
+        self._verified = VerifiedPages()
 
     def scan(self):
         # Avoid piling up PDF parsing jobs on a small laptop. Never take a
         # database writer lock or a chat model lock while parsing documents.
         with self.lock:
             try:
-                corpus = read_corpus(read_catalog(), self.root)
+                corpus = read_corpus(read_catalog(), self.root, self._verified)
                 states = decisions(self.root / "policy")
             except (OSError, ValueError):
                 return {}, {"Library": "Check the source register and local extraction reviews."}

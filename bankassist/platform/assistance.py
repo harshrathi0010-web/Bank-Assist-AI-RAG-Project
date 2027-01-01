@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import replace
 
 from ..desk.templates import GREETING, URGENT, locked_step
-from ..lab import ollama
+from ..lab import ollama, selection
 from ..lab.evidence import HANDBOOK
 from ..lab.fixtures import BY_ID
 from ..lab.intake import PROMPTS, Intake, assess
@@ -184,11 +184,18 @@ def suggestion(ticket, documents, choose=None):
     method = "Local retrieval"
     if choose:
         try:
-            selected = choose(evidence["title"], language, step, allowed)
+            selected, status = selection.select(
+                choose,
+                evidence["title"],
+                language,
+                step,
+                allowed,
+                scope=("suggestion", label, documents[label]["version"]),
+            )
             if selected not in allowed:
                 raise ollama.Unavailable("unapproved_wording")
             opening = selected
-            method = "Local Qwen"
+            method = "Local Qwen (cached)" if status == "cached" else "Local Qwen"
         except (ollama.Unavailable, OSError, ValueError):
             method = "Template fallback"
     return {

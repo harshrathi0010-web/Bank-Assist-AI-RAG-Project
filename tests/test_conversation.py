@@ -262,3 +262,25 @@ def test_cannot_mix_upi_outcomes_across_payment_channels():
     d = ready("UPI-01")
     d.facts["outcome_merchant"] = "no-confirmation"
     assert build(d) is None
+
+
+def test_cached_wording_still_needs_an_active_current_guide(monkeypatch):
+    from bankassist.lab import memory, selection
+
+    monkeypatch.setattr(memory, "read", lambda: memory.Memory(8192, 3200))
+    model = Mock(side_effect=lambda title, lang, step, patterns, **kw: patterns[2])
+    monkeypatch.setattr(ollama, "compose", model)
+    pipeline = Pipeline(Search(), selection.Selector(), Lock())
+    dialogue = ready()
+    initial = pipeline.answer(dialogue, DOCS)
+    assert initial["method"] == "qwen"
+    assert initial["message"] == initial["citation"]["excerpt"]
+    assert pipeline.answer(dialogue, DOCS) == initial
+    model.assert_called_once()
+    assert model.call_args.kwargs["compact"] is True
+    changed = {**DOCS["ATM-01"], "active": False}
+    assert pipeline.answer(dialogue, {**DOCS, "ATM-01": changed})["route"] == "refer"
+    changed.update(active=True, version=initial["citation"]["revision"] + 1)
+    updated = pipeline.answer(dialogue, {**DOCS, "ATM-01": changed})
+    assert updated["citation"]["revision"] == changed["version"]
+    assert model.call_count == 2

@@ -180,3 +180,42 @@ def test_mixed_success_and_updated_revision(local, tmp_path):
     assert "revision" in result.rejected["S3"]
     assert len(result.passages) == 6
     assert {p.source_id for p in result.passages} == {"S1"}
+
+
+@pytest.mark.parametrize("filename", ["original.pdf", "pages-native.jsonl"])
+def test_warm_library_rechecks_bytes_and_reviews(local, tmp_path, monkeypatch, filename):
+    from bankassist.platform import source_registry
+    from bankassist.policy.evidence import record
+
+    sources, folder, records = local
+    calls = []
+
+    def extract(source, pdf):
+        calls.append(source.id)
+        return records
+
+    monkeypatch.setattr(passages, "extract", extract)
+    monkeypatch.setattr(source_registry, "read_catalog", lambda: sources)
+    library = source_registry.Library(tmp_path)
+    first, _ = library.scan()
+    assert len(first) == 6
+    item = first["S1:1(a)"]
+    record(tmp_path / "policy", item.passage, item.revision, "withdrawn")
+    repeated, _ = library.scan()
+    assert repeated["S1:1(a)"].extraction == "withdrawn"
+    assert calls == ["S1"]
+    path = folder / filename
+    raw = path.read_bytes()
+    path.write_bytes(raw[:-1] + b"!")
+    items, issues = library.scan()
+    assert not items and "S1" in issues
+    path.unlink()
+    assert not library.scan()[0]
+    path.write_bytes(raw)
+    assert library.scan()[0] == repeated
+    # Catalog changes also require a fresh extraction.
+    newer = sources[0].model_copy(update={"edition": "Other edition"})
+    monkeypatch.setattr(source_registry, "read_catalog", lambda: (newer,))
+    count = len(calls)
+    assert library.scan()[0]["S1:1(a)"].passage.edition == newer.edition
+    assert len(calls) == count + 1

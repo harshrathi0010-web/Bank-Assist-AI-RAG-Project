@@ -77,10 +77,10 @@ def fixtures():
     return items
 
 
-def sources(pdf):
+def sources(pdf, library=None):
     if not pdf:
         return fixtures()
-    items, _ = Library().scan()
+    items, _ = (library or Library()).scan()
     # No silent substitution of fixtures for missing or withdrawn extractions.
     selected = {}
     for key, _ in ROWS.values():

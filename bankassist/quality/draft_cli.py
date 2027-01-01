@@ -34,6 +34,11 @@ def register(commands):
     )
     parser.set_defaults(model="off")
     parser.add_argument(
+        "--compare",
+        action="store_true",
+        help="Compare compact and full Qwen calls on Hinglish ATM or each --qwen-all case",
+    )
+    parser.add_argument(
         "--max-p95-ms", type=int, help="Optional Qwen selection latency target in ms"
     )
     parser.add_argument("--strict", action="store_true", help="Exit 2 if any target is missed")
@@ -54,10 +59,13 @@ def run(args):
             args.search,
             pdf=args.pdf,
             model=args.model,
+            compare=args.compare,
             limit_ms=args.max_p95_ms,
             progress=lambda text: print(text, flush=True),
         )
-        stem = f"{args.search}-{report['source']}-{args.model}"
+        stem = f"{args.search}-{report['source']}-{report['model']}" + (
+            "-compare" if args.compare else ""
+        )
         output = DESTINATION / stem
         page = render(report)
         write_atomic(output.with_suffix(".json"), json_bytes(report))
@@ -79,9 +87,21 @@ def run(args):
         count = summary[metric]
         if count["total"]:
             print(f"{label}: {count['hits']}/{count['total']}")
+    if report["recheck_ms"] is not None:
+        print(f"PDF scan {report['source_ms']} ms, recheck {report['recheck_ms']} ms")
     times = summary["qwen_ms"]
     if times["n"]:
         print(f"Qwen selection p50 {times['p50']} ms, p95 {times['p95']} ms (n={times['n']})")
+    if summary["repeat_ms"]["n"]:
+        print("Repeated selection p50", summary["repeat_ms"]["p50"], "ms")
+    if summary["faster"]["total"]:
+        print(
+            "Matched calls · full p50",
+            summary["full_ms"]["p50"],
+            "ms · compact p50",
+            summary["paired_compact_ms"]["p50"],
+            "ms",
+        )
     if summary["warnings"]:
         print("Review:", ", ".join(summary["warnings"]))
     print("Training comparison only. No customer release.")

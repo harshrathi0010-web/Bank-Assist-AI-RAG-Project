@@ -1,6 +1,7 @@
 """Constrained local wording, shared model budget and deterministic fallback."""
 
 from ..lab.ollama import Unavailable
+from ..lab.selection import select
 from .prompts import allowed
 
 
@@ -12,7 +13,14 @@ def generate(context, choose, model_lock):
     if not model_lock.acquire(blocking=False):
         return fallback, "busy_fallback"
     try:
-        pattern = choose(context.title, context.language, context.step, patterns)
+        pattern, _ = select(
+            choose,
+            context.title,
+            context.language,
+            context.step,
+            patterns,
+            scope=("guide", context.key, context.revision),
+        )
         if pattern in patterns:
             return pattern.replace("[STEP]", context.step), "qwen"
     except (Unavailable, OSError, ValueError):

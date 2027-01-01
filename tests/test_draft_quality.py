@@ -229,3 +229,67 @@ def test_missing_or_changed_baseline(monkeypatch, tmp_path):
         path.write_text(json.dumps(damage), encoding="utf-8")
         with pytest.raises(ValueError, match="baseline"):
             bench.evaluate()
+
+
+@pytest.mark.parametrize("mode,count", [("off", 1), ("all", 9)])
+def test_comparison_pairs_independent_calls_and_excludes_cache(monkeypatch, mode, count):
+    budgets = []
+
+    def post(payload):
+        budget = payload["options"]["num_predict"]
+        budgets.append(budget)
+        labels = payload["format"]["properties"]["reply"]["enum"]
+        choice = labels[0 if budget == 16 else 1]
+        return json.dumps(
+            {
+                "model": ollama.MODEL,
+                "done": True,
+                "done_reason": "stop",
+                "message": {"role": "assistant", "content": json.dumps({"reply": choice})},
+                "eval_count": budget,
+            }
+        ).encode()
+
+    monkeypatch.setattr(ollama, "_post", post)
+    report = bench.evaluate(model=mode, compare=True)
+    assert report["compare"] and report["schema"] == "draft-quality-v2"
+    assert budgets == ([16, 96, 96, 16] * 5)[: 2 * count]
+    summary = report["summary"]
+    assert summary["same_choice"] == {"hits": 0, "total": count, "ratio": 0}
+    assert summary["faster"]["total"] == count
+    assert summary["repeat_ms"]["n"] == summary["qwen_ms"]["n"] == summary["full_ms"]["n"] == count
+    assert not summary["warnings"]
+    for row in report["rows"]:
+        if row["qwen"]:
+            assert row["qwen"]["server"]["output_tokens"] == 16
+            assert row["reference"]["server"]["output_tokens"] == 96
+
+
+def test_failed_reference_is_unpaired_and_strict(tmp_path, monkeypatch):
+    def fail_reference(topic, lang, step, patterns, *, compact=False, **kwargs):
+        if compact:
+            return patterns[0]
+        raise ollama.Unavailable("timeout")
+
+    monkeypatch.setattr(ollama, "compose", fail_reference)
+    assert main(["draft-quality", "--compare", "--strict"]) == 2
+    result = json.loads((tmp_path / "lite-fixture-sample-compare.json").read_text(encoding="utf-8"))
+    summary = result["summary"]
+    assert summary["accepted"]["hits"] == summary["repeat_ms"]["n"] == 1
+    assert summary["faster"]["total"] == summary["paired_compact_ms"]["n"] == 0
+    assert summary["full_ms"]["p50"] is None
+    assert "Incomplete full versus compact comparison" in summary["warnings"]
+
+
+def test_bad_alternate_blocks_both_modes(monkeypatch):
+    original = evidence_draft.compose
+
+    def changed(*args, **kwargs):
+        return {**original(*args, **kwargs), "alternative": "unapproved"}
+
+    monkeypatch.setattr(evidence_draft, "compose", changed)
+    report = bench.evaluate(compare=True)
+    assert not report["summary"]["pairs"]["hits"]
+    assert "unapproved" not in cli.render(report)
+    row = next(r for r in report["rows"] if r["qwen"])
+    assert row["qwen"]["status"] == row["reference"]["status"] == "blocked"

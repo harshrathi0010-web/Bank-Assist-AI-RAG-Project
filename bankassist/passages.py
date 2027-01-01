@@ -51,16 +51,35 @@ def _catalog_hash(sources: tuple[Source, ...]) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _prepare_source(source: Source, folder: Path) -> tuple[str, list[Passage]]:
+class VerifiedPages:
+    """Remember exact native bytes produced by this process for each reviewed layout."""
+
+    def __init__(self):
+        self._verified: dict[str, tuple[Source, bytes]] = {}
+
+    def read(self, source: Source, folder: Path) -> tuple[bytes, list[dict]]:
+        # Always verify the PDF against the pinned digest, even on a repeat scan.
+        raw = (folder / "original.pdf").read_bytes()
+        verify(source, raw)
+        native = (folder / "pages-native.jsonl").read_bytes()
+        if self._verified.get(source.id) == (source, native):
+            return native, [json.loads(line) for line in native.splitlines()]
+        records = extract(source, raw)
+        if native != b"".join(json_bytes(row) for row in records):
+            raise ValueError("Native pages differ from the verified PDF. Run collect again")
+        # Bound memory independently of PDF size. Larger sources still work uncached.
+        if source.id in LAYOUTS and len(native) <= 2 * 1024 * 1024:
+            self._verified[source.id] = (source, native)
+        return native, records
+
+
+def _prepare_source(
+    source: Source, folder: Path, verified: VerifiedPages
+) -> tuple[str, list[Passage]]:
     revision, required, parse = LAYOUTS[source.id]
     if source.sha256 != revision:
         raise ValueError("Changed source revision requires a new layout review")
-    raw = (folder / "original.pdf").read_bytes()
-    verify(source, raw)
-    records = extract(source, raw)
-    native = (folder / "pages-native.jsonl").read_bytes()
-    if native != b"".join(json_bytes(row) for row in records):
-        raise ValueError("Native pages differ from the verified PDF. Run collect again")
+    native, records = verified.read(source, folder)
     pages = {
         row["page"]: row["text"]
         for row in records
@@ -92,8 +111,11 @@ def _prepare_source(source: Source, folder: Path) -> tuple[str, list[Passage]]:
     return hashlib.sha256(native).hexdigest(), passages
 
 
-def read_corpus(sources: tuple[Source, ...], store: Path = STORE) -> Corpus:
+def read_corpus(
+    sources: tuple[Source, ...], store: Path = STORE, verified: VerifiedPages | None = None
+) -> Corpus:
     """Reconstruct the corpus from pinned PDFs without trusting a prior index."""
+    verified = verified or VerifiedPages()
     skipped, rejected, hashes = {}, {}, {}
     passages = []
     for source in sources:
@@ -108,7 +130,7 @@ def read_corpus(sources: tuple[Source, ...], store: Path = STORE) -> Corpus:
             skipped[source.id] = "Not collected locally"
             continue
         try:
-            digest, sections = _prepare_source(source, folder)
+            digest, sections = _prepare_source(source, folder, verified)
         except (OSError, ValueError, PyPdfError) as exc:
             rejected[source.id] = str(exc)
             continue

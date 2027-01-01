@@ -1030,3 +1030,51 @@ def test_draft_rechecks_after_slow_model(site, review, draft_case, monkeypatch, 
     if code == 200:
         assert result == {"status": "withheld", "reason": "changed", "customer_ready": False}
     assert "draft" not in result
+
+
+def test_staff_cache_is_scoped_to_the_current_approval(site, review, draft_case, monkeypatch):
+    from bankassist.lab import memory, ollama, selection
+
+    admin, agent, items, submission, approval, _ = review
+    customer, path, pin = draft_case
+    endpoint = path + "/evidence/draft"
+    calls = []
+
+    def choose(topic, language, step, patterns, **kwargs):
+        assert kwargs["compact"]
+        calls.append(language)
+        return patterns[1]
+
+    monkeypatch.setattr(memory, "read", lambda: memory.Memory(8192, 3200))
+    monkeypatch.setattr(ollama, "compose", choose)
+    site.app = create_app(accounts=site.accounts, access=site.access, choose=selection.Selector())
+    agent.call(endpoint, {**pin, "template_only": "yes"}, 422)
+    manual = agent.call(endpoint, {**pin, "template_only": True})["draft"]
+    assert manual["qwen_status"] == "manual" and not calls
+    first = agent.call(endpoint, pin)["draft"]
+    assert first["qwen_status"] == "used"
+    assert first["text"] == manual["alternative"]
+    assert first["alternative"] == manual["text"]
+    assert agent.call(endpoint, pin)["draft"] == {**first, "qwen_status": "cached"}
+    customer.call(endpoint, pin, 403)
+    assert not site.access.proposals and calls == ["hinglish"]
+    item = submission["item"]
+    admin.call(
+        REVIEWS,
+        {
+            "item": item,
+            "seq": 2,
+            "revision": pin["revision"],
+            "action": "retire",
+            "reason": "recheck",
+        },
+    )
+    assert agent.call(endpoint, pin)["reason"] == "retired"
+    agent.call(REVIEWS, {**submission, "seq": 3})
+    admin.call(REVIEWS, {**approval, "seq": 4})
+    assert agent.call(endpoint, pin)["reason"] == "changed"
+    current = {**pin, "seq": 5}
+    assert agent.call(endpoint, current)["draft"]["qwen_status"] == "used"
+    items[item] = replace(items[item], extraction="withdrawn")
+    assert agent.call(endpoint, current)["reason"] == "withdrawn"
+    assert calls == ["hinglish", "hinglish"]

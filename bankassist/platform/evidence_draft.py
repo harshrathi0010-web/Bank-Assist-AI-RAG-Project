@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from ..lab.intake import Language
 from ..lab.ollama import Unavailable
+from ..lab.selection import select
 from ..policy.lookup import REQUESTS, Request
 from .source_registry import Evidence
 
@@ -123,26 +124,25 @@ def build(spec: Request, language: Language, evidence: Evidence) -> Context | No
     return Context(language, finding + ".", DOMESTIC, *scenario.wording[language])
 
 
-def _select(context, choose, model):
+def _select(context, patterns, choose, model, scope):
     # The model never sees the conversation, ticket, names, dates, identifiers,
     # PDF instructions or remedies. Only allowlisted public spans reach it.
-    empathy, thanks = OPENINGS[context.language]
-    patterns = (
-        f"{empathy} [STEP] {context.question}",
-        f"{thanks} [STEP] {context.short_question}",
-    )
     if choose is None:
         return patterns[0], "disabled"
     if not model.acquire(blocking=False):
         return patterns[0], "busy"
     try:
-        selected = choose(
+        selected, status = select(
+            choose,
             f"{context.finding} Scope: {context.scope}.",
             context.language,
             context.report,
             patterns,
+            scope=scope,
         )
     except Unavailable as exc:
+        if str(exc) in {"cooldown", "low_memory"}:
+            return patterns[0], str(exc)
         return patterns[0], "invalid" if str(exc) == "unapproved_wording" else "unavailable"
     except Exception:
         # Do not log or expose a transport error body or a raw model response.
@@ -151,15 +151,22 @@ def _select(context, choose, model):
         model.release()
     for pattern in patterns:
         if type(selected) is str and selected == pattern:
-            return pattern, "used"
+            return pattern, status
     return patterns[0], "invalid"
 
 
-def compose(context: Context, choose, model):
-    pattern, status = _select(context, choose, model)
+def compose(context: Context, choose, model, *, scope=None):
+    empathy, thanks = OPENINGS[context.language]
+    patterns = (
+        f"{empathy} [STEP] {context.question}",
+        f"{thanks} [STEP] {context.short_question}",
+    )
+    pattern, status = _select(context, patterns, choose, model, scope)
+    other = patterns[1] if pattern == patterns[0] else patterns[0]
     return {
         "language": context.language,
         "text": pattern.replace("[STEP]", context.report),
+        "alternative": other.replace("[STEP]", context.report),
         "qwen_status": status,
         "finding": context.finding,
         "scope": context.scope,
