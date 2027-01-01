@@ -7,6 +7,7 @@ from fastapi import Depends, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from ..policy.evidence import Fingerprint
+from . import customer_sources
 from . import source_registry as registry
 from .account_routes import session_key
 from .store import TrainingBank, fail, require
@@ -61,6 +62,19 @@ class Closure(Selection):
     reason: Literal["transcription", "scope", "replaced", "withdrawn", "recheck"]
 
 
+class Release(Selection):
+    change: int = Field(ge=0, lt=2**31 - 1)
+    fingerprint: Fingerprint
+    enabled: bool
+    reviewed: bool = False
+
+    @model_validator(mode="after")
+    def verify_wording(self):
+        if self.enabled and not self.reviewed:
+            raise ValueError("Review the customer wording before publishing.")
+        return self
+
+
 class Check(Selection):
     bank: TrainingBank
     incident: Day
@@ -72,6 +86,7 @@ Command = Annotated[Submission | Approval | Closure, Field(discriminator="action
 def routes(app, store, access, library):
     with store.connect(write=True) as db:
         db.execute(registry.SCHEMA)
+        db.execute(customer_sources.SCHEMA)
 
     def staff(key):
         actor = access.user(key)
@@ -89,7 +104,21 @@ def routes(app, store, access, library):
         staff(key)
         items, issues = library.scan()
         with store.connect(access.user(key)) as db:
-            return registry.listing(db, items, issues)
+            result = registry.listing(db, items, issues)
+            for row in result["items"]:
+                if row["status"] == "approved":
+                    row["release"] = customer_sources.publication(
+                        db, row["item"], row["history"][0], items.get(row["item"])
+                    )
+            return result
+
+    @app.post("/v1/source-reviews/release")
+    def release(form: Release, key: str = token):
+        actor = staff(key)
+        require(actor, "admin")
+        evidence = library.scan()[0].get(form.item) if form.enabled else None
+        with store.connect(access.user(key), write=True) as db:
+            return customer_sources.set_release(db, actor, form, evidence)
 
     @app.get("/v1/source-reviews/pdf/{checksum}")
     def pdf(checksum: Fingerprint, key: str = token):

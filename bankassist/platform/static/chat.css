@@ -50,3 +50,42 @@
   .composer{margin:0 12px;padding:10px 0}
   .composer input{font-size:16px}
 }
+
+.chat-limits{max-width:640px;margin:14px 0 0;line-height:1.5}
+.chat-start .starter-grid{margin-top:16px;gap:9px}
+.chat-start .starter-grid button{padding:9px 12px}
+.source-check{margin-top:12px;border-top:1px solid #cbdcda;padding-top:4px}
+.source-check small{display:block;line-height:1.5;margin:4px 0 9px}
+.source-check .actions{gap:7px;flex-wrap:wrap}
+.source-check button{padding:8px 12px;color:var(--green)}
+.source-check button[aria-pressed=true]{color:white;background:var(--green)}
+#chatEvidence:not(:empty){margin-top:12px;scroll-margin:10px;font-size:14px}
+.source-card{background:white;border:1px solid #bddbd6;border-radius:12px;padding:14px}
+.source-card strong{display:flex;gap:6px;align-items:center;color:var(--green)}
+.source-card strong:first-child{margin-top:0}
+.source-card p{margin:6px 0}
+.source-card small{margin:0}
+.source-card small+strong{padding-top:10px;border-top:1px solid var(--line)}
+@media(max-height:850px){
+  .chat-start img{height:65px;width:110px;margin:0}
+  .chat-start .starter-grid{margin-top:11px;gap:7px}
+  .chat-start h2{margin-top:3px}
+  .chat-start .chat-limits{margin-top:9px}
+}
+@media(max-width:760px){
+  .chat-start .starter-grid button{padding:7px 10px}
+  .source-check button{font-size:13px}
+}
+
+@media(min-width:761px) and (max-height:740px){
+  main:has(.thread){padding-top:15px}
+  .chat-header{margin-bottom:10px}
+  .chat-header h1{font-size:25px}
+  .thread{height:max(400px,calc(100dvh - 176px))}
+  .transcript{padding-block:12px}
+  .chat-start img{display:none}
+  .chat-start .starter-grid button{padding-block:6px}
+  .chat-start .starter-grid span{height:29px;width:29px}
+  .chat-start h2{font-size:25px}
+  .composer{padding-block:8px}
+}

@@ -38,7 +38,7 @@ async function openSources(selected) {
   const empty = `<div class="card padded"><h2>No verified passages yet</h2>
     <p>Run <code>python -m bankassist collect</code> in the project environment to collect the registered PDFs. Refresh after collection.</p></div>`;
   shell(top+`<div id="reviewDesk">${counts}
-    <div class="sr-boundary">${icon('shield')} Internal review only. Customer chat continues to use the fictional guides.</div>
+    <div class="sr-boundary">${icon('shield')} Staff approval keeps passages internal. Customer chat requires a separate release of the short explanation.</div>
     ${items.length ? `<div class="sr-grid">
       <section class="card sr-queue" aria-label="Passage queue">
         <div class="sr-controls"><h2>Passages</h2>
@@ -58,6 +58,28 @@ async function openSources(selected) {
     <option value="">Choose a bank</option>${options(banks,'')}</select></label>`;
   const attestation = `<label class="sr-agree"><input required type="checkbox" name="compared">
     I checked the text, shared conditions and proposed scope against the pinned PDF for this exercise.</label>`;
+
+  function releasePanel(row){
+    const r=row.release;
+    if(!r)return '';
+    const label=r.enabled?'Enabled in training chat':'Off in training chat';
+    const copy=Object.entries(r.wording).map(([lang,[summary,action]])=>
+      `<div lang="${lang==='hinglish'?'hi-Latn':lang}"><strong>${esc(languages[lang])}</strong>
+        <p>${esc(summary)}</p><p>${esc(action)}</p></div>`).join('');
+    return `<section class="sr-release"><div class="sr-line"><h3>Customer explanation</h3>
+      <span class="tag ${r.enabled?'sr-approved':'sr-pending'}">${label}</span></div>
+      <p>Only this summary, the practice follow-up and the source reference can appear in a matching customer chat.</p>
+      <details><summary>Review all three languages</summary>${copy}
+        <small>${esc(r.citation.edition)} · Row ${esc(r.citation.row)} · Pages 3–4</small>
+        ${admin()&&!r.enabled?`<form data-sr="release">
+          <label class="sr-agree"><input required type="checkbox" name="reviewed">
+            I reviewed each language and the citation for this training bank and incident window.</label>
+          <button class="primary">Enable in training chat</button></form>`:''}
+      </details>
+      ${r.reviewer?`<small>Last change by ${esc(r.reviewer)} · ${timeLabel(r.stamp)}</small>`:''}
+      ${admin()&&r.enabled?'<form data-sr="release"><button class="sr-close">Stop showing in chat</button></form>':''}
+    </section>`;
+  }
 
   function form(row,last) {
     if(blocked[row.status])return `<p class="warning">${blocked[row.status]} This version is excluded from training checks.</p>`;
@@ -116,7 +138,7 @@ async function openSources(selected) {
       <p>Incidents from ${last.valid_from} through ${last.valid_to}</p>
       <small>Review valid through ${last.review_until} UTC · ${states[last.state]} by ${esc(last.reviewer)}</small></div>` : '';
     return `<div class="sr-line"><strong>${esc(row.item)}</strong>${badge(row)}</div>
-      ${preview(row.evidence)}<hr>${terms}${form(row,last)}
+      ${preview(row.evidence)}<hr>${terms}${form(row,last)}${releasePanel(row)}
       ${admin()&&open?`<button data-close-review class="sr-close">${close}</button>`:''}
       ${history(row.history)}`;
   }
@@ -127,7 +149,7 @@ async function openSources(selected) {
       (state==='all'||state===status)&&[item,e?.heading,e?.title,e?.topics].join(' ').toLowerCase().includes(term));
     if(!visible.includes(current))current=visible[0];
     $('srRows').innerHTML = visible.map(row=>`<button data-row="${items.indexOf(row)}" aria-pressed="${row===current}">
-      <span class="sr-line"><strong>${esc(row.item)}</strong>${badge(row)}</span>
+      <span class="sr-line"><strong>${esc(row.item)}${row.release?.enabled?' · Chat':''}</strong>${badge(row)}</span>
       <span class="sr-caption">${esc(row.evidence?.heading || 'Archived source')}</span>
     </button>`).join('');
     if(root.dataset.item!==current?.item || !$('srDetail').hasChildNodes()){
@@ -147,8 +169,15 @@ async function openSources(selected) {
       const form=root.querySelector('[data-sr=check]');
       if(row!==current||!form||form.elements.bank.value!==values.bank||form.elements.incident.value!==values.incident)return;
       const message={outside_window:'Incident outside the agreed dates.',different_bank:'Different training bank.'};
-      $('srResult').textContent=result.eligible?'Eligible for internal training only.':
+      $('srResult').textContent=result.eligible?'Eligible for staff review. Customer visibility is managed separately.':
         message[result.reason]||'No longer eligible. Refresh to see the latest review.';
+      return;
+    }
+    if(action==='release'){
+      const {fingerprint,change,enabled}=row.release;
+      await api('source-reviews/release',{...payload,fingerprint,change,enabled:!enabled});
+      toast(enabled?'Customer explanation disabled':'Explanation enabled in training chat');
+      await openSources(row.item);
       return;
     }
     const result=await api('source-reviews',{...payload,action});
@@ -162,6 +191,7 @@ async function openSources(selected) {
     event.stopPropagation();
     const values=Object.fromEntries(new FormData(event.target));
     if(values.compared)values.compared=true;
+    if(values.reviewed)values.reviewed=true;
     if(values.valid_from>values.valid_to)return warn(new Error('Choose an end date on or after the start date.'));
     $('notice').hidden=true;
     run(()=>act(event.target.dataset.sr,values,current));

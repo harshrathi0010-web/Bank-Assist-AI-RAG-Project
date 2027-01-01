@@ -9,11 +9,14 @@ from uuid import uuid4
 
 from fastapi import Depends
 
+from ..platform import customer_sources
 from ..platform.account_routes import session_key
 from ..platform.store import fail, require
+from .context_builder import context
 from .dialogue import REFER, Dialogue
 from .escalation import allow_scope, preview
-from .schemas import Escalate, Feedback, Message, Start
+from .schemas import Escalate, Feedback, Message, SourceCheck, Start
+from .validator import valid
 
 TTL = 20 * 60
 HISTORY = 24
@@ -62,7 +65,7 @@ class Conversation:
         }
 
 
-def routes(app, store, access, pipeline, complaint):
+def routes(app, store, access, pipeline, complaint, library):
     chats = access.chats
     lock = access.lock
     token = Depends(session_key)
@@ -152,6 +155,47 @@ def routes(app, store, access, pipeline, complaint):
             if reply["route"] == "urgent":
                 chat.helpful = None
             return chat.view(latest)
+
+    @app.post("/v1/chat/source")
+    def source(form: SourceCheck, key: str = token):
+        # A check is read-only. Never persist the public response in chat history,
+        # the ticket or browser storage, where a later withdrawal could be missed.
+        actor, docs = current(key)
+        with locked(key, form.session_id) as chat:
+            check(chat, form)
+            if chat.last.get("route") != "guide" or not allow_scope(chat.dialogue):
+                fail("Confirm an eligible payment issue before checking a source.")
+            dialogue = deepcopy(chat.dialogue)
+            guide = chat.last["citation"]
+            message = chat.last["message"]
+
+        def active(documents):
+            article = context(dialogue, [guide["id"]], documents)
+            return article and article.citation() == guide and valid(article, message, documents)
+
+        def snapshot(spec):
+            items, _ = library.scan()
+            with store.connect(access.user(key)) as db:
+                if not active(store.documents(db)):
+                    return None
+                return customer_sources.eligible(
+                    db, items, spec, form.training_bank, dialogue.facts["incident"]
+                )
+
+        result = None
+        if active(docs):
+            result = customer_sources.answer(
+                pipeline.search, dialogue.issue, dialogue.language, snapshot
+            )
+        # A concurrent new chat, escalation, urgent message or logout invalidates the result.
+        with locked(key, form.session_id) as chat:
+            check(chat, form)
+            current_actor = access.user(key)
+            if current_actor != actor:
+                fail("Session ended. Please sign in again.", 401)
+            if not result:
+                return {"status": "withheld"}
+            return {"status": "cited", **result}
 
     @app.post("/v1/chat/feedback")
     def feedback(form: Feedback, key: str = token):

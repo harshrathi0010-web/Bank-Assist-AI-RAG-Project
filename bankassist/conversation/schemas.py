@@ -30,6 +30,10 @@ class Message(Revision):
         return self
 
 
+class SourceCheck(Revision):
+    training_bank: TrainingBank
+
+
 class Feedback(Revision):
     helpful: bool
 

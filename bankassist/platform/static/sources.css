@@ -67,3 +67,11 @@ dialog:has(#pdfPreview){width:min(96vw,740px)}
 #reviewDraft .sr-check{font-size:14px;margin:5px 0}
 #reviewDraft:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 #pdfPreview mark{background:#fff0b6;color:var(--ink)}
+
+.sr-release{border-block:1px solid var(--line);margin-top:16px;padding:18px 0}
+.sr-release .sr-line{flex-wrap:wrap}
+.sr-release .sr-line h3{margin:0}
+.sr-release details div{background:#f4f8f8;margin:10px 0;border-radius:10px;padding:12px}
+.sr-release details div p{margin:5px 0;line-height:1.55}
+.sr-release .sr-agree{margin-top:12px}
+.sr-release .sr-agree input{width:auto}

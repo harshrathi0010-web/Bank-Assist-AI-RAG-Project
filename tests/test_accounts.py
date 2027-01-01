@@ -1078,3 +1078,298 @@ def test_staff_cache_is_scoped_to_the_current_approval(site, review, draft_case,
     items[item] = replace(items[item], extraction="withdrawn")
     assert agent.call(endpoint, current)["reason"] == "withdrawn"
     assert calls == ["hinglish", "hinglish"]
+
+
+# Phase 6F exercises the registered API on both SQLite and PostgreSQL.
+RELEASE = REVIEWS + "/release"
+SOURCE = "chat/source"
+WITHHELD = {"status": "withheld"}
+EXAMPLES = {
+    "atm": ("Cash machine debited my account but no cash came out", "1(a)"),
+    "person": ("UPI transfer to a friend not received", "4(a)"),
+    "merchant": ("UPI payment debited at a shop but no confirmation", "4(b)"),
+}
+
+
+def confirmed_payment(user, issue="atm", language="en"):
+    chat = user.call("chat/sessions", {"language": language})
+    chat = message(user, chat, text=EXAMPLES[issue][0])
+    for step in ("incident", "authorised", "debit", "domestic", "confirm"):
+        if chat["turns"][-1]["reply"].get("field") == step:
+            answer = {"incident": "yesterday", "confirm": "confirm"}.get(step, "yes")
+            chat = message(user, chat, choice=answer)
+    assert chat["turns"][-1]["reply"]["route"] == "guide"
+    return {**revision(chat), "training_bank": "training-a"}
+
+
+def approve_for_review(admin, agent, items, issue="atm", seq=0):
+    key = "S1:" + EXAMPLES[issue][1]
+    selection = {"item": key, "revision": items[key].revision}
+    agent.call(
+        REVIEWS,
+        {
+            **selection,
+            "action": "submit",
+            "seq": seq,
+            "compared": True,
+            "bank": "training-a",
+            "valid_from": "2026-12-20",
+            "valid_to": "2026-12-21",
+            "review_until": "2027-01-01",
+        },
+    )
+    admin.call(REVIEWS, {**selection, "action": "approve", "seq": seq + 1, "compared": True})
+    row = next(r for r in admin.call(REVIEWS)["items"] if r["item"] == key)
+    assert row["status"] == "approved" and not row["release"]["enabled"]
+    return {
+        **selection,
+        "seq": seq + 2,
+        "enabled": True,
+        "change": 0,
+        "fingerprint": row["release"]["fingerprint"],
+        "reviewed": True,
+    }
+
+
+@pytest.fixture
+def release_case(site, review, monkeypatch):
+    from bankassist.platform import customer_sources
+    from bankassist.quality import draft_cases
+
+    admin, agent, items, *_ = review
+    items.update(draft_cases.fixtures())
+    # CI fixture fingerprints are deliberately different from production pins.
+    for key, evidence in items.items():
+        assert customer_sources.content(key, evidence) is None
+        monkeypatch.setitem(customer_sources.PINS, key, evidence.revision)
+    user = site.browser()
+    user.register("river")
+    return admin, agent, items, user
+
+
+def test_customer_source_roles_confirmation_and_scope(site, release_case):
+    admin, agent, items, user = release_case
+    pin = approve_for_review(admin, agent, items)
+    form = confirmed_payment(user)
+    assert user.call(SOURCE, form) == WITHHELD
+    user.call(RELEASE, pin, 403)
+    agent.call(RELEASE, pin, 403)
+    admin.call(SOURCE, form, 403)
+    site.browser().call(SOURCE, form, 401)
+    stranger = site.browser()
+    stranger.register("another")
+    stranger.call(SOURCE, form, 404)
+    for fields in ({"reviewed": False}, {"reviewed": 1}, {"enabled": "yes"}, {"body": "refund"}):
+        admin.call(RELEASE, {**pin, **fields}, 422)
+    for fields in ({"change": 1}, {"seq": 1}, {"fingerprint": "f" * 64}, {"revision": "f" * 64}):
+        admin.call(RELEASE, {**pin, **fields}, 409)
+    for fields in (
+        {"training_bank": "xyz"},
+        {"item": pin["item"]},
+        {"incident": "2026-12-20"},
+        {"text": "refund"},
+        {"version": True},
+        {"language": "hi"},
+    ):
+        user.call(SOURCE, {**form, **fields}, 422)
+    assert admin.call(RELEASE, pin) == {"enabled": True, "change": 1}
+    admin.call(RELEASE, pin, 409)
+    assert user.call(SOURCE, {**form, "training_bank": "training-b"}) == WITHHELD
+    user.call(SOURCE, {**form, "version": 1}, 409)
+    assert user.call(SOURCE, form)["status"] == "cited"
+    assert "follow_up" not in str(user.call("chat/" + form["session_id"]))
+    assert not user.call()["tickets"]
+    # No explicit source check is required for escalation and no citation goes on a ticket.
+    ticket = user.call("chat/escalate", {**form, "confirm": True})["ticket"]
+    user.call(SOURCE, form, 409)
+    assert "follow_up" not in str(user.call("complaints/" + ticket))
+
+
+def test_customer_source_three_rows_three_languages_and_no_raw_passages(release_case):
+    check_customer_languages(*release_case, edition="fixture-v1")
+
+
+def check_customer_languages(admin, agent, items, user, *, edition):
+    for issue in EXAMPLES:
+        admin.call(RELEASE, approve_for_review(admin, agent, items, issue))
+    for issue, (_, row) in EXAMPLES.items():
+        responses = set()
+        for language in ("en", "hi", "hinglish"):
+            form = confirmed_payment(user, issue, language)
+            result = user.call(SOURCE, form)
+            assert result["status"] == "cited"
+            assert set(result) == {"status", "message", "follow_up", "citation"}
+            assert result["citation"] == {
+                "publisher": "RBI",
+                "edition": edition,
+                "scope_page": 3,
+                "page": 4,
+                "row": row,
+            }
+            assert "reversal example" not in str(result)
+            assert "Test scope" not in str(result)
+            assert result["follow_up"]
+            responses.add(result["message"])
+        assert len(responses) == 3
+
+
+def test_customer_source_expiry_drift_and_retirement(release_case, monkeypatch):
+    from bankassist.platform import customer_sources
+
+    admin, agent, items, user = release_case
+    pin = approve_for_review(admin, agent, items)
+    admin.call(RELEASE, pin)
+    form = confirmed_payment(user)
+    key = pin["item"]
+    with monkeypatch.context() as m:
+        m.setattr(source_registry, "today", lambda: date(2027, 1, 2))
+        assert user.call(SOURCE, form) == WITHHELD
+    with monkeypatch.context() as m:
+        m.setitem(customer_sources.WORDING["atm"], "hi", ("changed", "changed"))
+        assert user.call(SOURCE, form) == WITHHELD
+    old = items.pop(key)
+    assert user.call(SOURCE, form) == WITHHELD
+    items[key] = replace(old, extraction="withdrawn")
+    assert user.call(SOURCE, form) == WITHHELD
+    items[key] = replace(old, passage=old.passage.model_copy(update={"edition": "changed"}))
+    assert user.call(SOURCE, form) == WITHHELD
+    items[key] = old
+    assert user.call(SOURCE, form)["status"] == "cited"
+    admin.call(
+        REVIEWS,
+        {
+            "action": "retire",
+            "reason": "recheck",
+            "item": key,
+            "seq": 2,
+            "revision": pin["revision"],
+        },
+    )
+    assert user.call(SOURCE, form) == WITHHELD
+    newer = approve_for_review(admin, agent, items, seq=3)
+    assert user.call(SOURCE, form) == WITHHELD
+    admin.call(RELEASE, pin, 409)
+    admin.call(RELEASE, newer)
+    assert user.call(SOURCE, form)["status"] == "cited"
+    items.clear()
+    admin.call(RELEASE, {**newer, "enabled": False, "change": 1})
+    items[key] = old
+    assert user.call(SOURCE, form) == WITHHELD
+
+
+def test_customer_source_urgent_and_unsupported_skip_search(release_case, monkeypatch):
+    *_, user = release_case
+
+    def forbidden(*_):
+        pytest.fail("Unexpected PDF access")
+
+    monkeypatch.setattr(source_registry.Library, "scan", forbidden)
+    for text in (
+        "I don't recognise a transaction",
+        "My card was declined at a shop",
+        "How do I change my KYC address?",
+        "What is my balance?",
+        "ATM",
+    ):
+        chat = user.call("chat/sessions", {})
+        chat = message(user, chat, text=text)
+        if chat["turns"][-1]["reply"].get("field") == "confirm":
+            chat = message(user, chat, choice="confirm")
+        user.call(SOURCE, {**revision(chat), "training_bank": "training-a"}, 409)
+
+
+def test_customer_source_rechecks_after_ranking(release_case, monkeypatch):
+    admin, agent, items, user = release_case
+    pin = approve_for_review(admin, agent, items)
+    admin.call(RELEASE, pin)
+    form = confirmed_payment(user)
+    original = evidence_preview.retrieve
+
+    def changed(*args):
+        result = original(*args)
+        assert result
+        admin.call(RELEASE, {**pin, "enabled": False, "change": 1})
+        admin.call(RELEASE, {**pin, "enabled": True, "change": 2})
+        return result
+
+    with monkeypatch.context() as m:
+        m.setattr(evidence_preview, "retrieve", changed)
+        assert user.call(SOURCE, form) == WITHHELD
+    assert user.call(SOURCE, form)["status"] == "cited"
+    for result in (None, {"hybrid_rank": 2}):
+        with monkeypatch.context() as m:
+            m.setattr(evidence_preview, "retrieve", lambda *args, result=result: result)
+            assert user.call(SOURCE, form) == WITHHELD
+
+    def unavailable(*args):
+        raise RuntimeError("private retrieval diagnostics")
+
+    with monkeypatch.context() as m:
+        m.setattr(evidence_preview, "retrieve", unavailable)
+        assert user.call(SOURCE, form) == WITHHELD
+    admin.call("admin/documents/ATM-01", {"active": False, "version": 1})
+    assert user.call(SOURCE, form) == WITHHELD
+    admin.call("admin/documents/ATM-01", {"active": True, "version": 2})
+    assert user.call(SOURCE, form) == WITHHELD
+
+
+def test_customer_source_rejects_inflight_fraud_and_outside_dates(release_case, monkeypatch):
+    admin, agent, items, user = release_case
+    admin.call(RELEASE, approve_for_review(admin, agent, items))
+    chat = user.call("chat/sessions", {})
+    chat = message(user, chat, text=EXAMPLES["atm"][0])
+    chat = message(user, chat, text="2026-12-19")
+    for step in ("yes", "yes", "confirm"):
+        chat = message(user, chat, choice=step)
+    assert user.call(SOURCE, {**revision(chat), "training_bank": "training-a"}) == WITHHELD
+    form = confirmed_payment(user)
+    original = evidence_preview.retrieve
+
+    def interrupt(*args):
+        result = original(*args)
+        assert result
+        assert (
+            message(user, form, text="I don't recognise a transaction")["turns"][-1]["reply"][
+                "route"
+            ]
+            == "urgent"
+        )
+        return result
+
+    monkeypatch.setattr(evidence_preview, "retrieve", interrupt)
+    user.call(SOURCE, form, 409)
+
+
+def test_customer_source_concurrent_release_and_restart(site, release_case):
+    admin, agent, items, user = release_case
+    pin = approve_for_review(admin, agent, items)
+    other = site.admin()
+    with ThreadPoolExecutor(2) as pool:
+        requests = [pool.submit(tab.request, RELEASE, pin, (200, 409)) for tab in (admin, other)]
+        assert sorted(job.result().status_code for job in requests) == [200, 409]
+    site.reset()
+    user = site.browser()
+    user.call("login", {"username": "river", "password": SECRET})
+    assert user.call(SOURCE, confirmed_payment(user))["status"] == "cited"
+
+
+@pytest.mark.skipif(
+    os.getenv("BANKASSIST_TEST_SOURCES") != "1",
+    reason="Explicit local PDF check requires verified S1 and a prepared E5 index",
+)
+@pytest.mark.parametrize("mode", ["lite", "e5"])
+def test_customer_source_local_pdfs(site, mode, monkeypatch):
+    """Read the project PDFs, but use only the isolated test database for decisions."""
+    from contextlib import closing
+
+    from bankassist.conversation import retrieval
+
+    items, _ = source_registry.Library().scan()
+    monkeypatch.setattr(source_registry, "today", lambda: date(2026, 12, 31))
+    with closing(retrieval.Search(mode)) as search:
+        monkeypatch.setattr(retrieval, "Search", lambda _: search)
+        site.app = create_app(accounts=site.accounts, access=site.access, chat_search=mode)
+        admin, agent, user = site.admin(), site.browser(), site.browser()
+        agent.join("reviewer", admin.call("invitations", {})["invite"])
+        user.register("localuser")
+        check_customer_languages(admin, agent, items, user, edition="RBI/2019-20/67 · 2019-09-20")

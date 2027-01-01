@@ -184,7 +184,7 @@ def create_app(path=DATABASE, *, access=None, choose=None, accounts=None, chat_s
         library = Library()
         source_routes(app, store, access, library)
         evidence_routes(app, store, access, library, search, Version, choose, model)
-        chat_routes(app, store, access, Pipeline(search, choose, model), Complaint)
+        chat_routes(app, store, access, Pipeline(search, choose, model), Complaint, library)
     else:
 
         @app.post("/v1/login")

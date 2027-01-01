@@ -4,6 +4,10 @@
 
 BankAssist AI is a local training platform for banking support in India. Customers can raise fictional complaints and track them in **My Complaints**. Executives review evidence and send updates. Admins manage escalations, team availability, handbook entries and analytics.
 
+## Phase 6F · Reviewed explanations in customer chat
+
+Customers can type their own issue. Five handbook scenarios guide the conversation. Three domestic payment scenarios also support a cited explanation after a separate admin release. The [blueprint and walkthrough](phase-6f.md) show how to enable one training example, test a mismatch and withdraw it.
+
 ## Phase 6E.5 · Faster local drafts
 
 The [PowerShell guide](phase-6e5.md) shows how to compare full and compact Qwen requests, check PDF scan times and use either approved follow-up without waiting for inference. Run `python -m bankassist draft-quality --compare --open` for a single Hinglish ATM comparison.

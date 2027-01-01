@@ -35,11 +35,11 @@ function introduction(){
   return `<div class="chat-start"><img src="/assets/art.svg" alt="">
     <div class="eyebrow">${icon('star')}BankAssist AI</div>
     <h2>What happened?</h2>
-    <p>Describe a fictional banking issue or try one of these examples.</p>
+    <p>Type a fictional issue in your own words, or choose an example to edit.</p>
     <div class="starter-grid">
-      ${['ATM se paise nahi nikle lekin paise kat gaye','UPI transfer to a friend not received','My card was declined at a shop','How do I change my KYC address?'].map((s,i)=>`<button data-chat="sample">
-      <span>${icon(['bank','send','card','book'][i])}</span>${s}</button>`).join('')}
-    </div></div>`;
+      ${['ATM se paise nahi nikle lekin paise kat gaye','UPI transfer to a friend not received','UPI payment debited at a shop but no confirmation','My card was declined at a shop','How do I change my KYC address?',"I don't recognise a transaction"].map((s,i)=>`<button data-chat="sample">
+      <span>${icon(['bank','send','check','card','book','shield'][i])}</span>${s}</button>`).join('')}
+    </div><small class="chat-limits">I can help with ATM, UPI, declined cards and KYC address changes. Other issues may need a person.</small></div>`;
 }
 function sourceDetails(reply){
   const c=reply.citation;
@@ -49,6 +49,65 @@ function sourceDetails(reply){
     <small>Fictional customer guide · ${escapeText(c.edition)} · Revision ${c.revision}</small>
     <blockquote>${escapeText(c.excerpt)}</blockquote>
     <small>${sources[reply.retrieval]} · ${method[reply.method]}</small></details>`;
+}
+const checkLabels={
+  en:['Why does this fit?','Choose a fictional bank for a source check. This won’t open a complaint.',
+    'What you can check','No matching source could be verified. You can still raise a complaint for human review.',
+    'Training example only. This app cannot check your account.'],
+  hi:['यह मामला कैसे मेल खाता है?','स्रोत जाँचने के लिए एक काल्पनिक बैंक चुनें। इससे शिकायत दर्ज नहीं होगी।',
+    'आप क्या जाँच सकते हैं','इस मामले के लिए स्रोत की पुष्टि नहीं हुई। आप जाँच के लिए शिकायत दर्ज कर सकते हैं।',
+    'यह केवल अभ्यास है। यह ऐप आपका खाता नहीं देख सकता।'],
+  hinglish:['Yeh case kaise match hota hai?','Source check karne ke liye ek fictional bank chunein. Isse complaint file nahi hogi.',
+    'Aap kya check kar sakte hain','Is case ke liye source verify nahi hua. Aap human review ke liye complaint raise kar sakte hain.',
+    'Sirf training ke liye. Yeh app aapka account check nahi kar sakta.']
+};
+function sourceCheck(){
+  const [title,note]=checkLabels[conversation.language];
+  return `<section class="source-check" aria-label="Reviewed source">
+    <strong>${title}</strong><small>${note}</small>
+    <div class="actions">${Object.entries(trainingBanks).map(([k,v])=>
+      `<button data-chat="source" data-bank="${k}">${escapeText(v)}</button>`).join('')}</div>
+    <div id="chatEvidence" aria-live="polite" tabindex="-1"></div></section>`;
+}
+let sourceTimer;
+function clearSource(){
+  clearTimeout(sourceTimer);
+  const panel=$('chatEvidence');
+  if(panel)panel.replaceChildren();
+  document.querySelectorAll('[data-chat=source]').forEach(b=>b.removeAttribute('aria-pressed'));
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearSource();});
+window.addEventListener('pagehide',clearSource);
+async function checkSource(btn){
+  const panel=$('chatEvidence');
+  const bank=btn.dataset.bank;
+  const request={...reference(),training_bank:bank};
+  clearSource();
+  btn.setAttribute('aria-pressed','true');
+  panel.textContent='Checking the reviewed source…';
+  let result;
+  try{
+    result=await api('chat/source',request);
+  }catch(error){
+    if(panel.isConnected)clearSource();
+    if(error.status===404||error.status===409)await openConversation();
+    throw error;
+  }
+  if(!panel.isConnected||document.hidden||btn.getAttribute('aria-pressed')!=='true')return;
+  const [, ,next,unavailable,note]=checkLabels[conversation.language];
+  const c=result.citation;
+  if(result.status==='cited'&&c){
+    panel.innerHTML=`<div class="source-card">
+      <strong>${icon('book')}${escapeText(trainingBanks[bank])} · Reviewed example</strong>
+      <p>${escapeText(result.message)}</p>
+      <small>${escapeText(c.edition)} · Row ${escapeText(c.row)} · p. ${escapeText(c.page)} · Scope p. ${escapeText(c.scope_page)}</small>
+      <strong>${next}</strong><p>${escapeText(result.follow_up)}</p><small>${note}</small></div>`;
+  }else panel.textContent=unavailable;
+  panel.focus({preventScroll:true});
+  const log=$('history');
+  if(panel.offsetHeight+125<log.clientHeight)log.scrollTop=log.scrollHeight;
+  else panel.scrollIntoView({block:'nearest'});
+  sourceTimer=setTimeout(clearSource,60000);
 }
 function summaryFacts(){
   return `<dl class="chat-facts">${conversation.facts.map(v=>`<dt>${escapeText(v.label)}</dt><dd>${escapeText(v.value)}</dd>`).join('')}</dl>`;
@@ -60,6 +119,7 @@ function turnView(turn,last){
     <div class="bubble bot ${reply.route==='urgent'?'warning':''}"><b>${icon(reply.route==='urgent'?'shield':'star')}BankAssist</b>
     <div>${escapeText(reply.message)}</div>
     ${reply.citation?sourceDetails(reply):''}
+    ${last&&reply.route==='guide'&&conversation.can_select_bank?sourceCheck():''}
     ${last&&reply.route==='confirm'?summaryFacts():''}
     ${reply.route==='urgent'?'<strong>Do not wait for a training ticket. This app cannot contact a bank.</strong>':''}</div>`;
 }
@@ -79,6 +139,7 @@ function turnActions(last){
     ${chatButton('new','Start another chat')}</div>`;
 }
 function drawConversation(){
+  clearSource();
   const turns=conversation.turns;
   const last=turns.at(-1)?.reply;
   const done=conversation.ticket||['urgent','refer','guide'].includes(last?.route);
@@ -145,6 +206,7 @@ function reviewComplaint(){
 }
 function handleConversation(btn){
   const action=btn.dataset.chat;
+  if(action==='source')return run(()=>checkSource(btn));
   if(action==='handoff')return reviewComplaint();
   if(action==='sample'){
     $('messageBox').value=btn.textContent.trim();$('messageBox').focus();return;
